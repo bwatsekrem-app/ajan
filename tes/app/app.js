@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.25";
+const APP_VERSION = "5.26";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -708,7 +708,7 @@ async function viewTablo(ajanId = null) {
   if (man && !ajan) { ajans = (await db.meta("ajans")) || {}; montreKontwol(M0); chajeDoublon(); }
   if (!ajan) brancherAlet(M0);
   $app.querySelectorAll("[data-potfey]").forEach((b) => (b.onclick = () => { pòtfèy = b.dataset.potfey; viewTablo(); }));
-  $app.querySelectorAll("[data-enprime-potfey]").forEach((b) => (b.onclick = () => enprimePotfey(M0, M, ajan ? ajan.nom : t("Pòtfèy mwen"))));
+  $app.querySelectorAll("[data-enprime-potfey]").forEach((b) => (b.onclick = () => enprimePotfey(M0, M, ajan ? ajan.nom : t("Pòtfèy mwen"), kf)));
   chajeMwaPotfey();
   if (ajan) $app.querySelectorAll("[data-papeye]").forEach((b) => (b.onclick = () => { const k = M.comptes.get(b.dataset.papeye); paPeye(k, M.clients.get(k.id_personne) || {}); }));
 }
@@ -1085,29 +1085,111 @@ function katEnfo(M0, Mp) {
       <span class="kv" data-kv="dispo"><span>${t("Disponib")}</span><b>${gd(dispo)} <small>(${pDispo}%)</small></b></span></div></div>`;
   return taf + fre + fin + anv;
 }
-// Lis pòtfèy la pou enprime: sa chak kont dwe pou mwa a, sa ki kolekte, sa ki rete.
-function enprimePotfey(M0, Mp, nonAjan_) {
-  const kont = [...Mp.comptes.values()].filter((k) => k._mwaPrevuTotal > 0 || k._kolekMwa > 0)
-    .sort((a, b) => (a.plan_lib === true) - (b.plan_lib === true) || non(Mp.clients.get(a.id_personne)).localeCompare(non(Mp.clients.get(b.id_personne)), "fr"));
-  const som = (f) => kont.filter((k) => k.plan_lib !== true).reduce((a, k) => a + Number(f(k) || 0), 0); // total: plan fiks sèlman
-  const mwa = new Date(M0.today + "T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
-  const liy = kont.map((k, i) => `<tr><td>${i + 1}</td><td>${h(non(Mp.clients.get(k.id_personne)))}</td><td>${h(k.no_kane || "")}</td><td>${h(k.no_compte || "")}</td>
-    <td class="n">${k.plan_lib === true ? h(t("Plan Libre")) : gd(k.montant_plan || 0)}</td><td>${h(lisJou(k.jours_paiement || []))}</td><td class="n">${k.plan_lib === true ? "—" : gd(k._mwaPrevuTotal)}</td><td class="n">${gd(k._kolekMwa || 0)}</td>
-    <td class="n">${k.plan_lib === true ? "—" : gd(Math.max(0, k._mwaPrevuTotal - (k._kolekMwa || 0)))}</td></tr>`).join("");
+// Rapò rekouvreman pou enprime (yon ajan / pòtfèy): rezime, eta kont yo, epi lis kliyan yo pa gwoup
+// (pa peye anyen → pa peye tout → poko dwe → ajou → Plan Libre), ak sa chak moun dwe, dènye depo ak dènye fidbak.
+function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
   const w = window.open("", "_blank");
   if (!w) return toast(t("Navigatè a bloke fenèt enpresyon an."), "err");
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${h(t("Pòtfèy"))} · ${h(nonAjan_)} · ${h(mwa)}</title>
-    <style>body{font:12px system-ui,sans-serif;margin:16px;color:#111}h1{font-size:16px;margin:0 0 4px}p{margin:0 0 10px;color:#555}table{border-collapse:collapse;width:100%}
-    th,td{border:1px solid #bbb;padding:4px 6px;text-align:left}th{background:#eee}td.n,th.n{text-align:right}tfoot td{font-weight:700;background:#f6f6f6}@media print{button{display:none}}</style></head><body>
-    <h1>${h(t("Lis pòtfèy la"))} · ${h(nonAjan_)}</h1><p>${h(mwa)} · ${kont.length} ${h(t("kont"))} · ${h(t("enprime"))} ${h(datFr(M0.today))}</p>
-    <button onclick="print()">${h(t("Enprime"))}</button>
-    <table><thead><tr><th>#</th><th>${h(t("Kliyan"))}</th><th>${h(t("Kanè"))}</th><th>${h(t("Kont"))}</th><th class="n">${h(t("Plan"))}</th><th>${h(t("Jou"))}</th>
-    <th class="n">${h(t("Dwe pou mwa a"))}</th><th class="n">${h(t("Kolekte"))}</th><th class="n">${h(t("Rete"))}</th></tr></thead><tbody>${liy}</tbody>
-    <tfoot><tr><td colspan="6">${h(t("Total plan fiks"))}</td><td class="n">${gd(som((k) => k._mwaPrevuTotal))}</td><td class="n">${gd(som((k) => k._kolekMwa))}</td>
-    <td class="n">${gd(som((k) => Math.max(0, k._mwaPrevuTotal - (k._kolekMwa || 0))))}</td></tr></tfoot></table></body></html>`);
+  const st = statsTablo(Mp), e = st.mwaEta, obj = kf?.objektif?.rekouvreman ?? 90;
+  const jodi = M0.today, mwa = new Date(jodi + "T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
+  const kont = [...Mp.comptes.values()].filter((k) => k._mwaPrevuTotal > 0 || k._kolekMwa > 0);
+  const lib = (k) => k.plan_lib === true;
+  const dDepo = (k) => k._txs.find((x) => S.txKind(x) === "depo" && x.validation_status !== "rejected");
+  const dFb = (k) => k._suivis[0];
+  const jouDepi = (d) => { if (!d) return null; const a = new Date(d + "T12:00:00Z"), b = new Date(jodi + "T12:00:00Z"); return Math.round((b - a) / 864e5); };
+  const grp = { zewo: [], pasyel: [], poko: [], ajou: [], lib: [] };
+  for (const k of kont) {
+    if (lib(k)) grp.lib.push(k);
+    else if (!(k._mwaPrevu > 0)) grp.poko.push(k);
+    else if (!(k._kolekMwa > 0)) grp.zewo.push(k);
+    else if (k._kolekMwa < k._mwaPrevu) grp.pasyel.push(k);
+    else grp.ajou.push(k);
+  }
+  const nonK = (k) => non(Mp.clients.get(k.id_personne));
+  grp.zewo.sort((a, b) => b._mwaDwe - a._mwaDwe || nonK(a).localeCompare(nonK(b), "fr"));
+  grp.pasyel.sort((a, b) => b._mwaDwe - a._mwaDwe || nonK(a).localeCompare(nonK(b), "fr"));
+  for (const g of ["poko", "ajou", "lib"]) grp[g].sort((a, b) => nonK(a).localeCompare(nonK(b), "fr"));
+  const pct = st.mwaPwosan, pObj = obj ? Math.round((pct / obj) * 100) : 0, eta = pObj >= (kf?.vet ?? 100) ? "vet" : pObj >= (kf?.jon ?? 80) ? "jon" : "wouj";
+  const pKol = st.mwaPrevuTotal ? Math.round((st.mwaKolekte / st.mwaPrevuTotal) * 100) : 0;
+  const tel = (c) => (c?.telephone ? String(c.telephone) : c?.tel4 ? `•••• ${c.tel4}` : "");
+  const liy = (k, i, g) => {
+    const c = Mp.clients.get(k.id_personne), dd = dDepo(k), dj = dd ? S.jouTx(dd) : null, nj = jouDepi(dj), fb = dFb(k);
+    const plan = Number(k.montant_plan || 0), rete = Math.max(0, k._mwaPrevuTotal - k._kolekMwa), retaV = plan ? Math.ceil(k._mwaDwe / plan) : 0;
+    return `<tr class="r-${g}"><td class="c">${i + 1}</td>
+      <td><b>${h(nonK(k))}</b><small>${h(tel(c))}${c?.adresse ? ` · ${h(c.adresse)}` : ""}</small></td>
+      <td>${h(k.no_kane || "")}<small>${h(k.no_compte || "")}</small></td>
+      <td class="n">${g === "lib" ? h(t("Plan Libre")) : gd(plan)}<small>${h(lisJou(k.jours_paiement || []))}</small></td>
+      ${g === "lib" ? `<td class="n">—</td><td class="n">${gd(k._kolekMwa)}</td><td class="n">—</td><td class="n">—</td>`
+        : `<td class="n">${gd(k._mwaPrevu)}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n dwe">${k._mwaDwe ? `${gd(k._mwaDwe)}<small>${retaV} ${h(t(retaV > 1 ? "vèsman" : "vèsman"))}</small>` : "—"}</td><td class="n">${gd(rete)}</td>`}
+      <td>${dj ? `${h(datFr(dj))}<small>${nj === 0 ? h(t("jodi a")) : `${t("sa gen")} ${nj} ${t("jou")}`}</small>` : `<span class="mut">${h(t("okenn"))}</span>`}</td>
+      <td>${fb ? `${h(t(MOTIF_KOUT[fb.motif] || "Lòt"))}<small>${h(datFr(S.jouLokal(new Date(fb.capture_le))))}${fb.note ? ` · ${h(String(fb.note).slice(0, 60))}` : ""}</small>` : `<span class="mut">—</span>`}</td></tr>`;
+  };
+  const som = (l, f) => l.reduce((a, k) => a + Number(f(k) || 0), 0);
+  const SEK = [
+    ["zewo", "Pa peye anyen mwa a", "Kliyan pou kontakte an premye: yo pa depoze anyen depi 1ye mwa a."],
+    ["pasyel", "Pa peye tout sa yo dwe", "Yo peye yon pati sèlman. Kolòn «Reta» a montre sa yo dwe jiska jodi a."],
+    ["poko", "Poko dwe", "Sik la kòmanse pita nan mwa a: yo poko gen anyen pou peye."],
+    ["ajou", "Ajou", "Yo peye tout sa yo te dwe jiska jodi a."],
+    ["lib", "Plan Libre", "Pa gen montan fiks: yo pa konte nan rekouvreman an."]];
+  const tab = ([g, tit, dek]) => !grp[g].length ? "" : `<section class="sek s-${g}"><div class="sek-h"><h2><i></i>${h(t(tit))} <span>${grp[g].length} ${h(t("kont"))}</span></h2>
+      ${g === "zewo" || g === "pasyel" ? `<b class="sek-m">${h(t("Reta total"))}: ${gd(som(grp[g], (k) => k._mwaDwe))}</b>` : g === "lib" ? `<b class="sek-m">${h(t("Kolekte"))}: ${gd(som(grp[g], (k) => k._kolekMwa))}</b>` : ""}</div>
+      <p class="sek-d">${h(t(dek))}</p>
+      <table><thead><tr><th class="c">#</th><th>${h(t("Kliyan"))}</th><th>${h(t("Kanè / kont"))}</th><th class="n">${h(t("Plan"))}</th><th class="n">${h(t("Dwe jiska jodi a"))}</th><th class="n">${h(t("Peye mwa a"))}</th><th class="n">${h(t("Reta"))}</th><th class="n">${h(t("Rete pou mwa a"))}</th><th>${h(t("Dènye depo"))}</th><th>${h(t("Dènye fidbak"))}</th></tr></thead>
+      <tbody>${grp[g].map((k, i) => liy(k, i, g)).join("")}</tbody></table></section>`;
+  const logo = C.LOGO_KOULE ? new URL(C.LOGO_KOULE, location.href).href : "";
+  const kpi = (lb, v, sub, cls = "") => `<div class="kpi ${cls}"><span>${h(t(lb))}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+  w.document.write(`<!doctype html><html lang="ht"><head><meta charset="utf-8"><title>${h(t("Rekouvreman"))} · ${h(nonAjan_)} · ${h(mwa)}</title>
+  <style>
+    @page { size: A4 landscape; margin: 10mm; }
+    * { box-sizing: border-box; } body { font: 11px/1.35 system-ui, -apple-system, "Segoe UI", Arial, sans-serif; color: #172033; margin: 0; padding: 18px; background: #fff; }
+    .top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-bottom: 12px; border-bottom: 3px solid #14284b; }
+    .top img { height: 38px; } .top h1 { margin: 0; font-size: 20px; color: #14284b; } .top p { margin: 2px 0 0; color: #5a6478; }
+    .top .dat { text-align: right; color: #5a6478; } .top .dat b { display: block; font-size: 13px; color: #172033; }
+    .kpis { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin: 14px 0 10px; }
+    .kpi { border: 1px solid #dde2ec; border-radius: 10px; padding: 9px 11px; } .kpi span { display: block; color: #5a6478; font-size: 10px; text-transform: uppercase; letter-spacing: .03em; }
+    .kpi b { display: block; font-size: 18px; margin-top: 2px; } .kpi small { color: #5a6478; }
+    .kpi.big { background: #14284b; color: #fff; border-color: #14284b; } .kpi.big span, .kpi.big small { color: #c9d3e6; }
+    .kpi.wouj b { color: #b42318; } .kpi.jon b { color: #9a5b00; } .kpi.vet b { color: #1e7b45; } .kpi.big.wouj b, .kpi.big.jon b, .kpi.big.vet b { color: #fff; }
+    .bar { height: 8px; border-radius: 99px; background: #e6e9f0; overflow: hidden; margin-top: 6px; } .bar i { display: block; height: 100%; background: #f0716a; } .kpi.big .bar { background: rgba(255,255,255,.2); }
+    .eta { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+    .eta div { border-radius: 10px; padding: 8px 11px; border-left: 5px solid; background: #f6f7fa; } .eta b { font-size: 16px; } .eta small { display: block; color: #5a6478; }
+    .eta .e-ajou { border-color: #1e7b45; } .eta .e-pasyel { border-color: #c98a00; } .eta .e-zewo { border-color: #b42318; } .eta .e-lib { border-color: #6b4fbb; }
+    .sek { margin-top: 14px; break-inside: auto; } .sek-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--c); padding-bottom: 3px; }
+    .sek h2 { margin: 0; font-size: 13.5px; color: var(--c); display: flex; align-items: center; gap: 6px; } .sek h2 span { color: #5a6478; font-weight: 500; font-size: 11px; }
+    .sek h2 i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; } .sek-m { color: var(--c); } .sek-d { margin: 3px 0 6px; color: #5a6478; }
+    .s-zewo { --c: #b42318; } .s-pasyel { --c: #9a5b00; } .s-poko { --c: #5a6478; } .s-ajou { --c: #1e7b45; } .s-lib { --c: #6b4fbb; }
+    table { border-collapse: collapse; width: 100%; } th, td { padding: 4px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid #e6e9f0; }
+    th { background: #f3f5f9; font-size: 10px; text-transform: uppercase; letter-spacing: .02em; color: #3b4458; } td small { display: block; color: #6b7385; font-size: 9.5px; }
+    td.n, th.n { text-align: right; white-space: nowrap; } td.c, th.c { text-align: center; width: 24px; color: #6b7385; } td.dwe { color: var(--c); font-weight: 700; }
+    tr { break-inside: avoid; } tbody tr:nth-child(even) td { background: #fafbfc; } .mut { color: #9aa1b0; }
+    .foot { margin-top: 16px; padding-top: 8px; border-top: 1px solid #dde2ec; color: #5a6478; font-size: 10px; }
+    .btn { position: fixed; top: 12px; right: 12px; padding: 8px 16px; border-radius: 8px; border: 0; background: #14284b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+    @media screen { .top { padding-right: 130px; } }
+    @media print { .btn { display: none; } body { padding: 0; } th, .kpi.big, .eta div, tbody tr:nth-child(even) td { -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
+  </style></head><body>
+  <button class="btn" onclick="print()">🖨 ${h(t("Enprime"))}</button>
+  <div class="top"><div style="display:flex;gap:12px;align-items:center">${logo ? `<img src="${h(logo)}" alt="">` : ""}<div><h1>${h(t("Rapò rekouvreman"))} · ${h(nonAjan_)}</h1><p>${h(C.NON || "Bwat Sekrèm")} · ${h(mwa)}</p></div></div>
+    <div class="dat"><b>${h(datFr(jodi))}</b>${h(t("jiska jodi a"))}</div></div>
+  <div class="kpis">
+    ${kpi("Rekouvreman", `${pct}%`, `${t("Objektif")} ${obj}% · ${pObj}% ${t("objektif la")}<span class="bar"><i style="width:${Math.min(100, pct)}%"></i></span>`, `big ${eta}`)}
+    ${kpi("Dwe jiska jodi a", gd(st.mwaPrevu), `${t("peye sou plan")}: ${gd(st.mwaPlan)}`)}
+    ${kpi("Reta jiska jodi a", gd(st.mwaDwe), `${e.pasyel + e.zewo} ${t("kont an reta")}`, "wouj")}
+    ${kpi("Deja kolekte mwa a", gd(st.mwaKolekte), `${pKol}% ${t("sou")} ${gd(st.mwaPrevuTotal)}`)}
+    ${kpi("Rete pou kolekte", gd(st.mwaRete), `${t("pou tout mwa a")} · ${st.nMwaKont} ${t("kont")}`)}
+  </div>
+  <div class="eta">
+    <div class="e-ajou"><b>${e.ajou}</b> ${h(t("kont ajou"))}<small>${h(t("Yo peye tout sa yo te dwe"))}</small></div>
+    <div class="e-pasyel"><b>${e.pasyel}</b> ${h(t("pa peye tout"))}<small>${h(t("dwe"))} ${gd(e.pasyelDwe)}</small></div>
+    <div class="e-zewo"><b>${e.zewo}</b> ${h(t("pa peye anyen"))}<small>${h(t("dwe"))} ${gd(e.zewoDwe)}</small></div>
+    <div class="e-lib"><b>${st.mwaLib.n}</b> ${h(t("Plan Libre"))}<small>${h(t("kolekte"))} ${gd(st.mwaLib.kolekte)}</small></div>
+  </div>
+  ${SEK.map(tab).join("")}
+  <p class="foot">${h(t("Rekouvreman = sa kliyan plan fiks yo peye sou plan yo ÷ sa yo te dwe peye depi 1ye mwa a jiska jodi a (jou peman kalandriye yo, san jou ferye). «Reta» = sa kont lan dwe jiska jodi a. «Rete pou mwa a» = sa ki rete pou peye jiska fen mwa a, kont pa kont. Plan Libre pa konte."))}</p>
+  </body></html>`);
   w.document.close();
-  setTimeout(() => { try { w.print(); } catch (_) {} }, 400);
+  setTimeout(() => { try { w.print(); } catch (_) {} }, 600);
 }
+
 // Kat administratè: balans pòtfèy la nan fen chak mwa (sèvè a kalkile l sou tout istorik la), ak mouvman chak mwa.
 const mwaPotfeyKach = new Map();
 function katMwaPotfey(uid) {
