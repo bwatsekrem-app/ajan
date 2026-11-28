@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.24";
+const APP_VERSION = "5.25";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -253,11 +253,20 @@ function statsTablo(M) {
   st.rete = Math.max(0, st.prevuJodi - st.kolekPlan);
   st.anplis = Math.max(0, st.kolekte - st.kolekPlan);
   st.pwosanPlan = st.prevuJodi ? Math.round((st.kolekPlan / st.prevuJodi) * 100) : 0;
-  // Pati 2: mwa a (kont ki aktif nan mwa a)
-  const ks = [...M.comptes.values()].filter((k) => k._mwaPrevuTotal > 0 || k._kolekMwa > 0);
-  const som = (f) => ks.reduce((a, k) => a + (f(k) || 0), 0);
+  // Pati 2: mwa a (kont ki aktif nan mwa a). Plan Libre (pa gen montan fiks pou peye) pa konte nan rekouvreman an:
+  // kòb yo kolekte parèt apa (mwaLib), pou l pa fè «deja kolekte» a sanble pi wo pase sa kliyan plan fiks yo peye vre.
+  const lib = (k) => k.plan_lib === true;
+  const ks = [...M.comptes.values()].filter((k) => (k._mwaPrevuTotal > 0 || k._kolekMwa > 0) && !lib(k));
+  const kLib = [...M.comptes.values()].filter((k) => lib(k) && k._kolekMwa > 0);
+  const som = (f, l = ks) => l.reduce((a, k) => a + (f(k) || 0), 0);
+  const dwe = ks.filter((k) => k._mwaPrevu > 0);
+  const ajou = dwe.filter((k) => k._kolekMwa >= k._mwaPrevu), pasyèl = dwe.filter((k) => k._kolekMwa > 0 && k._kolekMwa < k._mwaPrevu), zewo = dwe.filter((k) => !(k._kolekMwa > 0));
   Object.assign(st, { mwaPrevuTotal: som((k) => k._mwaPrevuTotal), mwaPrevu: som((k) => k._mwaPrevu), mwaPlan: som((k) => k._mwaPlan),
     mwaDwe: som((k) => k._mwaDwe), mwaKolekte: som((k) => k._kolekMwa), nDwe: ks.filter((k) => k._mwaDwe > 0).length,
+    mwaRete: som((k) => Math.max(0, k._mwaPrevuTotal - k._kolekMwa)), nMwaKont: ks.filter((k) => k._mwaPrevuTotal > 0).length,
+    mwaEta: { ajou: ajou.length, pasyel: pasyèl.length, pasyelDwe: som((k) => k._mwaDwe, pasyèl), zewo: zewo.length, zewoDwe: som((k) => k._mwaDwe, zewo),
+      poko: ks.filter((k) => !(k._mwaPrevu > 0) && k._mwaPrevuTotal > 0).length },
+    mwaLib: { n: kLib.length, kolekte: som((k) => k._kolekMwa, kLib) },
     nonMwa: new Date(M.today + "T12:00:00Z").toLocaleDateString(getLang() === "fr" ? "fr-FR" : "fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) });
   st.mwaPwosan = st.mwaPrevu ? Math.round((st.mwaPlan / st.mwaPrevu) * 100) : 0;
   return st;
@@ -982,8 +991,7 @@ function kalkMetrik(M0, Mp, uid, estLi, kf) {
       sem: { obj: Math.max(1, Math.round((objK * sJou) / jTotal)), fe: nouvoS, ...kote(nouvoS, Math.max(1, (objK * Math.max(sPase, 1)) / jTotal)) },
       fen: { proj: jPase ? Math.round((nouvo / jPase) * jTotal) : 0, objMwa: objK, bezwen: Math.max(0, objK - nouvo) } },
     rekouvreman: { val: st.mwaPwosan, obj: kf.objektif.rekouvreman, sous: `${gd(st.mwaPlan)} / ${gd(st.mwaPrevu)}`, san: !st.mwaPrevu,
-      fen: { rete: Math.max(0, st.mwaPrevuTotal - st.mwaKolekte), total: st.mwaPrevuTotal, kolekte: st.mwaKolekte,
-        nKont: [...Mp.comptes.values()].filter((k) => k._mwaPrevuTotal > 0).length } },
+      fen: { rete: st.mwaRete, total: st.mwaPrevuTotal, kolekte: st.mwaKolekte, nKont: st.nMwaKont, eta: st.mwaEta, lib: st.mwaLib } },
   };
   for (const r of Object.values(res)) Object.assign(r, kote(r.val, r.obj));
   return { res, jPase, jTotal, jRete, lendi, samdi, sJou };
@@ -1005,11 +1013,17 @@ function kat1Metrik(k, r, x) {
       ${k === "mobilizasyon" ? `<span>${t("Si w kenbe ritm sa a")}: <b>${gd(r.fen.proj)}</b> ${t("sou")} ${gd(r.fen.objMwa)} (${r.fen.objMwa ? Math.round((r.fen.proj / r.fen.objMwa) * 100) : 0}%)</span>
         ${x.jRete ? `<span>${t("Pou rive sou objektif la")}: <b>${gd(r.fen.bezwen)}</b> / ${t("jou")} ${t("pou")} ${x.jRete} ${t("jou ki rete yo")}</span>` : ""}`
       : k === "kliyan_nouvo" ? `<span>${t("Si w kenbe ritm sa a")}: <b>${r.fen.proj}</b> ${t("sou")} ${r.fen.objMwa} ${t("kliyan")}</span>${r.fen.bezwen ? `<span>${t("Rete")} <b>${r.fen.bezwen}</b> ${t("kliyan pou")} ${x.jRete} ${t("jou ki rete yo")}</span>` : ""}`
-      : `<span class="kv"><span>${t("Pou tout mwa a")}</span><b>${gd(r.fen.total)}</b></span>
+      : `<div class="rek-eta" data-rek-eta><b class="rek-eta-t">${t("Eta kont yo jiska jodi a")}</b>
+          <span class="kv m-vet" data-eta-k="ajou"><span>${pt("vet")}${t("Ajou")}</span><b>${r.fen.eta.ajou} <small>${t("kont")}</small></b></span>
+          <span class="kv m-jon" data-eta-k="pasyel"><span>${pt("jon")}${t("Pa peye tout sa yo dwe")}</span><b>${r.fen.eta.pasyel} <small>${t("kont")} · ${t("dwe")} ${gd(r.fen.eta.pasyelDwe)}</small></b></span>
+          <span class="kv m-wouj" data-eta-k="zewo"><span>${pt("wouj")}${t("Pa peye anyen mwa a")}</span><b>${r.fen.eta.zewo} <small>${t("kont")} · ${t("dwe")} ${gd(r.fen.eta.zewoDwe)}</small></b></span>
+          ${r.fen.eta.poko ? `<span class="kv"><span>${t("Poko dwe (sik la kòmanse pita)")}</span><b>${r.fen.eta.poko} <small>${t("kont")}</small></b></span>` : ""}</div>
+        <span class="kv"><span>${t("Pou tout mwa a")}</span><b>${gd(r.fen.total)}</b></span>
         <span class="kv"><span>${t("Deja kolekte")}</span><b>${gd(r.fen.kolekte)} <small>(${r.fen.total ? Math.round((r.fen.kolekte / r.fen.total) * 100) : 0}%)</small></b></span>
-        <span class="kv"><span>${t("Rete pou kolekte")}</span><b>${gd(r.fen.rete)}</b></span>
+        <span class="kv" data-rete><span>${t("Rete pou kolekte")}</span><b>${gd(r.fen.rete)}</b></span>
         <span class="kv"><span>${t("Kont k ap peye mwa a")}</span><b>${r.fen.nKont}</b></span>
-        <small class="mut">${t("Si tout kont yo peye dapre kalandriye yo, pòtfèy la ap kolekte")} ${gd(r.fen.total)}.</small>
+        ${r.fen.lib.n ? `<span class="kv" data-lib><span>${t("Plan Libre (pa konte isit la)")}</span><b>${gd(r.fen.lib.kolekte)} <small>· ${r.fen.lib.n} ${t("kont")}</small></b></span>` : ""}
+        <small class="mut">${t("Kont plan fiks sèlman. «Rete» kalkile kont pa kont: sa yon kliyan peye an plis pa kouvri sa yon lòt dwe.")}</small>
         <button type="button" class="btn sm" data-enprime-potfey>🖨 ${t("Enprime lis pòtfèy la")}</button>`}</div>` : "";
   return `<div class="card metrik m-${r.eta}" data-metrik="${k}" data-eta="${r.eta}" title="${h(t(m.dek))}"><span class="metrik-n">${t(m.non)}</span>
     <b>${val}${k === "mobilizasyon" ? `<small> / ${t("jou")}</small>` : ""}</b><small>${obj}</small>
@@ -1074,12 +1088,12 @@ function katEnfo(M0, Mp) {
 // Lis pòtfèy la pou enprime: sa chak kont dwe pou mwa a, sa ki kolekte, sa ki rete.
 function enprimePotfey(M0, Mp, nonAjan_) {
   const kont = [...Mp.comptes.values()].filter((k) => k._mwaPrevuTotal > 0 || k._kolekMwa > 0)
-    .sort((a, b) => non(Mp.clients.get(a.id_personne)).localeCompare(non(Mp.clients.get(b.id_personne)), "fr"));
-  const som = (f) => kont.reduce((a, k) => a + Number(f(k) || 0), 0);
+    .sort((a, b) => (a.plan_lib === true) - (b.plan_lib === true) || non(Mp.clients.get(a.id_personne)).localeCompare(non(Mp.clients.get(b.id_personne)), "fr"));
+  const som = (f) => kont.filter((k) => k.plan_lib !== true).reduce((a, k) => a + Number(f(k) || 0), 0); // total: plan fiks sèlman
   const mwa = new Date(M0.today + "T12:00:00").toLocaleDateString("fr-FR", { month: "long", year: "numeric" });
   const liy = kont.map((k, i) => `<tr><td>${i + 1}</td><td>${h(non(Mp.clients.get(k.id_personne)))}</td><td>${h(k.no_kane || "")}</td><td>${h(k.no_compte || "")}</td>
-    <td class="n">${gd(k.montant_plan || 0)}</td><td>${h(lisJou(k.jours_paiement || []))}</td><td class="n">${gd(k._mwaPrevuTotal)}</td><td class="n">${gd(k._kolekMwa || 0)}</td>
-    <td class="n">${gd(Math.max(0, k._mwaPrevuTotal - (k._kolekMwa || 0)))}</td></tr>`).join("");
+    <td class="n">${k.plan_lib === true ? h(t("Plan Libre")) : gd(k.montant_plan || 0)}</td><td>${h(lisJou(k.jours_paiement || []))}</td><td class="n">${k.plan_lib === true ? "—" : gd(k._mwaPrevuTotal)}</td><td class="n">${gd(k._kolekMwa || 0)}</td>
+    <td class="n">${k.plan_lib === true ? "—" : gd(Math.max(0, k._mwaPrevuTotal - (k._kolekMwa || 0)))}</td></tr>`).join("");
   const w = window.open("", "_blank");
   if (!w) return toast(t("Navigatè a bloke fenèt enpresyon an."), "err");
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${h(t("Pòtfèy"))} · ${h(nonAjan_)} · ${h(mwa)}</title>
@@ -1089,7 +1103,7 @@ function enprimePotfey(M0, Mp, nonAjan_) {
     <button onclick="print()">${h(t("Enprime"))}</button>
     <table><thead><tr><th>#</th><th>${h(t("Kliyan"))}</th><th>${h(t("Kanè"))}</th><th>${h(t("Kont"))}</th><th class="n">${h(t("Plan"))}</th><th>${h(t("Jou"))}</th>
     <th class="n">${h(t("Dwe pou mwa a"))}</th><th class="n">${h(t("Kolekte"))}</th><th class="n">${h(t("Rete"))}</th></tr></thead><tbody>${liy}</tbody>
-    <tfoot><tr><td colspan="6">${h(t("Total"))}</td><td class="n">${gd(som((k) => k._mwaPrevuTotal))}</td><td class="n">${gd(som((k) => k._kolekMwa))}</td>
+    <tfoot><tr><td colspan="6">${h(t("Total plan fiks"))}</td><td class="n">${gd(som((k) => k._mwaPrevuTotal))}</td><td class="n">${gd(som((k) => k._kolekMwa))}</td>
     <td class="n">${gd(som((k) => Math.max(0, k._mwaPrevuTotal - (k._kolekMwa || 0))))}</td></tr></tfoot></table></body></html>`);
   w.document.close();
   setTimeout(() => { try { w.print(); } catch (_) {} }, 400);
