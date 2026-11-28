@@ -930,3 +930,9 @@ html[data-look="b"]:not([data-theme="dark"]) .login-logo img.mak-koule { filter:
 .metrik-fen .rek-lib { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin: 8px 0 4px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--pend) 55%, transparent); background: color-mix(in srgb, var(--pend) 6%, transparent); }
 .metrik-fen .rek-lib small { line-height: 1.35; }
 .metrik-fen .rek-tot { margin-top: 4px !important; padding-top: 6px !important; border-top: 1px solid var(--line) !important; } .metrik-fen .rek-tot > span { opacity: 1; font-weight: 600; }
+/* Eta kont yo: chif la anlè, detay yo anba l (pou tèks la pa depase kat la) */
+.metrik-fen .rek-eta .kv { align-items: center; gap: 8px; }
+.metrik-fen .rek-eta .kv > span { flex: 1 1 auto; min-width: 0; }
+.metrik-fen .rek-eta .kv > b { flex: 0 1 auto; min-width: 0; white-space: normal !important; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
+.metrik-fen .rek-eta .kv > b small { display: block; font-size: .78em; text-align: right; }
+.metrik-fen .rek-lib .kv > b { white-space: normal !important; text-align: right; }
