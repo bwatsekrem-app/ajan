@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.23";
+const APP_VERSION = "5.24";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1159,34 +1159,45 @@ async function viewMetrik() {
   ajans = (await db.meta("ajans")) || {};
   const { lis } = await ekipAjan(M);
   const ajL = lis.filter((a) => a.user_id !== SAN_AJAN && a.actif !== false);
-  $app.innerHTML = `<a href="#/param" class="back">‹ Paramèt</a><h1>${t("Metrik Tablo ajan yo")}</h1>
+  const tèt = (n, tit, dek) => `<div class="mk-h"><span class="mk-n" aria-hidden="true">${n}</span><div><h2>${tit}</h2>${dek ? `<p class="mut sm">${dek}</p>` : ""}</div></div>`;
+  const nEsk = kf.eskalye.length;
+  const lisAj = ajL.map((a) => { const d = debiAjan(M, a.user_id, kf), fikse = !!kf.debut[a.user_id], mw = mwaAjan(d.dat, M.today);
+    const obj = kf.eskalye[Math.min(mw, nEsk) - 1];
+    return `<div class="mk-aj${kf.eskli.includes(a.user_id) ? " mk-off" : ""}" data-aj="${h(a.user_id)}">
+      <div class="mk-aj-id"><b data-brut>${h(a.nom)}</b>
+        <span class="mk-aj-m"><span class="badge ${fikse ? "ok" : "mut"}">${t("Mwa")} ${mw}</span> ${d.dat ? (fikse ? `<small class="mut">${t("dat fikse")}</small>` : `<small class="mut">${t("estimasyon")}: ${datFr(d.dat)}</small>`) : `<small class="mut">${t("pa gen kont")}</small>`}</span>
+        <small class="mut mk-aj-o">${t("Objektif")} ${gd(obj)} / ${t("jou")}</small></div>
+      <label class="mk-aj-d"><span class="sr-only">${t("Dat debi")} ${h(a.nom)}</span><input type="date" name="deb" data-u="${h(a.user_id)}" value="${h(kf.debut[a.user_id] || "")}" max="${M.today}"></label>
+      <label class="mk-sw" title="${h(t("Nan rapò yo ak tablo ekip la"))}"><input type="checkbox" class="sw" name="nanrapo" data-u="${h(a.user_id)}" ${kf.eskli.includes(a.user_id) ? "" : "checked"}><span>${t("Nan rapò")}</span></label></div>`; }).join("");
+  $app.innerHTML = `<div id="metrik-p"><a href="#/param" class="back">‹ Paramèt</a>
+    <div class="page-head"><h1>${t("Metrik Tablo ajan yo")}</h1></div>
     <p class="mut">${t("Chwazi metrik ajan yo wè sou Tablo yo, objektif chak mwa a ak limit koulè yo. Sa aplike pou sèvis sa a sèlman.")}</p>
-    <form id="f" class="card form" novalidate>
-      <fieldset class="field"><legend>${t("Metrik ki parèt")}</legend>
-        ${Object.entries(METRIK).map(([k, m]) => `<label class="chk"><input type="checkbox" name="aktif" value="${k}" ${kf.aktif.includes(k) ? "checked" : ""}> <span><b>${t(m.non)}</b><br><small class="mut">${t(m.dek)}</small></span></label>`).join("")}
-      </fieldset>
-      <fieldset class="field"><legend>${t("Moyenne mobilisation")} <small class="mut">(${t("goud pa jou, pa mwa ajan an")})</small></legend>
+    <form id="f" class="mk-form" novalidate>
+      <section class="card mk-sek">${tèt(1, t("Metrik ki parèt"), t("Sa ajan yo ak manadjè yo wè sou Tablo a."))}
+        <div class="mk-opts">${Object.entries(METRIK).map(([k, m]) => `<label class="mk-opt"><input type="checkbox" class="sw" name="aktif" value="${k}" ${kf.aktif.includes(k) ? "checked" : ""}><span><b>${t(m.non)}</b><small class="mut">${t(m.dek)}</small></span></label>`).join("")}</div>
+      </section>
+      <section class="card mk-sek">${tèt(2, t("Objektif moyenne mobilisation"), `${t("goud pa jou, dapre mwa travay ajan an")}. ${t("Apre dènye mwa a, objektif la rete menm jan an.")}`)}
         <div class="esk-l" id="esk">${kf.eskalye.map((v, i) => `<label>${t("Mwa")} ${i + 1}<input type="number" inputmode="numeric" min="1" name="esk" value="${v}" required></label>`).join("")}</div>
-        <div class="btns"><button type="button" class="btn sm" id="esk-plis">+ ${t("Yon mwa")}</button><button type="button" class="btn sm" id="esk-mwens">− ${t("Yon mwa")}</button></div>
-        <p class="mut sm">${t("Apre dènye mwa a, objektif la rete menm jan an.")}</p>
-      </fieldset>
-      <fieldset class="field"><legend>${t("Dat debi ajan yo")}</legend>
-        <p class="mut sm">${t("Mwa 1 kòmanse dat sa a. Si w pa mete dat, aplikasyon an pran dat premye kont nan pòtfèy ajan an (estimasyon).")}</p>
-        ${ajL.map((a) => { const d = debiAjan(M, a.user_id, kf); return `<label class="deb-l"><span data-brut>${h(a.nom)}</span> <small class="mut">${t("Mwa")} ${mwaAjan(d.dat, M.today)}${d.oto && d.dat ? ` · ${t("estimasyon")}` : ""}</small>
-          <input type="date" name="deb" data-u="${h(a.user_id)}" value="${h(kf.debut[a.user_id] || "")}" max="${M.today}">
-          <span class="chk deb-rap"><input type="checkbox" name="nanrapo" data-u="${h(a.user_id)}" ${kf.eskli.includes(a.user_id) ? "" : "checked"}> ${t("Nan rapò yo ak tablo ekip la")}</span></label>`; }).join("") || `<p class="mut">${t("Pa gen ajan teren.")}</p>`}
-      </fieldset>
-      <fieldset class="field"><legend>${t("Objektif yo")}</legend>
-        <label>${t("Nouvo kliyan mwa a")}<input type="number" inputmode="numeric" min="1" name="o_kliyan_nouvo" value="${kf.objektif.kliyan_nouvo}" required></label>
-        <label>${t("Rekouvreman mwa a")} <small class="mut">(%)</small><input type="number" inputmode="numeric" min="1" max="100" name="o_rekouvreman" value="${kf.objektif.rekouvreman}" required></label>
-      </fieldset>
-      <fieldset class="field"><legend>${t("Koulè yo")} <small class="mut">(% ${t("objektif la jiska jodi a")})</small></legend>
-        <div class="grid2"><label><span class="m-vet metrik-leje"><i></i></span>${t("Vèt apati")}<input type="number" min="1" name="vet" value="${kf.vet}" required></label>
-          <label><span class="m-jon metrik-leje"><i></i></span>${t("Jòn apati")}<input type="number" min="0" name="jon" value="${kf.jon}" required></label></div>
-        <p class="mut sm">${t("Anba limit jòn nan, metrik la wouj.")}</p></fieldset>
-      <p class="err-msg" id="err" role="alert"></p>
-      <button class="btn pri" type="submit">${t("Anrejistre")}</button>
-    </form>`;
+        <div class="btns mk-btns"><button type="button" class="btn sm" id="esk-plis">+ ${t("Yon mwa")}</button><button type="button" class="btn sm" id="esk-mwens">− ${t("Yon mwa")}</button></div>
+      </section>
+      <section class="card mk-sek">${tèt(3, t("Ajan yo: dat debi ak rapò"), t("Mwa 1 kòmanse dat sa a. Si w pa mete dat, aplikasyon an pran dat premye kont nan pòtfèy ajan an (estimasyon). Retire «Nan rapò» pou yon moun ki pa ajan teren."))}
+        <div class="mk-aj-l">${lisAj || `<p class="mut">${t("Pa gen ajan teren.")}</p>`}</div>
+      </section>
+      <section class="card mk-sek">${tèt(4, t("Lòt objektif yo"), t("Pou chak ajan, chak mwa."))}
+        <div class="grid2"><label>${t("Nouvo kliyan mwa a")}<span class="mk-inp"><input type="number" inputmode="numeric" min="1" name="o_kliyan_nouvo" value="${kf.objektif.kliyan_nouvo}" required><small>${t("kliyan")}</small></span></label>
+          <label>${t("Rekouvreman mwa a")}<span class="mk-inp"><input type="number" inputmode="numeric" min="1" max="100" name="o_rekouvreman" value="${kf.objektif.rekouvreman}" required><small>%</small></span></label></div>
+      </section>
+      <section class="card mk-sek">${tèt(5, t("Koulè yo"), t("Dapre % objektif la jiska jodi a. Anba limit jòn nan, metrik la wouj."))}
+        <div class="grid2"><label><span class="mk-kl"><i class="m-vet"></i>${t("Vèt apati")}</span><span class="mk-inp"><input type="number" min="1" name="vet" value="${kf.vet}" required><small>%</small></span></label>
+          <label><span class="mk-kl"><i class="m-jon"></i>${t("Jòn apati")}</span><span class="mk-inp"><input type="number" min="0" name="jon" value="${kf.jon}" required><small>%</small></span></label></div>
+        <div class="mk-bar" id="mk-bar" aria-hidden="true"></div>
+      </section>
+      <div class="mk-save"><p class="err-msg" id="err" role="alert"></p><button class="btn pri" type="submit">${t("Anrejistre")}</button></div>
+    </form></div>`;
+  const ba = () => { const v = Math.min(150, Math.max(1, Number(document.querySelector("#f [name=vet]").value) || 100)), j = Math.min(v, Math.max(0, Number(document.querySelector("#f [name=jon]").value) || 0)), mx = Math.max(120, v + 20);
+    document.getElementById("mk-bar").innerHTML = `<span class="m-wouj" style="width:${(j / mx) * 100}%">${t("Wouj")}</span><span class="m-jon" style="width:${((v - j) / mx) * 100}%">${t("Jòn")} ${j}%</span><span class="m-vet" style="width:${((mx - v) / mx) * 100}%">${t("Vèt")} ${v}%</span>`; };
+  ba(); document.querySelectorAll("#f [name=vet], #f [name=jon]").forEach((x) => (x.oninput = ba));
+  document.querySelectorAll("#f [name=nanrapo]").forEach((x) => (x.onchange = () => x.closest(".mk-aj").classList.toggle("mk-off", !x.checked)));
   const f = document.getElementById("f"), esk = document.getElementById("esk");
   const renumewo = () => esk.querySelectorAll("label").forEach((l, i) => (l.firstChild.textContent = `${t("Mwa")} ${i + 1}`));
   document.getElementById("esk-plis").onclick = () => { const v = [...esk.querySelectorAll("input")].pop()?.value || 40000;
