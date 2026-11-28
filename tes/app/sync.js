@@ -252,6 +252,12 @@ const EXEC = {
       gps_lat: p.gps?.lat ?? null, gps_lng: p.gps?.lng ?? null, gps_precision_m: p.gps?.acc ?? null });
   },
 
+  // Plan Libre: montan kliyan an di l ap depoze pa jou peman (ajan an lè l louvri kont lan, oswa manadjè a).
+  async lib_atann(p) {
+    await api.rpc("grandon_lib_atann", { p_compte: p.compte, p_montan: p.montan });
+    const k = await db.get("comptes", p.compte);
+    if (k) await db.put("comptes", { ...k, lib_atann: p.montan });
+  },
   async cycle(p) {
     const r = await api.rpc("grandon_creer_cycle", {
       p_id: p.id, p_id_personne: p.id_personne, p_duree: p.duree, p_frequence: p.frequence, p_jours: p.jours,
@@ -752,6 +758,22 @@ async function modelKalkile() {
     k._mwaPrevuTotal = joursPeman(dMwa, fMwa(mwaFen), k.jours_paiement, M.feries) * plan;
     k._mwaPlan = Math.min(k._kolekMwa, k._mwaPrevu);
     k._mwaDwe = Math.max(0, k._mwaPrevu - k._kolekMwa);
+    // Plan Libre: montan atann pa jou peman. Fikse (ajan an / manadjè a mete l), sinon estimasyon: mwayèn depo 3 dènye mwa konplè yo
+    // (oswa depi kòmansman sik la) pa jou peman. Atann mwa a = jou peman nan mwa a × montan sa a.
+    if (k.plan_lib === true) {
+      const fix = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
+      let est = null;
+      if (!fix) {
+        const d3 = new Date(mwa1 + "T12:00:00Z"); d3.setUTCMonth(d3.getUTCMonth() - 3);
+        const de = k.date_debut > d3.toISOString().slice(0, 10) ? k.date_debut : d3.toISOString().slice(0, 10), a = ajouteJou(mwa1, -1);
+        const nj = de <= a ? joursPeman(de, a, k.jours_paiement, M.feries) : 0;
+        const som = nj ? k._txs.filter((t) => txKind(t) === "depo" && t.validation_status !== "rejected" && jouTx(t) >= de && jouTx(t) <= a).reduce((x, t) => x + Number(t.montant || 0), 0) : 0;
+        est = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
+      }
+      k._libAtann = fix ?? est; k._libSous = fix ? "fikse" : est ? "estimasyon" : null;
+      k._libPrevu = k._libAtann ? joursPeman(dMwa, fMwa(today), k.jours_paiement, M.feries) * k._libAtann : 0;
+      k._libPrevuTotal = k._libAtann ? joursPeman(dMwa, fMwa(mwaFen), k.jours_paiement, M.feries) * k._libAtann : 0;
+    }
     k._dots = semenDots(k, M.feries, today);
     k._fre = freEta(k, cfgSv, today);
     k._kredi = M.kredi.filter((x) => x.id_compte_epargne === k.id_compte_epargne && (!x._fini || x._penDu > 0));

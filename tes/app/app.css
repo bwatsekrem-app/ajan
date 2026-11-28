@@ -927,3 +927,6 @@ html[data-look="b"]:not([data-theme="dark"]) .login-logo img.mak-koule { filter:
 .metrik-fen .rek-eta .kv > span { display: inline-flex; align-items: center; }
 .metrik-fen .rek-eta i { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--mc); margin-right: 6px; flex: none; }
 .metrik-fen .rek-eta .kv b small { font-weight: 400; opacity: .8; }
+.metrik-fen .rek-lib { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin: 8px 0 4px; border-radius: 10px; border: 1px dashed color-mix(in srgb, var(--pend) 55%, transparent); background: color-mix(in srgb, var(--pend) 6%, transparent); }
+.metrik-fen .rek-lib small { line-height: 1.35; }
+.metrik-fen .rek-tot { margin-top: 4px !important; padding-top: 6px !important; border-top: 1px solid var(--line) !important; } .metrik-fen .rek-tot > span { opacity: 1; font-weight: 600; }
