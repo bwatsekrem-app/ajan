@@ -921,3 +921,9 @@ html[data-look="b"]:not([data-theme="dark"]) .login-logo img.mak-koule { filter:
   #metrik-p .mk-sw { grid-column: 2; grid-row: 1 / span 2; }
   #metrik-p .mk-save .btn { flex: 1; }
 }
+/* Kat rekouvreman: eta kont yo (ajou / pa peye tout / pa peye anyen) */
+.metrik-fen .rek-eta { display: flex; flex-direction: column; gap: 2px; padding: 8px 10px; margin: 2px 0 8px; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.metrik-fen .rek-eta-t { font-size: .85em; margin-bottom: 2px; }
+.metrik-fen .rek-eta .kv > span { display: inline-flex; align-items: center; }
+.metrik-fen .rek-eta i { display: inline-block; width: .7em; height: .7em; border-radius: 50%; background: var(--mc); margin-right: 6px; flex: none; }
+.metrik-fen .rek-eta .kv b small { font-weight: 400; opacity: .8; }
