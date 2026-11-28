@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.21";
+const APP_VERSION = "5.22";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1133,13 +1133,23 @@ function seksyonMetrik(M0, Mp, uid, estLi, kf) {
 // Manadjè: tablo koulè pou chak ajan (yon kolòn pa metrik aktif).
 function seksyonMetrikEkip(M0, lis, ids, kf) {
   if (!kf.aktif.length || !lis.length) return "";
-  const rows = lis.filter((a) => a.user_id !== SAN_AJAN && !kf.eskli.includes(a.user_id)).map((a) => ({ a, r: kalkMetrik(M0, modèlAjan(M0, a.user_id, ids), a.user_id, (id) => id === a.user_id, kf).res }));
+  const rows = lis.filter((a) => a.user_id !== SAN_AJAN && !kf.eskli.includes(a.user_id)).map((a) => { const Mp = modèlAjan(M0, a.user_id, ids);
+    return { a, r: kalkMetrik(M0, Mp, a.user_id, (id) => id === a.user_id, kf).res, e: enfoPotfey(M0, Mp) }; });
   if (!rows.length) return "";
   const sel = (k, r) => r.san ? `<td class="m-san">—</td>` : `<td class="m-${r.eta}" data-eta="${r.eta}"><i aria-hidden="true"></i>${k === "mobilizasyon" ? gd(r.val) : k === "rekouvreman" ? `${r.val}%` : r.val}<small>${r.p}%${k === "mobilizasyon" ? ` · ${t("Mwa")} ${r.nMwa}` : ""}${r.sem ? ` · ${t("sem.")} ${r.sem.p}%` : ""}</small></td>`;
+  // Enfòmasyon pòtfèy (san objektif, menm kalkil ak kat pòtfèy ajan an): TAF, frais sèvis, kapasite finansman, anvlòp kredi.
+  const genEnfo = C.SEVIS === "epargne";
+  const enfo = (e) => { if (!genEnfo) return ""; const dispo = Math.max(0, KAPASITE_OBJ - e.kapRete), pDispo = Math.round((dispo / KAPASITE_OBJ) * 100), pPrete = Math.round((e.prete / KAPASITE_OBJ) * 100);
+    return `<td class="m-info" data-enfo="taf"><i aria-hidden="true"></i>${e.taf}%<small>${e.nMounKr} / ${e.nMoun} ${t("kliyan")}</small></td>`
+      + `<td class="${e.fre.length ? "m-jon" : "m-vet"}" data-enfo="fre"><i aria-hidden="true"></i>${e.fre.length}<small>${gd(e.freSom)} ${t("pou pran")}</small></td>`
+      + `<td class="m-info" data-enfo="finansman"><i aria-hidden="true"></i>${e.genSol ? gd(e.sol) : "—"}<small>${t("prete")} ${gd(e.prete)} · ${pPrete}%</small></td>`
+      + `<td class="${dispo > 0 ? "m-vet" : "m-info"}" data-enfo="anvlop"><i aria-hidden="true"></i>${gd(dispo)}<small>${pDispo}% ${t("disponib")} · ${e.nAktifKr} ${t("kredi")}</small></td>`; };
+  const tèt = [["TAF", "Taux d'Accès au Financement: kliyan epay pòtfèy la ki gen yon kredi an kou sou tout kliyan epay pòtfèy la."], ["Frais sèvis", "Kont elijib ki poko peye frais sèvis la, ak total pou pran."],
+    ["Kapasite finansman", "Balans total kont epay pòtfèy la · kapital prete (kredi an kou + kreyans dout) ak pousantaj sou kapasite a."], ["Anvlòp kredi", "Kòb ki disponib pou prete: anvlòp la mwens kapital ki deyò."]];
   return `<section class="metrik-sek" id="metrik-ekip"><div class="ekip-sek-h"><h2>${t("Objektif ekip la · mwa a")}</h2><a href="#/metrik" class="sm">${t("Chanje metrik yo")} ›</a></div>
-    <div class="tbl-wrap"><table class="metrik-t"><thead><tr><th>${t("Ajan")}</th>${kf.aktif.map((k) => `<th>${t(METRIK[k].non)}</th>`).join("")}</tr></thead>
-    <tbody>${rows.map(({ a, r }) => `<tr><th><a href="#/ekip/${h(a.user_id)}" data-brut>${h(a.nom)}</a></th>${kf.aktif.map((k) => sel(k, r[k])).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="mut sm metrik-leje"><span class="m-vet"><i></i>${t("Vèt")} ≥ ${kf.vet}%</span> <span class="m-jon"><i></i>${t("Jòn")} ≥ ${kf.jon}%</span> <span class="m-wouj"><i></i>${t("Wouj")} &lt; ${kf.jon}% ${t("objektif la jiska jodi a")}</span></p></section>`;
+    <div class="tbl-wrap"><table class="metrik-t"><thead><tr><th>${t("Ajan")}</th>${kf.aktif.map((k) => `<th>${t(METRIK[k].non)}</th>`).join("")}${(genEnfo ? tèt : []).map(([n, d]) => `<th title="${h(t(d))}">${t(n)}</th>`).join("")}</tr></thead>
+    <tbody>${rows.map(({ a, r, e }) => `<tr><th><a href="#/ekip/${h(a.user_id)}" data-brut>${h(a.nom)}</a></th>${kf.aktif.map((k) => sel(k, r[k])).join("")}${enfo(e)}</tr>`).join("")}</tbody></table></div>
+    <p class="mut sm metrik-leje"><span class="m-vet"><i></i>${t("Vèt")} ≥ ${kf.vet}%</span> <span class="m-jon"><i></i>${t("Jòn")} ≥ ${kf.jon}%</span> <span class="m-wouj"><i></i>${t("Wouj")} &lt; ${kf.jon}% ${t("objektif la jiska jodi a")}</span>${genEnfo ? ` · <span class="m-info"><i></i>${t("TAF, frais sèvis, kapasite finansman ak anvlòp kredi: enfòmasyon pòtfèy la (san objektif)")}</span>` : ""}</p></section>`;
 }
 // Paramèt metrik yo (manadjè / admin).
 async function viewMetrik() {
