@@ -178,12 +178,20 @@ export async function select(path) {
   return (await raw(`/rest/v1/${path}`)).data;
 }
 // Pran tout liy yo, paj pa paj (PostgREST limite a 1000).
-export async function selectAll(path, size = 1000) {
+// konte: premye paj la mande kantite total la (count=exact); si nou resevwa mwens liy pase sa (yon paj ki tounen vid
+// pandan sèvè a ap travay, pa egzanp), nou voye yon erè olye nou retounen yon lis ki pa konplè.
+export async function selectAll(path, size = 1000, { konte = false } = {}) {
   const out = [];
+  let total = null;
   for (let from = 0; ; from += size) {
-    const { data } = await raw(`/rest/v1/${path}`, { headers: { Range: `${from}-${from + size - 1}`, "Range-Unit": "items" } });
+    const headers = { Range: `${from}-${from + size - 1}`, "Range-Unit": "items", ...(konte && from === 0 ? { Prefer: "count=exact" } : {}) };
+    const { data, headers: rh } = await raw(`/rest/v1/${path}`, { headers });
+    if (konte && from === 0) { const m = /\/(\d+)$/.exec(rh?.get?.("content-range") || ""); total = m ? Number(m[1]) : null; }
     out.push(...data);
-    if (data.length < size) return out;
+    if (data.length < size) {
+      if (total != null && out.length < total - 20) throw new ApiError(`Senkronizasyon an pa konplè (${out.length}/${total}).`, { retry: true });
+      return out;
+    }
   }
 }
 export async function rpc(name, args) {

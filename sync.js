@@ -521,22 +521,25 @@ async function ranplase(store, rows) {
 // Tranzaksyon epay yo (200 jou): yon fwa pa jou (oswa premye fwa) tout lis la; rès tan an sèlman sa ki chanje depi
 // dènye fwa a (mod_le), plis sa ki efase. Si sèvè a poko gen mod_le, toujou tout lis la (menm jan ak avan).
 const TX_CHAN = "id_transaction_epargne,id_compte_epargne,type_transaction,montant,date_transaction,validation_status,solde_apres_transactions,created_by,solde_declare,solde_avant_declare,type_frais,virement_from,virement_to";
+// TX_V: chanje l pou fòse tout aparèy yo rechaje tout lis tranzaksyon yo yon fwa (2: apre paj vid 28/11).
+const TX_V = 2;
 const MAJ_MAJ = 10 * 60000; // maj sekirite: tranzaksyon ki te ap fèt pandan dènye senkronizasyon an
 async function pullTx(depi) {
   const mk = await db.meta("tx_sync"), uid = api.getSession()?.user?.id || "";
-  if (mk?.le && mk.jou === jodi() && mk.uid === uid && mk.depi === depi) {
+  if (mk?.le && mk.v === TX_V && mk.jou === jodi() && mk.uid === uid && mk.depi === depi) {
     const de = new Date(new Date(mk.le).getTime() - MAJ_MAJ).toISOString();
     try {
       const [rows, efase] = await Promise.all([
-        api.selectAll(`grandon_v_transactions?date_transaction=gte.${depi}&mod_le=gt.${encodeURIComponent(de)}&select=${TX_CHAN},mod_le&order=mod_le`),
+        api.selectAll(`grandon_v_transactions?date_transaction=gte.${depi}&mod_le=gt.${encodeURIComponent(de)}&select=${TX_CHAN},mod_le&order=mod_le,id_transaction_epargne`, 1000, { konte: true }),
         api.rpc("grandon_tx_efase", { p_depi: de }),
       ]);
       return { mod: "chanjman", rows, efase: Array.isArray(efase) ? efase : [], mk, uid, depi };
     } catch (e) { console.warn("pullTx enkremantal → tout", e); }
   }
   let rows;
-  try { rows = await api.selectAll(`grandon_v_transactions?date_transaction=gte.${depi}&select=${TX_CHAN},mod_le&order=date_transaction`); }
-  catch { rows = await api.selectAll(`grandon_v_transactions?date_transaction=gte.${depi}&select=${TX_CHAN}&order=date_transaction`); }
+  // Lòd la gen id a anplis pou paj yo estab (anpil tranzaksyon gen menm dat/lè), epi selectAll verifye kantite total la.
+  try { rows = await api.selectAll(`grandon_v_transactions?date_transaction=gte.${depi}&select=${TX_CHAN},mod_le&order=date_transaction,id_transaction_epargne`, 1000, { konte: true }); }
+  catch (e) { if (e?.retry || e?.status >= 500) throw e; rows = await api.selectAll(`grandon_v_transactions?date_transaction=gte.${depi}&select=${TX_CHAN}&order=date_transaction,id_transaction_epargne`, 1000, { konte: true }); }
   return { mod: "tout", rows, uid, depi };
 }
 async function aplikeTx200(r) {
@@ -548,7 +551,7 @@ async function aplikeTx200(r) {
   } else {
     await ranplase("transactions", r.rows);
     const le = maks(r.rows);
-    await db.meta("tx_sync", le ? { le, jou: jodi(), uid: r.uid, depi: r.depi } : null);
+    await db.meta("tx_sync", le ? { le, v: TX_V, jou: jodi(), uid: r.uid, depi: r.depi } : null);
   }
 }
 
