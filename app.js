@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.30";
+const APP_VERSION = "5.31";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1095,9 +1095,9 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
   const dDepo = (k) => k._txs.find((x) => S.txKind(x) === "depo" && x.validation_status !== "rejected");
   const dFb = (k) => k._suivis[0];
   const jouDepi = (d) => { if (!d) return null; const a = new Date(d + "T12:00:00Z"), b = new Date(jodi + "T12:00:00Z"); return Math.round((b - a) / 864e5); };
-  const grp = { zewo: [], pasyel: [], poko: [], ajou: [], libsan: [] };
+  const grp = { zewo: [], pasyel: [], poko: [], ajou: [] }, kLib = [];
   for (const k of kont) {
-    if (lib(k) && !k._libAtann) grp.libsan.push(k);
+    if (lib(k)) { kLib.push(k); continue; } // Plan Libre: seksyon apa (yo konte kanmenm nan total anlè yo)
     else if (!(k._mwaPrevu > 0)) { if (k._mwaPrevuTotal > 0) grp.poko.push(k); }
     else if (!(k._kolekMwa > 0)) grp.zewo.push(k);
     else if (k._kolekMwa < k._mwaPrevu) grp.pasyel.push(k);
@@ -1106,7 +1106,7 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
   const nonK = (k) => non(Mp.clients.get(k.id_personne));
   grp.zewo.sort((a, b) => b._mwaDwe - a._mwaDwe || nonK(a).localeCompare(nonK(b), "fr"));
   grp.pasyel.sort((a, b) => b._mwaDwe - a._mwaDwe || nonK(a).localeCompare(nonK(b), "fr"));
-  for (const g of ["poko", "ajou", "libsan"]) grp[g].sort((a, b) => nonK(a).localeCompare(nonK(b), "fr"));
+  for (const g of ["poko", "ajou"]) grp[g].sort((a, b) => nonK(a).localeCompare(nonK(b), "fr"));
   const pct = st.mwaPwosan, pObj = obj ? Math.round((pct / obj) * 100) : 0, eta = pObj >= (kf?.vet ?? 100) ? "vet" : pObj >= (kf?.jon ?? 80) ? "jon" : "wouj";
   const pKol = st.mwaPrevuTotal ? Math.round((st.mwaKolekte / st.mwaPrevuTotal) * 100) : 0;
   const tel = (c) => (c?.telephone ? String(c.telephone) : c?.tel4 ? `•••• ${c.tel4}` : "");
@@ -1128,12 +1128,43 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     ["pasyel", "Pa peye tout sa yo dwe", "Yo peye yon pati sèlman. Kolòn «Reta» a montre sa yo dwe jiska jodi a."],
     ["poko", "Poko dwe", "Sik la kòmanse pita nan mwa a: yo poko gen anyen pou peye."],
     ["ajou", "Ajou", "Yo peye tout sa yo te dwe jiska jodi a."],
-    ["libsan", "Plan Libre san montan atann", "Yo pa ka konte nan rekouvreman an toutotan pa gen montan atann: mete montan an sou fich kont lan."]];
+  ];
   const tab = ([g, tit, dek]) => !grp[g].length ? "" : `<section class="sek s-${g}"><div class="sek-h"><h2><i></i>${h(t(tit))} <span>${grp[g].length} ${h(t("kont"))}</span></h2>
       ${g === "zewo" || g === "pasyel" ? `<b class="sek-m">${h(t("Reta total"))}: ${gd(som(grp[g], (k) => k._mwaDwe))}</b>` : g === "libsan" ? `<b class="sek-m">${h(t("Kolekte"))}: ${gd(som(grp[g], (k) => k._kolekMwa))}</b>` : ""}</div>
       <p class="sek-d">${h(t(dek))}</p>
       <table><thead><tr><th class="c">#</th><th>${h(t("Kliyan"))}</th><th>${h(t("Kanè / kont"))}</th><th class="n">${h(t("Plan"))}</th>${false ? "" : `<th class="n">${h(t("Dwe jiska jodi a"))}</th><th class="n">${h(t("Peye mwa a"))}</th><th class="n">${h(t("Reta"))}</th><th class="n">${h(t("Rete pou mwa a"))}</th>`}<th>${h(t("Dènye depo"))}</th><th>${h(t("Dènye fidbak"))}</th></tr></thead>
       <tbody>${grp[g].map((k, i) => liy(k, i, g)).join("")}</tbody></table></section>`;
+  // Seksyon Plan Libre: rezime (atann, peye sou atant, total kolekte, rete) ak lis tout kont yo (reta pi gwo an tèt).
+  const libSek = () => {
+    if (!kLib.length) return "";
+    const ak = kLib.filter((k) => k._libAtann), san = kLib.filter((k) => !k._libAtann);
+    const dwe = ak.filter((k) => k._mwaPrevu > 0);
+    const L = { atann: som(ak, (k) => k._mwaPrevu), atannTout: som(ak, (k) => k._mwaPrevuTotal), plan: som(ak, (k) => k._mwaPlan), tout: som(kLib, (k) => k._kolekMwa),
+      reta: som(ak, (k) => k._mwaDwe), rete: som(ak, (k) => Math.max(0, k._mwaPrevuTotal - k._kolekMwa)),
+      ajou: dwe.filter((k) => k._kolekMwa >= k._mwaPrevu).length, pasyel: dwe.filter((k) => k._kolekMwa > 0 && k._kolekMwa < k._mwaPrevu).length, zewo: dwe.filter((k) => !(k._kolekMwa > 0)).length,
+      fikse: ak.filter((k) => k._libSous === "fikse").length, est: ak.filter((k) => k._libSous === "estimasyon").length };
+    const pL = L.atann ? Math.round((L.plan / L.atann) * 100) : 0;
+    const l = [...ak].sort((a, b) => b._mwaDwe - a._mwaDwe || nonK(a).localeCompare(nonK(b), "fr")).concat([...san].sort((a, b) => nonK(a).localeCompare(nonK(b), "fr")));
+    const gk = (k) => (!k._libAtann ? "libsan" : !(k._mwaPrevu > 0) ? "poko" : !(k._kolekMwa > 0) ? "zewo" : k._kolekMwa < k._mwaPrevu ? "pasyel" : "ajou");
+    const ETK = { zewo: ["Pa peye anyen", "#b42318"], pasyel: ["Pa peye tout", "#9a5b00"], ajou: ["Ajou", "#1e7b45"], poko: ["Poko dwe", "#5a6478"], libsan: ["San montan atann", "#6b4fbb"] };
+    return `<section class="sek s-lib lib-sek"><div class="sek-h"><h2><i></i>${h(t("Plan Libre"))} <span>${kLib.length} ${h(t("kont"))}</span></h2><b class="sek-m">${pL}% ${h(t("sou atant"))}</b></div>
+      <p class="sek-d">${h(t("Kliyan Plan Libre yo pa gen plan fiks: montan atann lan se sa kliyan an di l ap depoze chak jou peman (fikse), oswa mwayèn 3 dènye mwa yo (estimasyon)."))}</p>
+      <div class="kpis lib-kpis">
+        ${kpi("Nou te atann jiska jodi a", gd(L.atann), `${t("pou tout mwa a")}: ${gd(L.atannTout)}`)}
+        ${kpi("Peye sou atant", gd(L.plan), `${pL}% · ${t("reta")}: ${gd(L.reta)}`, pL >= 80 ? "vet" : pL >= 50 ? "jon" : "wouj")}
+        ${kpi("Total yo bay mwa a", gd(L.tout), t("tout depo, san limit"), "info")}
+        ${kpi("Rete pou mwa a", gd(L.rete), t("kont pa kont"))}
+        ${kpi("Kont yo", String(kLib.length), `🟢 ${L.ajou} · 🟡 ${L.pasyel} · 🔴 ${L.zewo}${san.length ? ` · ${san.length} ${t("san montan")}` : ""}<br>${L.fikse} ${t("fikse")} · ${L.est} ${t("estimasyon")}`)}
+      </div>
+      <table><thead><tr><th class="c">#</th><th>${h(t("Kliyan"))}</th><th>${h(t("Kanè / kont"))}</th><th class="n">${h(t("Montan atann / jou"))}</th><th class="n">${h(t("Atann jiska jodi a"))}</th><th class="n">${h(t("Peye mwa a"))}</th><th class="n">${h(t("Reta"))}</th><th class="n">${h(t("Rete pou mwa a"))}</th><th>${h(t("Eta"))}</th><th>${h(t("Dènye depo"))}</th></tr></thead>
+      <tbody>${l.map((k, i) => { const c = Mp.clients.get(k.id_personne), dd = dDepo(k), dj = dd ? S.jouTx(dd) : null, nj = jouDepi(dj), [et, ec] = ETK[gk(k)];
+        return `<tr><td class="c">${i + 1}</td><td><b>${h(nonK(k))}</b><small>${h(tel(c))}${c?.adresse ? ` · ${h(c.adresse)}` : ""}</small></td><td>${h(k.no_kane || "")}<small>${h(k.no_compte || "")}</small></td>
+          <td class="n">${k._libAtann ? gd(k._libAtann) : "—"}<small>${h(t(k._libSous === "fikse" ? "fikse" : k._libSous === "estimasyon" ? "estimasyon 3 mwa" : "pou mete"))}</small></td>
+          <td class="n">${k._libAtann ? gd(k._mwaPrevu) : "—"}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n dwe">${k._mwaDwe ? gd(k._mwaDwe) : "—"}</td><td class="n">${k._libAtann ? gd(Math.max(0, k._mwaPrevuTotal - k._kolekMwa)) : "—"}</td>
+          <td><b style="color:${ec}">${h(t(et))}</b>${k._finiSik ? `<small class="tag">${h(t("sik fini"))}</small>` : ""}</td>
+          <td>${dj ? `${h(datFr(dj))}<small>${nj === 0 ? h(t("jodi a")) : `${t("sa gen")} ${nj} ${t("jou")}`}</small>` : `<span class="mut">${h(t("okenn"))}</span>`}</td></tr>`; }).join("")}</tbody>
+      <tfoot><tr><td colspan="4">${h(t("Total Plan Libre"))}</td><td class="n">${gd(L.atann)}</td><td class="n">${gd(L.tout)}</td><td class="n">${gd(L.reta)}</td><td class="n">${gd(L.rete)}</td><td colspan="2"></td></tr></tfoot></table></section>`;
+  };
   const logo = C.LOGO_KOULE ? new URL(C.LOGO_KOULE, location.href).href : "";
   const kpi = (lb, v, sub, cls = "") => `<div class="kpi ${cls}"><span>${h(t(lb))}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   w.document.write(`<!doctype html><html lang="ht"><head><meta charset="utf-8"><title>${h(t("Rekouvreman"))} · ${h(nonAjan_)} · ${h(mwa)}</title>
@@ -1155,7 +1186,7 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     .sek { margin-top: 14px; break-inside: auto; } .sek-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; border-bottom: 2px solid var(--c); padding-bottom: 3px; }
     .sek h2 { margin: 0; font-size: 13.5px; color: var(--c); display: flex; align-items: center; gap: 6px; } .sek h2 span { color: #5a6478; font-weight: 500; font-size: 11px; }
     .sek h2 i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); display: inline-block; } .sek-m { color: var(--c); } .sek-d { margin: 3px 0 6px; color: #5a6478; }
-    .s-zewo { --c: #b42318; } .s-pasyel { --c: #9a5b00; } .s-poko { --c: #5a6478; } .s-ajou { --c: #1e7b45; } .s-lib { --c: #6b4fbb; } .s-fini { --c: #1d5fa8; } .s-libsan { --c: #6b4fbb; }
+    .s-zewo { --c: #b42318; } .s-pasyel { --c: #9a5b00; } .s-poko { --c: #5a6478; } .s-ajou { --c: #1e7b45; } .s-lib { --c: #6b4fbb; } .lib-sek { break-before: page; margin-top: 0; } .lib-kpis { margin: 8px 0 10px; } .lib-kpis .kpi b { font-size: 16px; } tfoot td { font-weight: 700; background: #f3f0fb; border-top: 2px solid #6b4fbb; } .s-fini { --c: #1d5fa8; } .s-libsan { --c: #6b4fbb; }
     table { border-collapse: collapse; width: 100%; } th, td { padding: 4px 6px; text-align: left; vertical-align: top; border-bottom: 1px solid #e6e9f0; }
     th { background: #f3f5f9; font-size: 10px; text-transform: uppercase; letter-spacing: .02em; color: #3b4458; } td small { display: block; color: #6b7385; font-size: 9.5px; }
     td.n, th.n { text-align: right; white-space: nowrap; } td.c, th.c { text-align: center; width: 24px; color: #6b7385; } td.dwe { color: var(--c); font-weight: 700; }
@@ -1182,6 +1213,7 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     <div class="e-zewo"><b>${e.zewo}</b> ${h(t("pa peye anyen"))}<small>${h(t("dwe"))} ${gd(e.zewoDwe)}</small></div>
   </div>
   ${SEK.map(tab).join("")}
+  ${libSek()}
   <p class="foot">${h(t("Tout kont ki pa fèmen rete nan swivi, menm si sik la fini. Rekouvreman = sa kliyan yo peye sou plan yo (maks sa yo dwe) ÷ sa yo te dwe peye depi 1ye mwa a jiska jodi a (jou peman kalandriye yo, san jou ferye). Plan Libre: montan atann pa jou peman (fikse, oswa mwayèn 3 dènye mwa yo). «Reta» = sa kont lan dwe jiska jodi a. «Rete pou mwa a» = sa ki rete pou peye jiska fen mwa a. «Total kolekte» = tout depo mwa a, pou enfòmasyon."))}</p>
   </body></html>`);
   w.document.close();
