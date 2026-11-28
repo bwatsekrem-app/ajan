@@ -749,17 +749,13 @@ async function modelKalkile() {
     k._aRekipere = planK ? Math.max(0, k._prevu * planK - k._depots) : 0;
     k._anReta = planK ? Math.ceil(k._aRekipere / planK) : Math.max(0, k._prevu - k._joursPeye.size);
     k._pwosan = k._prevuTotal ? Math.min(100, Math.round((k._joursPeye.size / k._prevuTotal) * 100)) : 0;
-    // Mwa a (pati 2 tablo a): sa kliyan an te dwe peye depi 1ye mwa a (oswa debi cycle la) jiska jodi a, ak sa l peye nan mwa a.
+    // Mwa a (rekouvreman): TOUT kont ki pa fèmen (kraze) rete nan swivi, menm si dat fen sik la pase: kliyan an dwe plan li
+    // (oswa montan atann Plan Libre a) chak jou peman, depi 1ye mwa a (oswa kòmansman sik la) jiska jodi a.
     // Dwe = prevu jiska jodi a − kolekte (maks prevu a): li desann lè l peye, li monte lè l rate yon jou.
     const mwa1 = today.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
-    const dMwa = k.date_debut > mwa1 ? k.date_debut : mwa1, plan = Number(k.montant_plan || 0);
-    const fMwa = (fin) => (finCycle && finCycle < fin ? finCycle : fin);
-    k._mwaPrevu = joursPeman(dMwa, fMwa(today), k.jours_paiement, M.feries) * plan;
-    k._mwaPrevuTotal = joursPeman(dMwa, fMwa(mwaFen), k.jours_paiement, M.feries) * plan;
-    k._mwaPlan = Math.min(k._kolekMwa, k._mwaPrevu);
-    k._mwaDwe = Math.max(0, k._mwaPrevu - k._kolekMwa);
+    const dMwa = k.date_debut > mwa1 ? k.date_debut : mwa1;
     // Plan Libre: montan atann pa jou peman. Fikse (ajan an / manadjè a mete l), sinon estimasyon: mwayèn depo 3 dènye mwa konplè yo
-    // (oswa depi kòmansman sik la) pa jou peman. Atann mwa a = jou peman nan mwa a × montan sa a.
+    // (oswa depi kòmansman sik la) pa jou peman.
     if (k.plan_lib === true) {
       const fix = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
       let est = null;
@@ -771,9 +767,15 @@ async function modelKalkile() {
         est = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
       }
       k._libAtann = fix ?? est; k._libSous = fix ? "fikse" : est ? "estimasyon" : null;
-      k._libPrevu = k._libAtann ? joursPeman(dMwa, fMwa(today), k.jours_paiement, M.feries) * k._libAtann : 0;
-      k._libPrevuTotal = k._libAtann ? joursPeman(dMwa, fMwa(mwaFen), k.jours_paiement, M.feries) * k._libAtann : 0;
     }
+    k._swiv = !k._kraze; // kont lan pa fèmen: li nan swivi rekouvreman an
+    k._finiSik = !!k.date_fin && k.date_fin < today; // sik la fini (enfòmasyon: kont lan rete nan swivi toutotan li pa fèmen)
+    const pj = k.plan_lib === true ? Number(k._libAtann || 0) : Number(k.montant_plan || 0);
+    k._mwaPj = pj;
+    k._mwaPrevu = k._swiv && pj ? joursPeman(dMwa, today, k.jours_paiement, M.feries) * pj : 0;
+    k._mwaPrevuTotal = k._swiv && pj ? joursPeman(dMwa, mwaFen, k.jours_paiement, M.feries) * pj : 0;
+    k._mwaPlan = Math.min(k._kolekMwa, k._mwaPrevu);
+    k._mwaDwe = Math.max(0, k._mwaPrevu - k._kolekMwa);
     k._dots = semenDots(k, M.feries, today);
     k._fre = freEta(k, cfgSv, today);
     k._kredi = M.kredi.filter((x) => x.id_compte_epargne === k.id_compte_epargne && (!x._fini || x._penDu > 0));

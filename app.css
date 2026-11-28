@@ -936,3 +936,12 @@ html[data-look="b"]:not([data-theme="dark"]) .login-logo img.mak-koule { filter:
 .metrik-fen .rek-eta .kv > b { flex: 0 1 auto; min-width: 0; white-space: normal !important; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.2; }
 .metrik-fen .rek-eta .kv > b small { display: block; font-size: .78em; text-align: right; }
 .metrik-fen .rek-lib .kv > b { white-space: normal !important; text-align: right; }
+/* Kat rekouvreman senplifye (v5.30) */
+.metrik-fen .rek-big > span { opacity: .9; } .metrik-fen .rek-big > b { font-size: 1.05em; white-space: normal !important; text-align: right; }
+.metrik-fen .rek-big > b small { display: block; font-size: .78em; font-weight: 400; opacity: .75; }
+.metrik-fen .rek-eta { margin: 8px 0 6px; }
+.metrik-fen .rek-chips { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 4px; font-size: .9em; }
+.metrik-fen .rek-chips > span { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; } .metrik-fen .rek-chips b { font-size: 1.1em; }
+.metrik-fen .rek-chips i { margin-right: 2px !important; }
+.metrik-fen .rek-info { margin-top: 2px !important; padding-top: 6px !important; border-top: 1px dashed var(--line) !important; opacity: .85; }
+.metrik-fen .rek-info small { font-size: .8em; } .metrik-fen .rek-not { display: block; margin-top: 4px; }
