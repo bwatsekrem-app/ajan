@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.27";
+const APP_VERSION = "5.28";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -263,7 +263,7 @@ function statsTablo(M) {
   // kòb yo kolekte parèt apa (mwaLib), pou l pa fè «deja kolekte» a sanble pi wo pase sa kliyan plan fiks yo peye vre.
   const lib = (k) => k.plan_lib === true;
   const ks = [...M.comptes.values()].filter((k) => k._mwaPrevuTotal > 0 && !lib(k)); // kont ki gen pou peye mwa a (sik fini yo apa: mwaFini)
-  const kLib = [...M.comptes.values()].filter((k) => lib(k) && k._kolekMwa > 0);
+  const kLib = [...M.comptes.values()].filter((k) => lib(k) && !k._pending && (k._libPrevuTotal > 0 || k._kolekMwa > 0));
   const som = (f, l = ks) => l.reduce((a, k) => a + (f(k) || 0), 0);
   const dwe = ks.filter((k) => k._mwaPrevu > 0);
   const ajou = dwe.filter((k) => k._kolekMwa >= k._mwaPrevu), pasyèl = dwe.filter((k) => k._kolekMwa > 0 && k._kolekMwa < k._mwaPrevu), zewo = dwe.filter((k) => !(k._kolekMwa > 0));
@@ -272,7 +272,9 @@ function statsTablo(M) {
     mwaRete: som((k) => Math.max(0, k._mwaPrevuTotal - k._kolekMwa)), nMwaKont: ks.filter((k) => k._mwaPrevuTotal > 0).length,
     mwaEta: { ajou: ajou.length, pasyel: pasyèl.length, pasyelDwe: som((k) => k._mwaDwe, pasyèl), zewo: zewo.length, zewoDwe: som((k) => k._mwaDwe, zewo),
       poko: ks.filter((k) => !(k._mwaPrevu > 0) && k._mwaPrevuTotal > 0).length },
-    mwaLib: { n: kLib.length, kolekte: som((k) => k._kolekMwa, kLib) },
+    mwaLib: { n: kLib.length, kolekte: som((k) => k._kolekMwa, kLib), prevu: som((k) => k._libPrevu, kLib), prevuTotal: som((k) => k._libPrevuTotal, kLib),
+      plan: som((k) => Math.min(k._kolekMwa, k._libPrevu), kLib), nFikse: kLib.filter((k) => k._libSous === "fikse").length,
+      nEst: kLib.filter((k) => k._libSous === "estimasyon").length, nSan: kLib.filter((k) => !k._libSous).length },
     mwaFini: (() => { const l = kontFiniPokoRenouvle(M); return { n: l.length, balans: som((k) => (k.solde_actuel != null ? Number(k.solde_actuel) : 0), l), genBal: l.some((k) => k.solde_actuel != null), depo: l.filter((k) => k._kolekMwa > 0).length }; })(),
     nonMwa: new Date(M.today + "T12:00:00Z").toLocaleDateString(getLang() === "fr" ? "fr-FR" : "fr-FR", { month: "long", year: "numeric", timeZone: "UTC" }) });
   st.mwaPwosan = st.mwaPrevu ? Math.round((st.mwaPlan / st.mwaPrevu) * 100) : 0;
@@ -1030,8 +1032,14 @@ function kat1Metrik(k, r, x) {
         <span class="kv"><span>${t("Deja kolekte")}</span><b>${gd(r.fen.kolekte)} <small>(${r.fen.total ? Math.round((r.fen.kolekte / r.fen.total) * 100) : 0}%)</small></b></span>
         <span class="kv" data-rete><span>${t("Rete pou kolekte")}</span><b>${gd(r.fen.rete)}</b></span>
         <span class="kv"><span>${t("Kont k ap peye mwa a")}</span><b>${r.fen.nKont}</b></span>
-        ${r.fen.lib.n ? `<span class="kv" data-lib><span>${t("Plan Libre (pa konte isit la)")}</span><b>${gd(r.fen.lib.kolekte)} <small>· ${r.fen.lib.n} ${t("kont")}</small></b></span>` : ""}
         <small class="mut">${t("Kont plan fiks sèlman. «Rete» kalkile kont pa kont: sa yon kliyan peye an plis pa kouvri sa yon lòt dwe.")}</small>
+        ${r.fen.lib.n ? (() => { const L = r.fen.lib, p = L.prevu ? Math.round((L.plan / L.prevu) * 100) : 0;
+          return `<div class="rek-lib" data-lib><b class="rek-eta-t">${t("Plan Libre")} · ${L.n} ${t("kont")} <small class="mut">(${t("liy apa")})</small></b>
+          <span class="kv"><span>${t("Atann jiska jodi a")}</span><b>${gd(L.prevu)}</b></span>
+          <span class="kv"><span>${t("Kolekte")}</span><b>${gd(L.kolekte)} <small>(${p}% ${t("sou atant")})</small></b></span>
+          <span class="kv"><span>${t("Atann pou tout mwa a")}</span><b>${gd(L.prevuTotal)}</b></span>
+          <small class="mut">${L.nFikse} ${t("montan fikse")} · ${L.nEst} ${t("estimasyon (mwayèn 3 mwa)")}${L.nSan ? ` · <b>${L.nSan} ${t("san montan")}</b>` : ""}</small></div>`; })() : ""}
+        <span class="kv rek-tot" data-tot><span>${t("Total pòtfèy la ta dwe rapòte mwa a")}</span><b>${gd(r.fen.total + (r.fen.lib.prevuTotal || 0))}</b></span>
         <button type="button" class="btn sm" data-enprime-potfey>🖨 ${t("Enprime lis pòtfèy la")}</button>`}</div>` : "";
   return `<div class="card metrik m-${r.eta}" data-metrik="${k}" data-eta="${r.eta}" title="${h(t(m.dek))}"><span class="metrik-n">${t(m.non)}</span>
     <b>${val}${k === "mobilizasyon" ? `<small> / ${t("jou")}</small>` : ""}</b><small>${obj}</small>
@@ -1130,9 +1138,9 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     return `<tr class="r-${g}"><td class="c">${i + 1}</td>
       <td><b>${h(nonK(k))}</b><small>${h(tel(c))}${c?.adresse ? ` · ${h(c.adresse)}` : ""}</small></td>
       <td>${h(k.no_kane || "")}<small>${h(k.no_compte || "")}</small></td>
-      <td class="n">${g === "lib" ? h(t("Plan Libre")) : gd(plan)}<small>${h(lisJou(k.jours_paiement || []))}</small></td>
+      <td class="n">${g === "lib" ? `${h(t("Lib"))}${k._libAtann ? ` · ${gd(k._libAtann)}/${h(t("jou"))}` : ""}<small>${h(t(k._libSous === "fikse" ? "montan fikse" : k._libSous === "estimasyon" ? "estimasyon 3 mwa" : "san montan atann"))}</small>` : gd(plan)}<small>${h(lisJou(k.jours_paiement || []))}</small></td>
       ${g === "fini" ? `<td class="n">${h(datFr(k.date_fin))}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n">${k.solde_actuel != null ? gd(k.solde_actuel) : "—"}</td><td class="n">—</td>`
-        : g === "lib" ? `<td class="n">—</td><td class="n">${gd(k._kolekMwa)}</td><td class="n">—</td><td class="n">—</td>`
+        : g === "lib" ? `<td class="n">${k._libAtann ? gd(k._libPrevu) : "—"}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n dwe">${k._libAtann && k._libPrevu > k._kolekMwa ? gd(k._libPrevu - k._kolekMwa) : "—"}</td><td class="n">${k._libAtann ? gd(Math.max(0, k._libPrevuTotal - k._kolekMwa)) : "—"}</td>`
         : `<td class="n">${gd(k._mwaPrevu)}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n dwe">${k._mwaDwe ? `${gd(k._mwaDwe)}<small>${retaV} ${h(t(retaV > 1 ? "vèsman" : "vèsman"))}</small>` : "—"}</td><td class="n">${gd(rete)}</td>`}
       <td>${dj ? `${h(datFr(dj))}<small>${nj === 0 ? h(t("jodi a")) : `${t("sa gen")} ${nj} ${t("jou")}`}</small>` : `<span class="mut">${h(t("okenn"))}</span>`}</td>
       <td>${fb ? `${h(t(MOTIF_KOUT[fb.motif] || "Lòt"))}<small>${h(datFr(S.jouLokal(new Date(fb.capture_le))))}${fb.note ? ` · ${h(String(fb.note).slice(0, 60))}` : ""}</small>` : `<span class="mut">—</span>`}</td></tr>`;
@@ -1144,7 +1152,7 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     ["fini", "Sik fini, poko renouvle", "Sik la fini epi kliyan an pa gen lòt kont aktif. Pou chak moun: louvri yon nouvo sik (si l kontinye) oswa fèmen kont lan (retrè balans lan)."],
     ["poko", "Poko dwe", "Sik la kòmanse pita nan mwa a: yo poko gen anyen pou peye."],
     ["ajou", "Ajou", "Yo peye tout sa yo te dwe jiska jodi a."],
-    ["lib", "Plan Libre", "Pa gen montan fiks: yo pa konte nan rekouvreman an."]];
+    ["lib", "Plan Libre", "Liy apa: montan atann pa jou peman (fikse pa ajan an oswa manadjè a, sinon mwayèn 3 dènye mwa yo). Yo pa konte nan % rekouvreman an."]];
   const tab = ([g, tit, dek]) => !grp[g].length ? "" : `<section class="sek s-${g}"><div class="sek-h"><h2><i></i>${h(t(tit))} <span>${grp[g].length} ${h(t("kont"))}</span></h2>
       ${g === "zewo" || g === "pasyel" ? `<b class="sek-m">${h(t("Reta total"))}: ${gd(som(grp[g], (k) => k._mwaDwe))}</b>` : g === "fini" ? `<b class="sek-m">${h(t("Balans"))}: ${gd(som(grp[g], (k) => k.solde_actuel))}</b>` : g === "lib" ? `<b class="sek-m">${h(t("Kolekte"))}: ${gd(som(grp[g], (k) => k._kolekMwa))}</b>` : ""}</div>
       <p class="sek-d">${h(t(dek))}</p>
@@ -1197,7 +1205,8 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     <div class="e-zewo"><b>${e.zewo}</b> ${h(t("pa peye anyen"))}<small>${h(t("dwe"))} ${gd(e.zewoDwe)}</small></div>
     <div class="e-fini"><b>${st.mwaFini.n}</b> ${h(t("sik fini, poko renouvle"))}<small>${st.mwaFini.genBal ? `${h(t("balans"))} ${gd(st.mwaFini.balans)}` : ""}${st.mwaFini.depo ? ` · ${st.mwaFini.depo} ${h(t("peye mwa a"))}` : ""}</small></div>
   </div>
-  ${st.mwaLib.n ? `<p class="lib-n">${h(t("Plan Libre"))}: ${st.mwaLib.n} ${h(t("kont"))} · ${h(t("kolekte"))} ${gd(st.mwaLib.kolekte)} (${h(t("pa konte nan rekouvreman an"))})</p>` : ""}
+  ${st.mwaLib.n ? `<p class="lib-n"><b>${h(t("Plan Libre"))}</b> (${h(t("liy apa"))}): ${st.mwaLib.n} ${h(t("kont"))} · ${h(t("atann jiska jodi a"))} ${gd(st.mwaLib.prevu)} · ${h(t("kolekte"))} ${gd(st.mwaLib.kolekte)} (${st.mwaLib.prevu ? Math.round((st.mwaLib.plan / st.mwaLib.prevu) * 100) : 0}%) · ${h(t("atann pou tout mwa a"))} ${gd(st.mwaLib.prevuTotal)}
+    <br><b>${h(t("Total pòtfèy la ta dwe rapòte mwa a"))}: ${gd(st.mwaPrevuTotal + st.mwaLib.prevuTotal)}</b> <span class="mut">(${h(t("plan fiks"))} ${gd(st.mwaPrevuTotal)} + ${h(t("Plan Libre"))} ${gd(st.mwaLib.prevuTotal)})</span></p>` : ""}
   ${SEK.map(tab).join("")}
   <p class="foot">${h(t("Rekouvreman = sa kliyan plan fiks yo peye sou plan yo ÷ sa yo te dwe peye depi 1ye mwa a jiska jodi a (jou peman kalandriye yo, san jou ferye). «Reta» = sa kont lan dwe jiska jodi a. «Rete pou mwa a» = sa ki rete pou peye jiska fen mwa a, kont pa kont. Plan Libre pa konte."))}</p>
   </body></html>`);
@@ -3345,6 +3354,7 @@ async function viewCycleNew(idPersonne, kontId = null) {
     </fieldset>
     <label>Plan * <small class="mut">(minimòm chak fwa li peye)</small>
       <select name="plan">${kMod ? "" : `<option value="" selected disabled>${t("Chwazi plan an…")}</option>`}${cfg?.plan_lib_min ? `<option value="lib">${t("Lib")} (${t("minimòm")} ${gd(cfg.plan_lib_min)} ${t("pa depo")})</option>` : ""}${plans.map((p) => `<option value="${p}" ${kMod && p === planDef ? "selected" : ""}>${gd(p)}</option>`).join("")}</select></label>
+    ${cfg?.plan_lib_min && !kMod ? `<label id="lib-at-l" hidden>${t("Montan kliyan an di l ap depoze chak jou peman")} * <small class="mut">(${t("goud · Plan Libre")})</small><input name="lib_atann" type="number" inputmode="numeric" min="1" step="1" placeholder="${h(t("Egz.: 2000"))}"></label>` : ""}
     ${cfg?.gen_vip ? `<fieldset class="field"><legend>${t("Kalite kont")} *</legend><div class="seg s2">
       <label><input type="radio" name="tip" value="regilye" checked><span>${t("Regilye")}</span></label>
       <label><input type="radio" name="tip" value="vip"><span>VIP</span></label></div>
@@ -3391,6 +3401,8 @@ async function viewCycleNew(idPersonne, kontId = null) {
     syncBoxes(); recap();
   }));
   f.oninput = recap;
+  const libL = document.getElementById("lib-at-l");
+  if (libL) { const majLib = () => (libL.hidden = f.plan.value !== "lib"); f.plan.addEventListener("change", majLib); majLib(); }
   syncBoxes(); recap();
   const pranSiyati = kMod ? () => null : brancheSiyati(f);
   f.onsubmit = async (e) => {
@@ -3427,6 +3439,8 @@ async function viewCycleNew(idPersonne, kontId = null) {
       } catch (e2) { b.disabled = false; return (err.textContent = t(e2.message)); }
     }
     if (!debut || debut < S.ajouteJou(S.jodi(), -30) || debut > S.ajouteJou(S.jodi(), 30)) return (err.textContent = "Dat kòmansman an dwe ant 30 jou pase ak 30 jou devan.");
+    const libAtann = f.plan.value === "lib" && f.lib_atann ? Math.round(Number(f.lib_atann.value)) : null;
+    if (f.plan.value === "lib" && f.lib_atann && !(libAtann > 0 && libAtann <= 1000000)) { f.lib_atann.focus(); return (err.textContent = t("Mete montan kliyan an di l ap depoze chak jou peman.")); }
     const sy = pranSiyati();
     if (sy?.erè) { document.getElementById("siyati-opt").open = true; return (err.textContent = t(sy.erè)); }
     if (sanKal.length && !(await ui.ask({ titre: "Kreye yon 2yèm kont?", danje: true, ikon: "!", ok: "Kreye 2yèm kont lan",
@@ -3447,6 +3461,7 @@ async function viewCycleNew(idPersonne, kontId = null) {
       ...(kane ? { date_fin: finDe(debut, duree), nb_vesman: kane } : {}),
       gps, capture_le: new Date().toISOString(), appareil: S.appareil(), no_compte,
     }, c._pending ? [idPersonne] : []);
+    if (libAtann) await S.enqueue("lib_atann", { id: `la-${id}`, compte: id, montan: libAtann }, [id]);
     if (sy) await voyeSiyati(id, sy, [id]);
     toast(`${t("Cycle la anrejistre.")}${no_compte ? ` · ${no_compte}` : ""}`, "ok", 5000);
     go(`#/cycle/${id}`);
@@ -3604,7 +3619,9 @@ async function viewCycle(id) {
   ${gpsBouton(c)}
   ${freNot(k, freSevis(k, await db.meta("sevis_cfg")))}
   ${monnenKat(M, k)}
-  ${k.tip_plan === "vip" || k.plan_lib ? `<p class="note info-note kont-tip">${k.tip_plan === "vip" ? `<b>VIP</b> · ${t("Retrè ak viman bezwen otorizasyon yon manadjè anvan responsab kès la.")}` : ""}${k.tip_plan === "vip" && k.plan_lib ? "<br>" : ""}${k.plan_lib ? `<b>${t("Plan Lib")}</b> · ${t("Kliyan an bay sa l vle, men pa mwens pase")} ${gd(k.montant_plan)}.` : ""}</p>` : ""}
+  ${k.tip_plan === "vip" || k.plan_lib ? `<p class="note info-note kont-tip">${k.tip_plan === "vip" ? `<b>VIP</b> · ${t("Retrè ak viman bezwen otorizasyon yon manadjè anvan responsab kès la.")}` : ""}${k.tip_plan === "vip" && k.plan_lib ? "<br>" : ""}${k.plan_lib ? `<b>${t("Plan Lib")}</b> · ${t("Kliyan an bay sa l vle, men pa mwens pase")} ${gd(k.montant_plan)}.
+    <br><span data-lib-atann>${t("Montan atann")}: <b>${k._libAtann ? `${gd(k._libAtann)} / ${t("jou peman")}` : t("pa gen")}</b> <small class="mut">(${t(k._libSous === "fikse" ? "fikse" : k._libSous === "estimasyon" ? "estimasyon: mwayèn 3 dènye mwa yo" : "pa ase istorik")})</small></span>
+    ${!k._pending && (man || (!k._libSous || k._libSous === "estimasyon") && mwenSe(k.created_by) && !Number(k.lib_atann)) ? ` <button type="button" class="btn sm" id="lib-atann">${t(k._libSous === "fikse" ? "Chanje montan atann" : "Mete montan atann")}</button>` : ""}` : ""}</p>` : ""}
   ${man && !k._pending ? `<div class="card potfey-k"><div class="grow"><span class="mut sm">${t("Ajan pòtfèy")}</span><b data-brut>${h(nomAjan(k.created_by) || t("San ajan"))}</b></div>
     <button type="button" class="btn sm" id="chanje-ajan">${t("Chanje ajan")}</button></div>` : ""}
   ${seksyonSiyati(M, k)}
@@ -3619,6 +3636,14 @@ async function viewCycle(id) {
   <div class="list">${k._txs.map((x) => liTx(M, x, { kliyan: false, bouton: true })).join("") || `<p class="empty">Poko gen tranzaksyon.</p>`}</div></div>`;
   document.getElementById("papeye")?.addEventListener("click", () => paPeye(k, c));
   document.getElementById("chanje-ajan")?.addEventListener("click", () => chanjeAjanPòtfèy(k, c));
+  document.getElementById("lib-atann")?.addEventListener("click", async () => {
+    const v = await ui.askText({ titre: "Montan atann (Plan Libre)", tekst: "Konbyen kliyan an di l ap depoze chak jou peman? Se chif sa a ki sèvi pou kalkile sa pòtfèy la ta dwe rapòte.", label: "Montan pa jou peman (goud)", type: "number", min: 1 });
+    const m = Math.round(Number(v));
+    if (!v) return;
+    if (!(m > 0 && m <= 1000000)) return toast(t("Montan an pa bon."), "err");
+    await S.enqueue("lib_atann", { id: `la-${k.id_compte_epargne}-${Date.now()}`, compte: k.id_compte_epargne, montan: m });
+    toast(`${t("Montan atann")}: ${gd(m)} ✓`, "ok"); render();
+  });
   document.getElementById("relouvri")?.addEventListener("click", () => relouvriKont(k, c));
   brancheFre(M, await db.meta("sevis_cfg"));
   brancheGpsBouton(c);
@@ -3884,7 +3909,7 @@ async function viewFeries() {
 }
 
 // ---------- Senkronizasyon ----------
-const KIND = { client: "Kliyan", adopte: "Kliyan (ajoute)", foto: "Foto kliyan", gps: "GPS kliyan", maj: "Enfòmasyon kliyan an", cycle: "Cycle", tx: "Tranzaksyon", demande: "Demann", suivi: "Fidbak", modif_demann: "Demann modifikasyon", modif_aplike: "Modifikasyon", alet: "Alèt", alet_fermen: "Alèt (fèmen)", kredi_peye: "Peman kredi", kredi_penalite: "Penalite kredi", kredi_suivi: "Fidbak kredi", garanti_tx: "Kont garanti", san_kane: "San kanè", kane_konfime: "Kanè ajou", monnen: "Monnen" };
+const KIND = { client: "Kliyan", adopte: "Kliyan (ajoute)", foto: "Foto kliyan", gps: "GPS kliyan", maj: "Enfòmasyon kliyan an", cycle: "Cycle", tx: "Tranzaksyon", demande: "Demann", suivi: "Fidbak", modif_demann: "Demann modifikasyon", modif_aplike: "Modifikasyon", alet: "Alèt", alet_fermen: "Alèt (fèmen)", kredi_peye: "Peman kredi", kredi_penalite: "Penalite kredi", kredi_suivi: "Fidbak kredi", garanti_tx: "Kont garanti", san_kane: "San kanè", kane_konfime: "Kanè ajou", monnen: "Monnen", lib_atann: "Montan atann (Plan Libre)" };
 function resume(o, M) {
   const p = o.payload;
   if (o.kind === "client") return `${p.prenom} ${p.nom} · ${p.telephone}`;
