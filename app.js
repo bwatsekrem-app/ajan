@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.33";
+const APP_VERSION = "5.34";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -938,6 +938,7 @@ function konfMetrik(pa) {
   const c = pa?.tablo_metrik?.[C.SEVIS || "grandon"] || {};
   const obj = Object.fromEntries(Object.entries(METRIK).map(([k, m]) => [k, Number(c.objektif?.[k]) > 0 ? Number(c.objektif[k]) : m.obj]));
   const esk = Array.isArray(c.eskalye) && c.eskalye.length && c.eskalye.every((x) => Number(x) > 0) ? c.eskalye.map(Number) : ESKALYE_DEF();
+  obj.taf = Number(c.objektif?.taf) > 0 ? Number(c.objektif.taf) : 60; // TAF: % kliyan aktif (42 jou) ki gen yon kredi an kou
   return { aktif: Array.isArray(c.aktif) ? c.aktif.filter((k) => METRIK[k]) : Object.keys(METRIK), objektif: obj, eskalye: esk,
     debut: c.debut && typeof c.debut === "object" ? c.debut : {}, eskli: Array.isArray(c.eskli) ? c.eskli : [],
     vet: Number(c.vet) > 0 ? Number(c.vet) : 100, jon: Number(c.jon) >= 0 && c.jon != null ? Number(c.jon) : 80 };
@@ -1054,12 +1055,16 @@ function enfoPotfey(M0, Mp) {
     sol, prete, rete: aktifKr.reduce((a, x) => a + rete(x), 0), kapRete: Math.round(kapRete), nAktifKr: aktifKr.length,
     genSol: [...Mp.comptes.values()].some((k) => k.solde_actuel != null) };
 }
-function katEnfo(M0, Mp) {
-  const e = enfoPotfey(M0, Mp);
-  const taf = `<div class="card metrik metrik-enfo m-info" data-metrik="taf" title="${h(t("Taux d'Accès au Financement: kliyan pòtfèy la ki gen yon kredi an kou (pa kreyans dout) sou kliyan aktif yo (omwen yon tranzaksyon nan 42 dènye jou yo)."))}">
+// Koulè TAF la: % objektif la (60% pa defo), menm limit vèt/jòn ak lòt metrik yo.
+const tafEta = (e, kf) => { const o = kf?.objektif?.taf || 60, p = o ? Math.round((e.taf / o) * 100) : 0;
+  return { o, p, eta: p >= (kf?.vet ?? 100) ? "vet" : p >= (kf?.jon ?? 80) ? "jon" : "wouj" }; };
+function katEnfo(M0, Mp, kf = null) {
+  const e = enfoPotfey(M0, Mp), te = tafEta(e, kf);
+  const taf = `<div class="card metrik metrik-enfo m-${te.eta}" data-metrik="taf" data-eta="${te.eta}" title="${h(t("Taux d'Accès au Financement: kliyan pòtfèy la ki gen yon kredi an kou (pa kreyans dout) sou kliyan aktif yo (omwen yon tranzaksyon nan 42 dènye jou yo)."))}">
     <span class="metrik-n">TAF · ${t("Taux d'Accès au Financement")}</span><b>${e.taf}%</b>
-    <small>${e.nMounKr} ${t("kliyan ak kredi an kou")} / ${e.nBazTaf} ${t("kliyan aktif (42 jou)")}</small>
-    <span class="ekip-bar metrik-bar" aria-hidden="true"><i style="width:${Math.min(100, e.taf)}%"></i></span>
+    <small>${t("Objektif")} ${te.o}% · ${e.nMounKr} ${t("kliyan ak kredi an kou")} / ${e.nBazTaf} ${t("kliyan aktif (42 jou)")}</small>
+    <span class="ekip-bar metrik-bar" aria-hidden="true"><i style="width:${Math.min(100, te.p)}%"></i></span>
+    <span class="metrik-eta"><i aria-hidden="true"></i>${t(ETA_M[te.eta])} · ${te.p}% ${t("objektif la")}${te.p < 100 && e.nBazTaf ? ` <span class="mut">· ${t("bezwen")} ${Math.max(0, Math.ceil((te.o / 100) * e.nBazTaf) - e.nMounKr)} ${t("kliyan ankò")}</span>` : ""}</span>
     <div class="metrik-fen"><span class="kv" data-kv="aktif42" title="${h(t("Kont ki gen omwen yon tranzaksyon nan 42 dènye jou yo (menm règ ak Statut Activité Airtable)."))}"><span>${t("Kont aktif (42 jou)")}</span><b>${e.nKont42} <small>· ${e.nMoun42} ${t("kliyan")}</small></b></span>
       <span class="kv" data-kv="sik" title="${h(t("Kont ki gen yon sik ki poko fini (dat fen sik la poko pase)."))}"><span>${t("Sik an kou")}</span><b>${e.nKont} <small>· ${e.nMoun} ${t("kliyan")}</small></b></span>
       <span class="kv"><span>${t("Kredi an kou")}</span><b>${e.nKr}</b></span>${e.nDoute ? `<span class="kv"><span>${t("Kreyans dout")}</span><b>${e.nDoute}</b></span>` : ""}</div></div>`;
@@ -1257,7 +1262,7 @@ function seksyonMetrik(M0, Mp, uid, estLi, kf) {
   const x = kalkMetrik(M0, Mp, uid, estLi, kf);
   return `<section class="metrik-sek" id="metrik"><div class="ekip-sek-h"><h2>${t("Objektif mwa a")}</h2><small class="mut">${x.jPase}/${x.jTotal} ${t("jou travay")}${estManager() ? ` · <a href="#/metrik">${t("Chanje")}</a>` : ""}</small></div>
     <div class="metrik-g">${kf.aktif.map((k) => kat1Metrik(k, x.res[k], x)).join("")}</div>
-    <h3 class="metrik-h3">${t("Pòtfèy la")}</h3><div class="metrik-g metrik-g-enfo">${katEnfo(M0, Mp)}${estManager() ? katMwaPotfey(uid) : ""}</div></section>`;
+    <h3 class="metrik-h3">${t("Pòtfèy la")}</h3><div class="metrik-g metrik-g-enfo">${katEnfo(M0, Mp, kf)}${estManager() ? katMwaPotfey(uid) : ""}</div></section>`;
 }
 // Manadjè: tablo koulè pou chak ajan (yon kolòn pa metrik aktif).
 function seksyonMetrikEkip(M0, lis, ids, kf) {
@@ -1269,7 +1274,7 @@ function seksyonMetrikEkip(M0, lis, ids, kf) {
   // Enfòmasyon pòtfèy (san objektif, menm kalkil ak kat pòtfèy ajan an): TAF, frais sèvis, kapasite finansman, anvlòp kredi.
   const genEnfo = true;
   const enfo = (e) => { if (!genEnfo) return ""; const dispo = Math.max(0, KAPASITE_OBJ - e.kapRete), pDispo = Math.round((dispo / KAPASITE_OBJ) * 100), pPrete = Math.round((e.prete / KAPASITE_OBJ) * 100);
-    return `<td class="m-info" data-enfo="taf"><i aria-hidden="true"></i>${e.taf}%<small>${e.nMounKr} / ${e.nBazTaf} ${t("kliyan aktif")}</small></td>`
+    return `<td class="m-${tafEta(e, kf).eta}" data-enfo="taf"><i aria-hidden="true"></i>${e.taf}%<small>${tafEta(e, kf).p}% ${t("obj.")} · ${e.nMounKr} / ${e.nBazTaf} ${t("kliyan aktif")}</small></td>`
       + `<td class="${e.fre.length ? "m-jon" : "m-vet"}" data-enfo="fre"><i aria-hidden="true"></i>${e.fre.length}<small>${gd(e.freSom)} ${t("pou pran")}</small></td>`
       + `<td class="m-info" data-enfo="finansman"><i aria-hidden="true"></i>${e.genSol ? gd(e.sol) : "—"}<small>${t("prete")} ${gd(e.prete)} · ${pPrete}%</small></td>`
       + `<td class="${dispo > 0 ? "m-vet" : "m-info"}" data-enfo="anvlop"><i aria-hidden="true"></i>${gd(dispo)}<small>${pDispo}% ${t("disponib")} · ${e.nAktifKr} ${t("kredi")}</small></td>`; };
@@ -1278,7 +1283,7 @@ function seksyonMetrikEkip(M0, lis, ids, kf) {
   return `<section class="metrik-sek" id="metrik-ekip"><div class="ekip-sek-h"><h2>${t("Objektif ekip la · mwa a")}</h2><a href="#/metrik" class="sm">${t("Chanje metrik yo")} ›</a></div>
     <div class="tbl-wrap"><table class="metrik-t"><thead><tr><th>${t("Ajan")}</th>${kf.aktif.map((k) => `<th>${t(METRIK[k].non)}</th>`).join("")}${(genEnfo ? tèt : []).map(([n, d]) => `<th data-enfo title="${h(t(d))}">${t(n)}</th>`).join("")}</tr></thead>
     <tbody>${rows.map(({ a, r, e }) => `<tr><th><a href="#/ekip/${h(a.user_id)}" data-brut>${h(a.nom)}</a></th>${kf.aktif.map((k) => sel(k, r[k])).join("")}${enfo(e)}</tr>`).join("")}</tbody></table></div>
-    <p class="mut sm metrik-leje"><span class="m-vet"><i></i>${t("Vèt")} ≥ ${kf.vet}%</span> <span class="m-jon"><i></i>${t("Jòn")} ≥ ${kf.jon}%</span> <span class="m-wouj"><i></i>${t("Wouj")} &lt; ${kf.jon}% ${t("objektif la jiska jodi a")}</span>${genEnfo ? ` · <span class="m-info"><i></i>${t("TAF, frais sèvis, kapasite finansman ak anvlòp kredi: enfòmasyon pòtfèy la (san objektif)")}</span>` : ""}</p></section>`;
+    <p class="mut sm metrik-leje"><span class="m-vet"><i></i>${t("Vèt")} ≥ ${kf.vet}%</span> <span class="m-jon"><i></i>${t("Jòn")} ≥ ${kf.jon}%</span> <span class="m-wouj"><i></i>${t("Wouj")} &lt; ${kf.jon}% ${t("objektif la jiska jodi a")}</span>${genEnfo ? ` · <span class="m-info"><i></i>${t("TAF: objektif % kliyan aktif ak kredi · frais sèvis, kapasite finansman ak anvlòp kredi: enfòmasyon pòtfèy la (san objektif)")}</span>` : ""}</p></section>`;
 }
 // Paramèt metrik yo (manadjè / admin).
 async function viewMetrik() {
@@ -1314,7 +1319,8 @@ async function viewMetrik() {
       </section>
       <section class="card mk-sek">${tèt(4, t("Lòt objektif yo"), t("Pou chak ajan, chak mwa."))}
         <div class="grid2"><label>${t("Nouvo kliyan mwa a")}<span class="mk-inp"><input type="number" inputmode="numeric" min="1" name="o_kliyan_nouvo" value="${kf.objektif.kliyan_nouvo}" required><small>${t("kliyan")}</small></span></label>
-          <label>${t("Rekouvreman mwa a")}<span class="mk-inp"><input type="number" inputmode="numeric" min="1" max="100" name="o_rekouvreman" value="${kf.objektif.rekouvreman}" required><small>%</small></span></label></div>
+          <label>${t("Rekouvreman mwa a")}<span class="mk-inp"><input type="number" inputmode="numeric" min="1" max="100" name="o_rekouvreman" value="${kf.objektif.rekouvreman}" required><small>%</small></span></label>
+          <label>${t("TAF")} <small class="mut">(${t("kliyan aktif 42 jou ak kredi an kou")})</small><span class="mk-inp"><input type="number" inputmode="numeric" min="1" max="100" name="o_taf" value="${kf.objektif.taf}" required><small>%</small></span></label></div>
       </section>
       <section class="card mk-sek">${tèt(5, t("Koulè yo"), t("Dapre % objektif la jiska jodi a. Anba limit jòn nan, metrik la wouj."))}
         <div class="grid2"><label><span class="mk-kl"><i class="m-vet"></i>${t("Vèt apati")}</span><span class="mk-inp"><input type="number" min="1" name="vet" value="${kf.vet}" required><small>%</small></span></label>
@@ -1340,9 +1346,9 @@ async function viewMetrik() {
     const vale = { aktif: [...f.querySelectorAll("input[name=aktif]:checked")].map((x) => x.value),
       eskalye: [...esk.querySelectorAll("input")].map((x) => Number(x.value)), debut,
       eskli: [...f.querySelectorAll("input[name=nanrapo]")].filter((x) => !x.checked).map((x) => x.dataset.u),
-      objektif: { kliyan_nouvo: n("o_kliyan_nouvo"), rekouvreman: n("o_rekouvreman") }, vet: n("vet"), jon: n("jon") };
+      objektif: { kliyan_nouvo: n("o_kliyan_nouvo"), rekouvreman: n("o_rekouvreman"), taf: n("o_taf") }, vet: n("vet"), jon: n("jon") };
     if (!vale.eskalye.length || vale.eskalye.some((x) => !(x > 0))) return (err.textContent = t("Objektif yo pa bon."));
-    if (Object.values(vale.objektif).some((x) => !(x > 0)) || vale.objektif.rekouvreman > 100) return (err.textContent = t("Objektif yo pa bon."));
+    if (Object.values(vale.objektif).some((x) => !(x > 0)) || vale.objektif.rekouvreman > 100 || vale.objektif.taf > 100) return (err.textContent = t("Objektif yo pa bon."));
     if (Object.values(debut).some((d) => d > M.today)) return (err.textContent = t("Dat debi a pa ka nan lavni."));
     if (!(vale.jon >= 0) || !(vale.vet > vale.jon)) return (err.textContent = t("Limit vèt la dwe pi wo pase limit jòn nan."));
     if (!navigator.onLine) return (err.textContent = t("Fòk ou gen entènèt pou chanje paramèt sa a."));
