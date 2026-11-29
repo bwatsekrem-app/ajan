@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.34";
+const APP_VERSION = "5.35";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -2733,7 +2733,7 @@ async function viewKredi() {
         <span class="txr-le" title="${h(t("Dènye peman"))}"><b class="mono">${dn ? lèKout(dn.capture_le || dn.date_transaction) || "—" : "—"}</b><small>${dn ? (dj === M.today ? t("jodi a") : datKout(dj)) : t("okenn")}</small></span>
         <a class="kxr-main lnk" href="#/kredi/${h(x.id_compte_credit)}"><span class="txr-t"><b>${d(non(c))}</b> ${badjKat(katKredi(x))} ${badjKredi(x)}</span>
         <span class="mut sm">${d(x.no_compte || "")}${kane(x)} · ${gd(x.paiement_journalier)}/${t("vèsman")} · ${x._jours.length}×/sem (${lisJou(x._jours)}) · ${t("fen")} ${datFr(x.date_fin)}</span>
-        <span class="sm">${t("Prete")} <b>${gd(x.montant_prete)}</b> · ${t("rete")} <b>${gd(x.montant_restant)}</b> / ${gd(x.montant_final)}${x._reta ? ` · <span class="err-t">${t("reta")} ${gd(x._reta)}</span>` : ""}</span>
+        <span class="sm">${t("Prete")} <b>${gd(x.montant_prete)}</b> · ${t("rete")} <b>${gd(x.montant_restant)}</b> / ${gd(x.montant_final)}${Number(x.extra_versement) > 0 ? ` · ${t("extra")} <b>${gd(x.extra_versement)}</b>` : ""}${x._reta ? ` · <span class="err-t">${t("reta")} ${gd(x._reta)}</span>` : ""}</span>
         <span class="kxr-bar" aria-hidden="true"><i style="width:${pc}%"></i></span></a>
         ${!estKesye() && x._rete > 0 ? `<span class="kxr-ak">${x._peJodi ? `<b class="in">✓ ${gd(x._peJodi)}</b>` : ""}<a class="btn sm${x._peJodi ? "" : " pri"}" href="#/kredi/${h(x.id_compte_credit)}/peye">${t("Peye")}</a>${x._jodi && !x._peJodi && !x._fbJodi ? `<button type="button" class="btn sm" data-kr-papeye="${h(x.id_compte_credit)}">${t("Pa peye")}</button>` : ""}</span>` : ""}</div>`; };
   $app.innerHTML = `<div id="kredi"><div class="page-head"><h1>${t("Kredi")}</h1>${estManager() ? `<a class="btn pri" href="#/kredi/nouvo">＋ ${t("Nouvo kredi")}</a>` : ""}</div>
@@ -2793,6 +2793,7 @@ async function viewKrediFich(id) {
     ...(x.gar_montan != null ? [["Garanti", `${gd(x.gar_montan)} (${Number(x.gar_pousantaj)}%) · ${x.kalite === "konfyans" ? "Fonds Garantie Konfyans" : "Epargne Bloquée"}`]] : []),
     ["Kantite vèsman", kg(String(x.nb_vesman))], ["Dat kòmansman", datFr(x.date_debut)], ["Dat fen", datFr(x.date_fin)], ["Penalite pa jou (20%)", gd(x.penalite_jou)],
     ["Deja peye (valide)", kg(gd(x.paiement_cumule))], ["An atant validasyon", gd(x._atant)], ["Rete pou ranbouse", kg(`<b>${gd(x._rete)}</b>`)],
+    ...(Number(x.extra_versement) > 0 ? [["Extra versement", `<b class="ok-t">${gd(x.extra_versement)}</b> <small class="mut">(${t("kliyan an bay plis pase sa li te dwe")})</small>`]] : []),
     ["Reta", kg(x._reta ? `<b class="err-t">${gd(x._reta)}</b> (${x._jouReta} ${t("jou")})` : t("Okenn"))],
     ["Penalite kòmanse", x._penDe ? `${datFr(x._penDe)} <small class="mut">(${t("dat fen")} + ${x._gras} ${t("jou gras")})</small>` : "—"],
     ...(x._kache ? [] : [["Penalite total", x._penJou ? `${gd(x._penTotal)} <small class="mut">(${x._penJou} ${t("jou")} × ${gd(x._penPaJou)})</small>` : t("Okenn")],
