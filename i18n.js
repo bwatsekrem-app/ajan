@@ -305,6 +305,7 @@ const FR = {
   "Debloke ajan sa a?": "Débloquer cet agent ?", "aparèy aktif la ap dekonekte, epi ajan an ap ka konekte sou yon nouvo aparèy.": "l'appareil actif sera déconnecté et l'agent pourra se connecter sur un nouvel appareil.",
   "operasyon poko voye sou ansyen aparèy la: yo ap pèdi si aparèy sa a pa janm reparèt.": "opération(s) non envoyée(s) sur l'ancien appareil : elles seront perdues si cet appareil ne réapparaît jamais.",
   "Ajan an debloke ✓": "Agent débloqué ✓", "Se manadjè sèlman ki ka debloke yon ajan.": "Seul un manager peut débloquer un agent.",
+  "kliyan an bay plis pase sa li te dwe": "le client a payé plus que le montant dû",
 };
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 let RE = null;
