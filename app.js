@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.32";
+const APP_VERSION = "5.33";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1046,16 +1046,19 @@ function enfoPotfey(M0, Mp) {
   const aktifKr = [...enKou, ...doute];
   const prete = aktifKr.reduce((a, x) => a + Number(x.montant_prete || 0), 0);
   const kapRete = aktifKr.reduce((a, x) => a + (Number(x.montant_final) > 0 ? rete(x) * Number(x.montant_prete) / Number(x.montant_final) : 0), 0);
-  return { nKont: kont.length, nMoun: mounEp.size, nKont42: kont42.length, nMoun42: new Set(kont42.map((k) => k.id_personne)).size, nKr: enKou.length, nMounKr: mounKr.size, nDoute: doute.length,
-    taf: mounEp.size ? Math.round((mounKr.size / mounEp.size) * 100) : 0, fre, freSom: fre.reduce((a, k) => a + Number(k._fre.montan || 0), 0),
+  // TAF: kliyan ki gen yon kredi an kou ÷ kliyan aktif (omwen yon tranzaksyon nan 42 dènye jou yo). Yon kliyan ki gen kredi an kou
+  // konte nan baz la tou (menm si l pa gen tranzaksyon epay), pou TAF la pa janm depase 100%.
+  const moun42 = new Set(kont42.map((k) => k.id_personne)), bazTaf = new Set([...moun42, ...mounKr]);
+  return { nKont: kont.length, nMoun: mounEp.size, nKont42: kont42.length, nMoun42: moun42.size, nKr: enKou.length, nMounKr: mounKr.size, nDoute: doute.length,
+    nBazTaf: bazTaf.size, taf: bazTaf.size ? Math.round((mounKr.size / bazTaf.size) * 100) : 0, fre, freSom: fre.reduce((a, k) => a + Number(k._fre.montan || 0), 0),
     sol, prete, rete: aktifKr.reduce((a, x) => a + rete(x), 0), kapRete: Math.round(kapRete), nAktifKr: aktifKr.length,
     genSol: [...Mp.comptes.values()].some((k) => k.solde_actuel != null) };
 }
 function katEnfo(M0, Mp) {
   const e = enfoPotfey(M0, Mp);
-  const taf = `<div class="card metrik metrik-enfo m-info" data-metrik="taf" title="${h(t("Taux d'Accès au Financement: kliyan epay pòtfèy la ki gen yon kredi an kou (pa kreyans dout) sou tout kliyan epay pòtfèy la."))}">
+  const taf = `<div class="card metrik metrik-enfo m-info" data-metrik="taf" title="${h(t("Taux d'Accès au Financement: kliyan pòtfèy la ki gen yon kredi an kou (pa kreyans dout) sou kliyan aktif yo (omwen yon tranzaksyon nan 42 dènye jou yo)."))}">
     <span class="metrik-n">TAF · ${t("Taux d'Accès au Financement")}</span><b>${e.taf}%</b>
-    <small>${e.nMounKr} ${t("kliyan ak kredi an kou")} / ${e.nMoun} ${t("kliyan epay")}</small>
+    <small>${e.nMounKr} ${t("kliyan ak kredi an kou")} / ${e.nBazTaf} ${t("kliyan aktif (42 jou)")}</small>
     <span class="ekip-bar metrik-bar" aria-hidden="true"><i style="width:${Math.min(100, e.taf)}%"></i></span>
     <div class="metrik-fen"><span class="kv" data-kv="aktif42" title="${h(t("Kont ki gen omwen yon tranzaksyon nan 42 dènye jou yo (menm règ ak Statut Activité Airtable)."))}"><span>${t("Kont aktif (42 jou)")}</span><b>${e.nKont42} <small>· ${e.nMoun42} ${t("kliyan")}</small></b></span>
       <span class="kv" data-kv="sik" title="${h(t("Kont ki gen yon sik ki poko fini (dat fen sik la poko pase)."))}"><span>${t("Sik an kou")}</span><b>${e.nKont} <small>· ${e.nMoun} ${t("kliyan")}</small></b></span>
@@ -1266,11 +1269,11 @@ function seksyonMetrikEkip(M0, lis, ids, kf) {
   // Enfòmasyon pòtfèy (san objektif, menm kalkil ak kat pòtfèy ajan an): TAF, frais sèvis, kapasite finansman, anvlòp kredi.
   const genEnfo = true;
   const enfo = (e) => { if (!genEnfo) return ""; const dispo = Math.max(0, KAPASITE_OBJ - e.kapRete), pDispo = Math.round((dispo / KAPASITE_OBJ) * 100), pPrete = Math.round((e.prete / KAPASITE_OBJ) * 100);
-    return `<td class="m-info" data-enfo="taf"><i aria-hidden="true"></i>${e.taf}%<small>${e.nMounKr} / ${e.nMoun} ${t("kliyan")}</small></td>`
+    return `<td class="m-info" data-enfo="taf"><i aria-hidden="true"></i>${e.taf}%<small>${e.nMounKr} / ${e.nBazTaf} ${t("kliyan aktif")}</small></td>`
       + `<td class="${e.fre.length ? "m-jon" : "m-vet"}" data-enfo="fre"><i aria-hidden="true"></i>${e.fre.length}<small>${gd(e.freSom)} ${t("pou pran")}</small></td>`
       + `<td class="m-info" data-enfo="finansman"><i aria-hidden="true"></i>${e.genSol ? gd(e.sol) : "—"}<small>${t("prete")} ${gd(e.prete)} · ${pPrete}%</small></td>`
       + `<td class="${dispo > 0 ? "m-vet" : "m-info"}" data-enfo="anvlop"><i aria-hidden="true"></i>${gd(dispo)}<small>${pDispo}% ${t("disponib")} · ${e.nAktifKr} ${t("kredi")}</small></td>`; };
-  const tèt = [["TAF", "Taux d'Accès au Financement: kliyan epay pòtfèy la ki gen yon kredi an kou sou tout kliyan epay pòtfèy la."], ["Frais sèvis", "Kont elijib ki poko peye frais sèvis la, ak total pou pran."],
+  const tèt = [["TAF", "Taux d'Accès au Financement: kliyan ki gen yon kredi an kou sou kliyan aktif yo (42 dènye jou yo)."], ["Frais sèvis", "Kont elijib ki poko peye frais sèvis la, ak total pou pran."],
     ["Kapasite finansman", "Balans total kont epay pòtfèy la · kapital prete (kredi an kou + kreyans dout) ak pousantaj sou kapasite a."], ["Anvlòp kredi", "Kòb ki disponib pou prete: anvlòp la mwens kapital ki deyò."]];
   return `<section class="metrik-sek" id="metrik-ekip"><div class="ekip-sek-h"><h2>${t("Objektif ekip la · mwa a")}</h2><a href="#/metrik" class="sm">${t("Chanje metrik yo")} ›</a></div>
     <div class="tbl-wrap"><table class="metrik-t"><thead><tr><th>${t("Ajan")}</th>${kf.aktif.map((k) => `<th>${t(METRIK[k].non)}</th>`).join("")}${(genEnfo ? tèt : []).map(([n, d]) => `<th data-enfo title="${h(t(d))}">${t(n)}</th>`).join("")}</tr></thead>
