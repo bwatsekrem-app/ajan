@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.31";
+const APP_VERSION = "5.32";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -2691,15 +2691,42 @@ const jouKreTx = S.jouKreTx;
 async function kreDone(M) { return M.kredi || []; }
 const badjKredi = (x) => (x._penDu ? `<span class="badge err">${t("Penalite")} ${gd(x._penDu)}</span>` : "") + (x._fini ? `<span class="badge ok">${t("Fini")}</span>`
   : `${x._jouReta ? `<span class="badge err">${x._jouReta} ${t(x._jouReta > 1 ? "jou reta" : "jou reta")}</span>` : ""}${x._peJodi ? `<span class="badge ok">${t("Peye jodi a ✓")}</span>` : x._fbJodi ? `<span class="badge warn">${t("Pa peye")} · ${t(MOTIF_KOUT[x._fbJodi.motif] || "Lòt")}</span>` : x._jodi ? `<span class="badge warn">${t("Pou peye jodi a")}</span>` : ""}${x._atant ? `<span class="badge mut">${gd(x._atant)} ${t("an atant")}</span>` : ""}`);
+// Lis kredi: rechèch (kliyan, nimewo kont, kanè, telefòn), filt ak tri, menm jan ak lis kont epay yo.
+const krF = { q: "", filt: "aktif", tri: "priyorite" };
+const KR_TRI = [["priyorite", "Priyorite (reta, jodi a)"], ["kliyan", "Kliyan (A → Z)"], ["reta", "Pi gwo reta"], ["dennye", "Dènye peman (pi ansyen)"], ["fen", "Dat fen (pi pre)"], ["rete", "Pi gwo balans ki rete"]];
 async function viewKredi() {
   const M = await S.model();
   ajans = (await db.meta("ajans")) || {};
   // Ajan: kredi kliyan pòtfèy li sèlman. Kredi kliyan yon lòt ajan: chèche kliyan an nan onglè Kliyan an.
   const kreL0 = await kreDone(M), kreTout = kreL0.length;
-  const l = kreL0.filter((x) => estManager() || estKesye() || !x._kache).sort((a, b) => (a._fini - b._fini) || (b._jouReta - a._jouReta) || (b._jodi && !b._peJodi) - (a._jodi && !a._peJodi) || non(M.clients.get(a.id_personne)).localeCompare(non(M.clients.get(b.id_personne)), "fr"));
+  const nonX = (x) => non(M.clients.get(x.id_personne));
+  const dPeman = (x) => { const dn = x._tx.find((y) => y.validation_status !== "rejected"); return dn ? String(dn.capture_le || dn.date_transaction) : ""; };
+  const TRI = { priyorite: (a, b) => (a._fini - b._fini) || (b._jouReta - a._jouReta) || (b._jodi && !b._peJodi) - (a._jodi && !a._peJodi) || nonX(a).localeCompare(nonX(b), "fr"),
+    kliyan: (a, b) => nonX(a).localeCompare(nonX(b), "fr"), reta: (a, b) => (b._reta || 0) - (a._reta || 0) || nonX(a).localeCompare(nonX(b), "fr"),
+    dennye: (a, b) => dPeman(a).localeCompare(dPeman(b)) || nonX(a).localeCompare(nonX(b), "fr"), fen: (a, b) => String(a.date_fin || "9").localeCompare(String(b.date_fin || "9")),
+    rete: (a, b) => (Number(b.montant_restant) || 0) - (Number(a.montant_restant) || 0) };
+  const l = kreL0.filter((x) => estManager() || estKesye() || !x._kache);
   const aktif = l.filter((x) => !x._fini);
   const som = (xs, f) => xs.reduce((a, x) => a + (Number(f(x)) || 0), 0);
   const jodi = aktif.filter((x) => x._jodi), reta = aktif.filter((x) => x._jouReta);
+  const FILT = [["aktif", "Aktif", aktif.length, (x) => !x._fini], ["jodi", "Peman jodi a", jodi.length, (x) => !x._fini && x._jodi],
+    ["poko", "Poko peye jodi a", jodi.filter((x) => !x._peJodi).length, (x) => !x._fini && x._jodi && !x._peJodi], ["peye", "Peye jodi a", l.filter((x) => x._peJodi).length, (x) => x._peJodi > 0],
+    ["reta", "An reta", reta.length, (x) => !x._fini && x._jouReta > 0], ["pen", "Penalite", l.filter((x) => x._penDu > 0).length, (x) => x._penDu > 0],
+    ["fini", "Fini", l.filter((x) => x._fini).length, (x) => x._fini], ["tout", "Tout", l.length, () => true]];
+  if (!FILT.some(([v]) => v === krF.filt)) krF.filt = "aktif";
+  const koresponn = (x, q) => { if (!q) return true; const c = M.clients.get(x.id_personne), qd = q.replace(/\D/g, "");
+    return nonX(x).toLowerCase().includes(q) || String(x.no_compte || "").toLowerCase().includes(q) || String(x.no_kane || "").toLowerCase().includes(q)
+      || String(x.no_compte_epargne || "").toLowerCase().includes(q) || String(M.comptes.get(x.id_compte_epargne)?.no_kane || "").toLowerCase().includes(q)
+      || (qd.length >= 3 && String(c?.telephone || c?.tel4 || "").replace(/\D/g, "").includes(qd)); };
+  const rowKr = (x) => { const c = M.clients.get(x.id_personne); const pc = Number(x.montant_final) ? Math.round((Number(x.paiement_cumule) / Number(x.montant_final)) * 100) : 0;
+      const dn = x._tx.find((y) => y.validation_status !== "rejected"), dj = dn && jouKreTx(dn);
+      return `<div class="row kxr${x._peJodi ? " kxr-ok" : ""}" data-kredi="${h(x.id_compte_credit)}">
+        <span class="txr-le" title="${h(t("Dènye peman"))}"><b class="mono">${dn ? lèKout(dn.capture_le || dn.date_transaction) || "—" : "—"}</b><small>${dn ? (dj === M.today ? t("jodi a") : datKout(dj)) : t("okenn")}</small></span>
+        <a class="kxr-main lnk" href="#/kredi/${h(x.id_compte_credit)}"><span class="txr-t"><b>${d(non(c))}</b> ${badjKat(katKredi(x))} ${badjKredi(x)}</span>
+        <span class="mut sm">${d(x.no_compte || "")}${kane(x)} · ${gd(x.paiement_journalier)}/${t("vèsman")} · ${x._jours.length}×/sem (${lisJou(x._jours)}) · ${t("fen")} ${datFr(x.date_fin)}</span>
+        <span class="sm">${t("Prete")} <b>${gd(x.montant_prete)}</b> · ${t("rete")} <b>${gd(x.montant_restant)}</b> / ${gd(x.montant_final)}${x._reta ? ` · <span class="err-t">${t("reta")} ${gd(x._reta)}</span>` : ""}</span>
+        <span class="kxr-bar" aria-hidden="true"><i style="width:${pc}%"></i></span></a>
+        ${!estKesye() && x._rete > 0 ? `<span class="kxr-ak">${x._peJodi ? `<b class="in">✓ ${gd(x._peJodi)}</b>` : ""}<a class="btn sm${x._peJodi ? "" : " pri"}" href="#/kredi/${h(x.id_compte_credit)}/peye">${t("Peye")}</a>${x._jodi && !x._peJodi && !x._fbJodi ? `<button type="button" class="btn sm" data-kr-papeye="${h(x.id_compte_credit)}">${t("Pa peye")}</button>` : ""}</span>` : ""}</div>`; };
   $app.innerHTML = `<div id="kredi"><div class="page-head"><h1>${t("Kredi")}</h1>${estManager() ? `<a class="btn pri" href="#/kredi/nouvo">＋ ${t("Nouvo kredi")}</a>` : ""}</div>
     <div class="kes-sum kes-sum4">
       <div class="card kes-k"><span>${t("Kredi aktif")}</span><b>${aktif.length}</b><small>${l.length} ${t("an tout")}</small></div>
@@ -2708,16 +2735,26 @@ async function viewKredi() {
       <div class="card kes-k"><span>${t("Rete pou ranbouse")}</span><b>${gd(som(l, (x) => x.montant_restant))}</b><small>${t("deja peye")} ${gd(som(l, (x) => x.paiement_cumule))}</small></div>
     </div>
     ${l.length < kreTout && !estManager() && !estKesye() ? `<p class="mut sm potfey-not">${t("Se kredi kliyan nan pòtfèy ou yo sèlman. Pou touche pou kredi kliyan yon lòt ajan, chèche kliyan an nan onglè Kliyan an.")}</p>` : ""}
-    <div class="list tx-lis">${l.map((x) => { const c = M.clients.get(x.id_personne); const pc = Number(x.montant_final) ? Math.round((Number(x.paiement_cumule) / Number(x.montant_final)) * 100) : 0;
-      const dn = x._tx.find((y) => y.validation_status !== "rejected"), dj = dn && jouKreTx(dn);
-      return `<div class="row kxr${x._peJodi ? " kxr-ok" : ""}" data-kredi="${h(x.id_compte_credit)}">
-        <span class="txr-le" title="${h(t("Dènye peman"))}"><b class="mono">${dn ? lèKout(dn.capture_le || dn.date_transaction) || "—" : "—"}</b><small>${dn ? (dj === M.today ? t("jodi a") : datKout(dj)) : t("okenn")}</small></span>
-        <a class="kxr-main lnk" href="#/kredi/${h(x.id_compte_credit)}"><span class="txr-t"><b>${d(non(c))}</b> ${badjKat(katKredi(x))} ${badjKredi(x)}</span>
-        <span class="mut sm">${d(x.no_compte || "")}${kane(x)} · ${gd(x.paiement_journalier)}/${t("vèsman")} · ${x._jours.length}×/sem (${lisJou(x._jours)}) · ${t("fen")} ${datFr(x.date_fin)}</span>
-        <span class="sm">${t("Prete")} <b>${gd(x.montant_prete)}</b> · ${t("rete")} <b>${gd(x.montant_restant)}</b> / ${gd(x.montant_final)}${x._reta ? ` · <span class="err-t">${t("reta")} ${gd(x._reta)}</span>` : ""}</span>
-        <span class="kxr-bar" aria-hidden="true"><i style="width:${pc}%"></i></span></a>
-        ${!estKesye() && x._rete > 0 ? `<span class="kxr-ak">${x._peJodi ? `<b class="in">✓ ${gd(x._peJodi)}</b>` : ""}<a class="btn sm${x._peJodi ? "" : " pri"}" href="#/kredi/${h(x.id_compte_credit)}/peye">${t("Peye")}</a>${x._jodi && !x._peJodi && !x._fbJodi ? `<button type="button" class="btn sm" data-kr-papeye="${h(x.id_compte_credit)}">${t("Pa peye")}</button>` : ""}</span>` : ""}</div>`; }).join("") || `<p class="empty">${t("Poko gen kredi.")}</p>`}</div></div>`;
-  $app.querySelectorAll("[data-kr-papeye]").forEach((b) => (b.onclick = () => krediPaPeye(l.find((x) => x.id_compte_credit === b.dataset.krPapeye), M)));
+    <section class="tx-seksyon kx-seksyon kr-seksyon"><h2>${t("Kont kredi yo")} <small id="kr-n"></small></h2>
+    <div class="tx-tool kx-tool">
+      <input id="kr-q" type="search" class="search" placeholder="${h(t("Chèche kliyan, nimewo kredi, kanè oswa telefòn…"))}" aria-label="${h(t("Chèche kredi"))}" value="${h(krF.q)}" autocomplete="off">
+      <label class="tx-sel"><span>${t("Triye pa")}</span><select id="kr-tri">${KR_TRI.map(([k, lb]) => `<option value="${k}" ${k === krF.tri ? "selected" : ""}>${t(lb)}</option>`).join("")}</select></label>
+    </div>
+    <div class="chips filt kx-filt" role="group" aria-label="${h(t("Filt"))}">${FILT.map(([v, lb, n]) => `<button type="button" class="chip ${krF.filt === v ? "on" : ""}" data-kr-filt="${v}" aria-pressed="${krF.filt === v}">${t(lb)}<small>${n}</small></button>`).join("")}</div>
+    <div class="list tx-lis" id="kr-lis"></div></section></div>`;
+  const desine = () => {
+    const q = krF.q.trim().toLowerCase(), f = FILT.find(([v]) => v === krF.filt)[3];
+    const xs = l.filter((x) => (q ? true : f(x)) && koresponn(x, q)).sort(TRI[krF.tri] || TRI.priyorite); // rechèch: gade tout kredi yo
+    document.getElementById("kr-n").textContent = xs.length;
+    document.getElementById("kr-lis").innerHTML = xs.map(rowKr).join("") || `<p class="empty">${t(l.length ? "Anyen pa koresponn." : "Poko gen kredi.")}</p>`;
+    $app.querySelectorAll("[data-kr-papeye]").forEach((b) => (b.onclick = () => krediPaPeye(l.find((x) => x.id_compte_credit === b.dataset.krPapeye), M)));
+  };
+  const q = document.getElementById("kr-q");
+  q.oninput = () => { krF.q = q.value; desine(); };
+  document.getElementById("kr-tri").onchange = (e) => { krF.tri = e.target.value; desine(); };
+  $app.querySelectorAll("[data-kr-filt]").forEach((b) => (b.onclick = () => { krF.filt = b.dataset.krFilt;
+    $app.querySelectorAll("[data-kr-filt]").forEach((c) => { c.classList.toggle("on", c === b); c.setAttribute("aria-pressed", c === b); }); desine(); }));
+  desine();
 }
 // Fidbak «Pa peye» sou yon kredi (menm rezon ak epay la).
 async function krediPaPeye(x, M) {
