@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.35";
+const APP_VERSION = "5.36";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -67,10 +67,17 @@ function toast(msg, kind = "ok", ms = 3500) {
 function getGps(timeout = 10000, { fre = false } = {}) { // fre: pa itilize yon pozisyon ki gen plis pase 2 minit
   return new Promise((res) => {
     if (!navigator.geolocation) return res(null);
-    navigator.geolocation.getCurrentPosition(
-      (p) => res({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }),
-      () => res(null),
-      { enableHighAccuracy: true, timeout, maximumAge: fre ? 0 : 120000 });
+    // iPhone (Safari): getCurrentPosition ka pa janm reponn (ni siksè ni erè), menm ak opsyon timeout la.
+    // Yon minitè pa nou garanti operasyon an kontinye san GPS apre delè a.
+    let fini = false;
+    const bay = (v) => { if (!fini) { fini = true; clearTimeout(tm); res(v); } };
+    const tm = setTimeout(() => bay(null), timeout + 1000);
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (p) => bay({ lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy) }),
+        () => bay(null),
+        { enableHighAccuracy: true, timeout, maximumAge: fre ? 0 : 120000 });
+    } catch { bay(null); }
   });
 }
 
@@ -206,6 +213,9 @@ function viewLogin(expired) {
       navigator.storage?.persist?.();
       if (ap?.ansyen_dekonekte) toast(t("Ansyen aparèy ou a dekonekte."), "info", 6000);
       if (moi.modpasTanpore) return go("#/modpas");
+      // Done ajan an deja sou telefòn nan (menm ajan): antre touswit, senkronizasyon an fèt an awyè plan.
+      const genDone = prev === s.user.id && (await db.all("comptes")).length > 0;
+      if (genDone) { S.run(); go("#/"); return; }
       b.textContent = "Ap telechaje done yo…";
       await S.run();
       // Si ajan an te deja peze yon onglè pandan telechajman an, kite l kote l ye.
