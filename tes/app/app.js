@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.37";
+const APP_VERSION = "5.38";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -2733,6 +2733,7 @@ async function viewKredi() {
   const FILT = [["aktif", "Aktif", aktif.length, (x) => !x._fini], ["jodi", "Peman jodi a", jodi.length, (x) => !x._fini && x._jodi],
     ["poko", "Poko peye jodi a", jodi.filter((x) => !x._peJodi).length, (x) => !x._fini && x._jodi && !x._peJodi], ["peye", "Peye jodi a", l.filter((x) => x._peJodi).length, (x) => x._peJodi > 0],
     ["reta", "An reta", reta.length, (x) => !x._fini && x._jouReta > 0], ["pen", "Penalite", l.filter((x) => x._penDu > 0).length, (x) => x._penDu > 0],
+    ...(l.some((x) => Number(x.extra_versement) > 0) ? [["extra", "Extra versement", l.filter((x) => Number(x.extra_versement) > 0).length, (x) => Number(x.extra_versement) > 0]] : []),
     ["fini", "Fini", l.filter((x) => x._fini).length, (x) => x._fini], ["tout", "Tout", l.length, () => true]];
   if (!FILT.some(([v]) => v === krF.filt)) krF.filt = "aktif";
   const koresponn = (x, q) => { if (!q) return true; const c = M.clients.get(x.id_personne), qd = q.replace(/\D/g, "");
@@ -2762,11 +2763,16 @@ async function viewKredi() {
       <label class="tx-sel"><span>${t("Triye pa")}</span><select id="kr-tri">${KR_TRI.map(([k, lb]) => `<option value="${k}" ${k === krF.tri ? "selected" : ""}>${t(lb)}</option>`).join("")}</select></label>
     </div>
     <div class="chips filt kx-filt" role="group" aria-label="${h(t("Filt"))}">${FILT.map(([v, lb, n]) => `<button type="button" class="chip ${krF.filt === v ? "on" : ""}" data-kr-filt="${v}" aria-pressed="${krF.filt === v}">${t(lb)}<small>${n}</small></button>`).join("")}</div>
+    <p class="note info-note" id="kr-extra" hidden></p>
     <div class="list tx-lis" id="kr-lis"></div></section></div>`;
   const desine = () => {
     const q = krF.q.trim().toLowerCase(), f = FILT.find(([v]) => v === krF.filt)[3];
     const xs = l.filter((x) => (q ? true : f(x)) && koresponn(x, q)).sort(TRI[krF.tri] || TRI.priyorite); // rechèch: gade tout kredi yo
     document.getElementById("kr-n").textContent = xs.length;
+    // Filt «Extra versement»: total kòb kliyan yo bay plis pase sa yo te dwe.
+    const ex = document.getElementById("kr-extra"), exL = xs.filter((x) => Number(x.extra_versement) > 0);
+    ex.hidden = krF.filt !== "extra" || !exL.length;
+    if (!ex.hidden) ex.innerHTML = `${t("Total extra versement")}: <b>${gd(som(exL, (x) => x.extra_versement))}</b> · ${exL.length} ${t(exL.length > 1 ? "kliyan" : "kliyan")} ${t("ki bay plis pase sa yo te dwe")}`;
     document.getElementById("kr-lis").innerHTML = xs.map(rowKr).join("") || `<p class="empty">${t(l.length ? "Anyen pa koresponn." : "Poko gen kredi.")}</p>`;
     $app.querySelectorAll("[data-kr-papeye]").forEach((b) => (b.onclick = () => krediPaPeye(l.find((x) => x.id_compte_credit === b.dataset.krPapeye), M)));
   };

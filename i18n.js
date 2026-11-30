@@ -306,6 +306,7 @@ const FR = {
   "operasyon poko voye sou ansyen aparèy la: yo ap pèdi si aparèy sa a pa janm reparèt.": "opération(s) non envoyée(s) sur l'ancien appareil : elles seront perdues si cet appareil ne réapparaît jamais.",
   "Ajan an debloke ✓": "Agent débloqué ✓", "Se manadjè sèlman ki ka debloke yon ajan.": "Seul un manager peut débloquer un agent.",
   "kliyan an bay plis pase sa li te dwe": "le client a payé plus que le montant dû",
+  "Total extra versement": "Total des versements en trop", "ki bay plis pase sa yo te dwe": "ayant payé plus que le montant dû",
   "Done ou yo ap rete sou telefòn nan pou pwochen koneksyon an ka rapid. Si yon lòt ajan konekte sou telefòn sa a, yo ap efase.": "Vos données restent sur le téléphone pour que la prochaine connexion soit rapide. Si un autre agent se connecte sur ce téléphone, elles seront effacées.",
 };
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
