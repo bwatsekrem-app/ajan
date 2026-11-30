@@ -181,6 +181,41 @@ export async function select(path) {
 // konte: premye paj la mande kantite total la (count=exact); si nou resevwa mwens liy pase sa (yon paj ki tounen vid
 // pandan sèvè a ap travay, pa egzanp), nou voye yon erè olye nou retounen yon lis ki pa konplè.
 export async function selectAll(path, size = 1000, { konte = false } = {}) {
+  // Gwo lis (konte): premye paj la bay kantite total la, epi rès paj yo telechaje an paralèl (avan: youn apre lòt,
+  // sa te fè koneksyon an dire plis pase yon minit pou yon ajan ki gen anpil tranzaksyon).
+  if (konte) {
+    const { data, headers: rh } = await raw(`/rest/v1/${path}`, { headers: { Range: `0-${size - 1}`, "Range-Unit": "items", Prefer: "count=exact" } });
+    const m = /\/(\d+)$/.exec(rh?.get?.("content-range") || ""), total = m ? Number(m[1]) : null;
+    if (total != null && data.length === size && total > size) {
+      const pati = [data], froms = [];
+      for (let from = size; from < total; from += size) froms.push(from);
+      const rez = new Array(froms.length);
+      let i = 0;
+      const travay = async () => { while (i < froms.length) { const j = i++; const f = froms[j];
+        rez[j] = (await raw(`/rest/v1/${path}`, { headers: { Range: `${f}-${f + size - 1}`, "Range-Unit": "items" } })).data; } };
+      await Promise.all(Array.from({ length: Math.min(4, froms.length) }, travay));
+      pati.push(...rez);
+      let out = pati.flat();
+      // Si done yo chanje pandan telechajman an (dènye paj la plen), kontinye youn apre lòt jiskaske paj la pa plen.
+      for (let from = size * (froms.length + 1); rez.length && rez[rez.length - 1].length === size; from += size) {
+        const { data: d2 } = await raw(`/rest/v1/${path}`, { headers: { Range: `${from}-${from + size - 1}`, "Range-Unit": "items" } });
+        rez.push(d2); out = out.concat(d2);
+      }
+      if (out.length < total - 20) throw new ApiError(`Senkronizasyon an pa konplè (${out.length}/${total}).`, { retry: true });
+      return out;
+    }
+    if (data.length < size) {
+      if (total != null && data.length < total - 20) throw new ApiError(`Senkronizasyon an pa konplè (${data.length}/${total}).`, { retry: true });
+      return data;
+    }
+    // total enkoni: kontinye ansyen fason an (youn apre lòt) apre premye paj la.
+    const out = [...data];
+    for (let from = size; ; from += size) {
+      const { data: d } = await raw(`/rest/v1/${path}`, { headers: { Range: `${from}-${from + size - 1}`, "Range-Unit": "items" } });
+      out.push(...d);
+      if (d.length < size) return out;
+    }
+  }
   const out = [];
   let total = null;
   for (let from = 0; ; from += size) {

@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.36";
+const APP_VERSION = "5.37";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -210,6 +210,8 @@ function viewLogin(expired) {
         : { id: s.user.id, nom: `${p.firstname || ""} ${p.name || ""}`.trim() || s.user.email, role: Number(p.role), admin: Number(p.role) === 1, manager: [1, 2, 5].includes(Number(p.role)) };
       await db.meta("owner", s.user.id);
       await db.meta("moi", moi);
+      // Done lokal yo rete apre dekoneksyon: lis ekip la ka gen yon ansyen wòl. Sèvè a gen rezon (render() sinkronize wòl la sou lis sa a).
+      if (ga?.actif) { const ek = (await db.meta("ekip")) || []; if (ek.some((x) => x.user_id === s.user.id && x.role !== ga.role)) await db.meta("ekip", ek.map((x) => (x.user_id === s.user.id ? { ...x, role: ga.role } : x))); }
       navigator.storage?.persist?.();
       if (ap?.ansyen_dekonekte) toast(t("Ansyen aparèy ou a dekonekte."), "info", 6000);
       if (moi.modpasTanpore) return go("#/modpas");
@@ -4052,8 +4054,10 @@ async function viewParam() {
   $app.querySelectorAll('input[name="look"]').forEach((r) => (r.onchange = () => { savePrefs({ look: r.value }); toast(`${looks.LOOKS[r.value].nom} ✓`); render(); }));
   document.getElementById("logout").onclick = async () => {
     if (M.outbox.length) return ui.info("Gen operasyon ki poko voye", `${M.outbox.length} · ${t("Senkronize yo anvan w dekonekte.")}`);
-    if (!(await ui.ask({ titre: "Dekonekte?", tekst: "Done yo ap efase sou telefòn nan.", ok: "Dekonekte", danje: true }))) return;
-    await db.wipe();
+    if (!(await ui.ask({ titre: "Dekonekte?", tekst: t("Done ou yo ap rete sou telefòn nan pou pwochen koneksyon an ka rapid. Si yon lòt ajan konekte sou telefòn sa a, yo ap efase."), ok: "Dekonekte", danje: true }))) return;
+    // Done yo rete (db.meta «owner» la tou): si menm ajan an rekonekte, app la louvri touswit.
+    // Si se yon lòt moun ki konekte, koneksyon an efase tout done yo anvan (gade viewLogin).
+    await db.meta("moi", null);
     moi = null;
     await api.clearSession();
     go("#/login");
