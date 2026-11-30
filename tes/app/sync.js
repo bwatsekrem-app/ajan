@@ -68,8 +68,14 @@ export async function enqueue(kind, payload, deps = []) {
   await db.put("outbox", { kind, id: payload.id, payload, deps, created: new Date().toISOString(), status: "pending", error: null, tries: 0 });
   notify();
   if (running) relanse = true; // yon senkronizasyon ap kouri deja: relanse l apre pou operasyon sa a pa tann
-  run();
+  // Voye operasyon an touswit, men rechaje done sèvè a (pull) sèlman apre yon ti pòz: yon ajan ki fè plizyè tranzaksyon
+  // youn dèyè lòt pa dwe rechaje tout done yo (epi rekalkile tout modèl la) apre chak tranzaksyon.
+  run({ pull: false });
+  clearTimeout(pullApre);
+  pullApre = setTimeout(() => { if (!running) run(); else pullFon(); }, PULL_APRE_MS);
 }
+let pullApre = null;
+const PULL_APRE_MS = 20000;
 
 export async function retryOp(seq) {
   const op = await db.get("outbox", seq);
@@ -616,7 +622,7 @@ export async function model() {
 async function modelKalkile() {
   const cfgSv = await db.meta("sevis_cfg");
   const [clients, comptes, txs, outbox, plans, feries, suivis, demandes, alet, modif] = await Promise.all(
-    ["clients", "comptes", "transactions", "outbox", "plans", "feries", "suivis", "demandes", "alet", "modif"].map((s) => db.all(s)));
+    ["clients", "comptes", "transactions", "outbox", "plans", "feries", "suivis", "demandes", "alet", "modif"].map((s) => db.allKach(s)));
   const M = {
     clients: new Map(clients.map((c) => [c.id_personne, { ...c }])),
     comptes: new Map(comptes.map((k) => [k.id_compte_epargne, { ...k }])),
