@@ -228,6 +228,12 @@ const EXEC = {
       agent_id: api.getSession()?.user?.id, kreye_le: p.kreye_le, statut: r.statut || "an_atant" });
   },
 
+  async kredi_modif(p) {
+    const r = await api.rpc("grandon_kredi_tx_demann", { p_id: p.id, p_ref: p.ref, p_operasyon: p.operasyon, p_vale: p.vale || null, p_rezon: p.rezon, p_kreye_le: p.kreye_le });
+    await db.put("modif", { id: p.id, kind: "kredi_tx", operasyon: p.operasyon, ref_id: p.ref, chan: p.vale ? Object.keys(p.vale) : null, rezon: p.rezon,
+      agent_id: api.getSession()?.user?.id, kreye_le: p.kreye_le, statut: r?.statut || "an_atant", vale_avan: p.vale_avan || null, vale_apre: p.vale || null });
+  },
+
   async modif_aplike(p) {
     await api.rpc("grandon_modif_aplike", { p_otorizasyon: p.otorizasyon || null, p_kind: p.kind, p_ref: p.ref, p_chan: p.chan, p_vale: p.vale });
     if (p.otorizasyon) { const m = await db.get("modif", p.otorizasyon); if (m) { m.statut = "itilize"; m.vale_apre = p.vale; await db.put("modif", m); } }
@@ -674,6 +680,9 @@ async function modelKalkile() {
     if (o.kind === "modif_demann")
       M.modif.set(p.id, { id: p.id, kind: p.kind, operasyon: p.operasyon, ref_id: p.ref, chan: p.chan || null, rezon: p.rezon, agent_id: "moi",
         kreye_le: p.kreye_le, statut: "an_atant", ...pend });
+    if (o.kind === "kredi_modif")
+      M.modif.set(p.id, { id: p.id, kind: "kredi_tx", operasyon: p.operasyon, ref_id: p.ref, chan: p.vale ? Object.keys(p.vale) : null, rezon: p.rezon, agent_id: "moi",
+        kreye_le: p.kreye_le, statut: "an_atant", vale_avan: p.vale_avan || null, vale_apre: p.vale || null, ...pend });
     if (o.kind === "modif_aplike") {
       if (p.otorizasyon && M.modif.has(p.otorizasyon)) Object.assign(M.modif.get(p.otorizasyon), { statut: "itilize", _aplikePending: true });
       if (p.kind === "kliyan" && M.clients.has(p.ref)) Object.assign(aplikeKliyan(M.clients.get(p.ref), p.chan, p.vale), { _majPending: true });
