@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.40";
+const APP_VERSION = "5.41";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1575,12 +1575,15 @@ const CHAN_KLIYAN = [["prenom", "Prenon"], ["nom", "Non"], ["telephone", "Telef�
 const CHAN_TX = [["montant", "Montan"], ["solde_avant_declare", "Balans kanè avan"], ["solde_declare", "Balans kanè apre"], ["type_frais", "Tip frè"], ["note", "Nòt"]];
 const CHAN_CYCLE = [["duree_mois", "Dire"], ["frequence_semaine", "Frekans"], ["jours_paiement", "Jou peman"], ["montant_plan", "Plan"], ["date_debut", "Dat kòmansman"]];
 const CHAN_POTFEY = [["ajan", "Ajan pòtfèy"]];
-const etikètChan = (kind, k) => kind === "siyati" ? "Moun ki gen dwa siyati" : ((kind === "kliyan" ? CHAN_KLIYAN : kind === "cycle" ? CHAN_CYCLE : kind === "potfey" ? CHAN_POTFEY : CHAN_TX).find(([x]) => x === k) || [k, k === "photo" ? "Foto" : k])[1];
+const CHAN_KRETX = [["montant", "Montan"], ["versement_apres", "Vèsman apre peman an"]];
+const etikètChan = (kind, k) => kind === "siyati" ? "Moun ki gen dwa siyati" : kind === "kredi_tx" ? (CHAN_KRETX.find(([x]) => x === k) || [k, k])[1] : ((kind === "kliyan" ? CHAN_KLIYAN : kind === "cycle" ? CHAN_CYCLE : kind === "potfey" ? CHAN_POTFEY : CHAN_TX).find(([x]) => x === k) || [k, k === "photo" ? "Foto" : k])[1];
 const mwenSe = (id) => id === moi?.id || id === "moi";
 const otorizasyon = (M, kind, ref) => [...M.modif.values()].find((x) => x.kind === kind && x.ref_id === ref && x.operasyon === "modifye" && x.statut === "apwouve" && mwenSe(x.agent_id));
 const demannModif = (M, kind, ref) => [...M.modif.values()].find((x) => x.kind === kind && x.ref_id === ref && x.statut === "an_atant");
+const kreTxDe = (M, ref) => { for (const k of M.kredi || []) { const y = k._txTout.find((z) => z.id_transaction_credit === ref); if (y) return { y, k }; } return {}; };
 function ciblModif(M, kind, ref) {
   if (kind === "kliyan") return non(M.clients.get(ref));
+  if (kind === "kredi_tx") { const { y, k } = kreTxDe(M, ref); return y ? `${t(y.type_transaction === "Penalite" ? "Penalite kredi" : "Peman kredi")} ${gd(y.montant)} · ${k.no_compte || ""} · ${non(M.clients.get(k.id_personne))}` : t("Peman kredi"); }
   if (kind === "cycle" || kind === "potfey" || kind === "siyati") { const k = M.comptes.get(ref); return `${t(kind === "potfey" ? "Pòtfèy" : "Cycle")} ${k?.no_compte || ""} · ${non(k && M.clients.get(k.id_personne))}`; }
   const tx = M.txs.get(ref); const k = tx && M.comptes.get(tx.id_compte_epargne);
   return tx ? `${t(LABEL_TX[S.txKind(tx)])} ${gd(tx.montant)} · ${non(k && M.clients.get(k.id_personne))}` : t("Tranzaksyon");
@@ -1592,12 +1595,13 @@ function chanTx(tx) {
 function liModif(M, x, { decide = false } = {}) {
   const ETA = { an_atant: ["warn", "An atant"], apwouve: ["ok", "Apwouve: ou ka modifye"], refize: ["err", "Refize"], itilize: ["mut", "Fèt"], fini: ["mut", "Fèt"] };
   const [kl, et] = ETA[x.statut] || ["mut", x.statut];
-  const href = x.kind === "kliyan" ? `#/kliyan/${x.ref_id}` : x.kind === "cycle" || x.kind === "potfey" || x.kind === "siyati" ? `#/cycle/${x.ref_id}` : (() => { const tx = M.txs.get(x.ref_id); return tx ? `#/cycle/${tx.id_compte_epargne}` : "#/epay"; })();
-  const ki = x.kind === "siyati" ? t(x.vale_avan ? "Chanje moun ki gen dwa siyati" : "Ajoute yon moun ki gen dwa siyati") : x.operasyon === "siprime" ? (x.kind === "tx" ? t("Anile tranzaksyon an") : t("Retire kliyan an nan Bwat Sekrèm")) : `${t("Modifye")}: ${(x.chan || []).map((k) => t(etikètChan(x.kind, k))).join(", ")}`;
+  const href = x.kind === "kliyan" ? `#/kliyan/${x.ref_id}` : x.kind === "cycle" || x.kind === "potfey" || x.kind === "siyati" ? `#/cycle/${x.ref_id}` : x.kind === "kredi_tx" ? (() => { const { k } = kreTxDe(M, x.ref_id); return k ? `#/kredi/${k.id_compte_credit}` : "#/kredi"; })() : (() => { const tx = M.txs.get(x.ref_id); return tx ? `#/cycle/${tx.id_compte_epargne}` : "#/epay"; })();
+  const ki = x.kind === "siyati" ? t(x.vale_avan ? "Chanje moun ki gen dwa siyati" : "Ajoute yon moun ki gen dwa siyati") : x.operasyon === "siprime" ? (x.kind === "kredi_tx" ? t("Anile peman kredi a") : x.kind === "tx" ? t("Anile tranzaksyon an") : t("Retire kliyan an nan Bwat Sekrèm")) : `${t("Modifye")}: ${(x.chan || []).map((k) => t(etikètChan(x.kind, k))).join(", ")}`;
   return `<div class="row col modif">
     <div><a href="${href}"><b>${x.kind === "kliyan" ? d(ciblModif(M, x.kind, x.ref_id)) : h(ciblModif(M, x.kind, x.ref_id))}</b></a> <span class="badge ${kl}">${t(et)}</span> ${x._pending ? `<span class="badge pend">${t("Poko voye")}</span>` : ""}
       <div class="sm">${ki}</div>
       ${x.kind === "cycle" && x.vale_apre && x.statut === "an_atant" ? `<div class="sm">${(x.chan || []).map((k0) => `${t(etikètChan("cycle", k0))}: <b>${valèIstorik("cycle", k0, x.vale_avan?.[k0])}</b> → <b>${valèIstorik("cycle", k0, x.vale_apre?.[k0])}</b>`).join(" · ")}${x.vale_apre.date_fin ? ` · ${t("fen")} → <b>${datFr(x.vale_apre.date_fin)}</b>` : ""}</div>` : ""}
+      ${x.kind === "kredi_tx" && x.vale_apre ? `<div class="sm">${(x.chan || []).map((k0) => `${t(etikètChan("kredi_tx", k0))}: <b>${x.vale_avan?.[k0] ?? "—"}</b> → <b>${x.vale_apre[k0]}</b>`).join(" · ")}</div>` : ""}
       ${x.kind === "siyati" && x.vale_apre ? `<div class="siyati-m sm">${x.vale_apre.foto ? `<a href="${h(x.vale_apre.foto)}" target="_blank" rel="noopener"><img src="${h(x.vale_apre.foto)}" alt="${h(t("Foto pyès la"))}" loading="lazy"></a>` : ""}
         <div><b data-brut>${h(x.vale_apre.non || "")}</b><div class="mut">${h(x.vale_apre.piece || "")} · <span data-brut>${h(x.vale_apre.nif || "")}</span></div>${x.vale_avan?.non ? `<div class="mut">${t("Ranplase")}: <span data-brut>${h(x.vale_avan.non)}</span></div>` : ""}</div></div>` : ""}
       <div class="mut sm">${t("Rezon")}: ${d(x.rezon || "")} · ${lè(x.kreye_le)}${nomAjan(x.agent_id) ? ` · ${d(nomAjan(x.agent_id))}` : ""}</div>
@@ -1617,17 +1621,17 @@ async function decideModif(M, id, ok) {
   const x = M.modif.get(id);
   let motif = null;
   if (ok) {
-    if (!(await ui.ask({ titre: x.operasyon === "siprime" ? (x.kind === "tx" ? "Anile tranzaksyon sa a?" : "Retire kliyan sa a nan Bwat Sekrèm?") : "Bay otorizasyon pou modifye?",
-      ok: "Apwouve", danje: x.operasyon === "siprime", detay: [["Sa", ciblModif(M, x.kind, x.ref_id)], ...(x.chan ? [["Chan yo", x.chan.map((k) => t(etikètChan(x.kind, k))).join(", ")]] : []), ["Rezon", x.rezon]] }))) return;
+    if (!(await ui.ask({ titre: x.operasyon === "siprime" ? (x.kind === "kredi_tx" ? "Anile peman kredi sa a?" : x.kind === "tx" ? "Anile tranzaksyon sa a?" : "Retire kliyan sa a nan Bwat Sekrèm?") : "Bay otorizasyon pou modifye?",
+      ok: "Apwouve", danje: x.operasyon === "siprime", detay: [["Sa", ciblModif(M, x.kind, x.ref_id)], ...(x.chan ? [["Chan yo", x.chan.map((k) => t(etikètChan(x.kind, k)) + (x.kind === "kredi_tx" && x.vale_apre ? `: ${x.vale_avan?.[k] ?? "—"} → ${x.vale_apre[k]}` : "")).join(", ")]] : []), ["Rezon", x.rezon]] }))) return;
   } else {
     motif = await ui.askText({ titre: "Refize demann sa a?", label: "Rezon refi a", min: 3 });
     if (!motif) return;
   }
   try {
     await api.rpc("grandon_modif_deside", { p_id: id, p_ok: ok, p_motif: motif });
-    toast(ok ? (x.operasyon === "siprime" ? "Fèt." : "Otorizasyon an bay.") : "Demann lan refize.");
-    await S.patch("modif", [id], { statut: !ok ? "refize" : x.operasyon === "siprime" ? "itilize" : "apwouve" });
-    S.pullFon();
+    toast(ok ? (x.operasyon === "siprime" || x.kind === "kredi_tx" ? "Fèt." : "Otorizasyon an bay.") : "Demann lan refize.");
+    await S.patch("modif", [id], { statut: !ok ? "refize" : x.kind === "kredi_tx" ? "fini" : x.operasyon === "siprime" ? "itilize" : "apwouve" });
+    if (ok && x.kind === "kredi_tx") await S.pull(); else S.pullFon();
   } catch (e) { return ui.info("Erè", e.message); }
   render();
 }
@@ -1667,6 +1671,42 @@ async function aksyonTx(M, id) {
   }
   if (demannModif(M, "tx", id)) return ui.info("Demann ou an atant.", "Responsab kès la poko reponn demann ou an pou tranzaksyon sa a.");
   return mandeModif(M, "tx", id, { tekst: ciblModif(M, "tx", id), chan, siprime: "Anile tranzaksyon an" });
+}
+// Peze sou yon peman kredi: manadjè/admin modifye oswa anile dirèkteman; ajan voye yon demann bay manadjè a.
+async function aksyonKreTx(M, x, id) {
+  const y = x._txTout.find((z) => z.id_transaction_credit === id);
+  if (!y || estKesye()) return;
+  if (y.validation_status === "rejected") return ui.info("Peman sa a anile.", "");
+  if (y._pending) return ui.info("Peman sa a poko voye.", "Tann li rive sou sèvè a anvan w mande pou modifye l.");
+  const man = estManager();
+  if (demannModif(M, "kredi_tx", id)) return ui.info("Gen yon demann an atant pou peman sa a.", man ? "Ale nan Epay › Validasyon pou reponn li." : "Manadjè a poko reponn demann ou an.");
+  const r = await ui.askChoice({ titre: ciblModif(M, "kredi_tx", id), tekst: man ? "" : "Manadjè a oswa admin lan ap bay otorizasyon an.",
+    options: [["modifye", "Modifye peman an"], ["anile", "Anile peman an"]], noteLabel: "Rezon (obligatwa)", noteObligatwaPou: ["modifye", "anile"], ok: "Kontinye" });
+  if (!r) return;
+  if ((r.note || "").trim().length < 3) return ui.info("Ekri rezon an.", "");
+  let vale = null;
+  if (r.valeur === "modifye") {
+    const avan = { montant: Number(y.montant), versement_apres: y.versement_apres == null ? null : Number(y.versement_apres) };
+    const v = await ui.askChan({ titre: "Modifye peman kredi a", tekst: man ? "" : "Chanjman an ap aplike lè manadjè a apwouve l.", ok: man ? "Anrejistre" : "Voye demann lan",
+      chan: [{ k: "montant", label: "Montan", type: "number", value: avan.montant }, ...(y.type_transaction === "Paiement" ? [{ k: "versement_apres", label: "Vèsman apre peman an", type: "number", value: avan.versement_apres ?? "" }] : [])] });
+    if (!v) return;
+    vale = {};
+    for (const k of ["montant", "versement_apres"]) if (v[k] != null && v[k] !== "" && Number(v[k]) !== avan[k]) vale[k] = Number(v[k]);
+    if (vale.montant != null && !(vale.montant > 0)) return ui.info("Montan an pa bon.", "");
+    if (!Object.keys(vale).length) return toast("Pa gen anyen ki chanje.", "info");
+  }
+  const operasyon = r.valeur === "anile" ? "siprime" : "modifye";
+  if (man) {
+    if (!navigator.onLine) return ui.info("Pa gen koneksyon.", "Fòk ou gen entènèt pou modifye yon peman kredi.");
+    if (operasyon === "siprime" && !(await ui.ask({ titre: "Anile peman kredi sa a?", ok: "Anile peman an", danje: true, detay: [["Sa", ciblModif(M, "kredi_tx", id)], ["Rezon", r.note]] }))) return;
+    try { await api.rpc("grandon_kredi_tx_direk", { p_ref: id, p_operasyon: operasyon, p_vale: vale, p_rezon: r.note.trim() }); toast(operasyon === "siprime" ? "Peman an anile." : "Peman an modifye."); await S.pull(); }
+    catch (e) { return ui.info("Erè", e.message); }
+    return render();
+  }
+  await S.enqueue("kredi_modif", { id: S.uuid(), ref: id, credit: x.id_compte_credit, operasyon, vale, rezon: r.note.trim(), kreye_le: new Date().toISOString(),
+    vale_avan: { montant: Number(y.montant), versement_apres: y.versement_apres ?? null } });
+  toast("Demann lan voye bay manadjè a.");
+  render();
 }
 
 function liDemande(M, dm, { decide = false } = {}) {
@@ -1960,7 +2000,7 @@ async function viewEpay() {
   const jouSwivi = (x) => S.jouLokal(new Date(x.capture_le));
   const semenDe = S.ajouteJou(M.today, -6);
   const nFbJodi = swivis.filter((x) => jouSwivi(x) === M.today).length, nFbSemen = swivis.filter((x) => jouSwivi(x) >= semenDe).length;
-  const modifAtant = [...M0.modif.values()].filter((x) => x.statut === "an_atant" && (x.kind === "kliyan" || x.kind === "cycle" || x.kind === "siyati" || x.kind === "tx")).sort((a, b) => String(a.kreye_le).localeCompare(String(b.kreye_le)));
+  const modifAtant = [...M0.modif.values()].filter((x) => x.statut === "an_atant" && (x.kind === "kliyan" || x.kind === "cycle" || x.kind === "siyati" || x.kind === "tx" || x.kind === "kredi_tx")).sort((a, b) => String(a.kreye_le).localeCompare(String(b.kreye_le)));
   const vipAtant = [...M0.demandes.values()].filter((x) => x.statut === "otorizasyon" && !x._pending).sort((a, b) => String(a.capture_le).localeCompare(String(b.capture_le)));
   const ongs = [["kont", "Kont", null], ["tx", "Tranzaksyon", null], ["fidbak", "Fidbak", nFbJodi || null], ...(man ? [["valid", "Validasyon", modifAtant.length + vipAtant.length || null]] : [])];
   const st = statsEpay(M);
@@ -2825,16 +2865,17 @@ async function viewKrediFich(id) {
     <p>${badjKat(katKredi(x))} ${badjKredi(x)}</p>
     <div class="card"><dl class="kredi-dl">${dl.map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
     <h2>${t("Peman yo")}</h2>
-    <div class="list tx-lis" id="kr-tx">${x._txTout.map((y) => `<div class="row txr${y.validation_status === "rejected" ? " txr-anile" : ""}"><span class="txr-le"><b class="mono">${lèKout(y.capture_le || y.date_transaction) || "—"}</b><small>${datKout(jouKreTx(y))}</small></span>
+    <div class="list tx-lis" id="kr-tx">${x._txTout.map((y) => { const kl = !estKesye() && !y._pending && y.validation_status !== "rejected"; return `<div class="row txr${y.validation_status === "rejected" ? " txr-anile" : ""}${kl ? " klik" : ""}" ${kl ? `data-krtx="${h(y.id_transaction_credit)}" role="button" tabindex="0"` : ""}><span class="txr-le"><b class="mono">${lèKout(y.capture_le || y.date_transaction) || "—"}</b><small>${datKout(jouKreTx(y))}</small></span>
       <span class="txr-main"><span class="txr-t">${y.type_transaction === "Penalite" ? `<b>${t("Penalite")}</b> ${y._pending ? etaKreTx(y) : ""}` : etaKreTx(y)}</span><span class="mut sm" data-brut>${h(nonAjan(y.created_by))}</span>
         ${y.versement_apres != null ? `<span class="mut sm">${t("vèsman")} ${Number(y.versement_avant)} → ${Number(y.versement_apres)}</span>` : ""}
-        ${y.validation_status === "rejected" && y.validation_note ? `<span class="sm err-t">${t("Rezon")}: ${d(y.validation_note)}</span>` : ""}${y._err ? `<span class="sm err-t">${d(t(y._err))}</span>` : ""}</span>
-      <span class="txr-mon"><b class="in">+${gd(y.montant)}</b></span></div>`).join("") || `<p class="empty">${t("Poko gen peman.")}</p>`}</div>
+        ${y.validation_status === "rejected" && y.validation_note ? `<span class="sm err-t">${t("Rezon")}: ${d(y.validation_note)}</span>` : ""}${y._err ? `<span class="sm err-t">${d(t(y._err))}</span>` : ""}${demannModif(M, "kredi_tx", y.id_transaction_credit) ? `<span><span class="badge warn">${t("Demann modifikasyon an atant")}</span></span>` : ""}</span>
+      <span class="txr-mon"><b class="in">+${gd(y.montant)}</b></span></div>`; }).join("") || `<p class="empty">${t("Poko gen peman.")}</p>`}</div>
     <h2>${t("Fidbak")}</h2>
     <div class="list tx-lis" id="kr-fb">${x._fb.map((y) => `<div class="row txr"><span class="txr-le"><b class="mono">${lèKout(y.capture_le) || "—"}</b><small>${datKout(S.jouLokal(new Date(y.capture_le)))}</small></span>
       <span class="txr-main"><span class="txr-t"><span class="badge warn">${t(MOTIF_KOUT[y.motif] || "Lòt")}</span> ${y._pending ? `<span class="badge mut">${t("Poko voye")}</span>` : ""}</span>
         <span class="mut sm">${t(motifLabel(y.motif))} · <span data-brut>${h(nonAjan(y.agent_id))}</span></span>${y.note ? `<span class="sm">«${d(y.note)}»</span>` : ""}</span></div>`).join("") || `<p class="empty">${t("Pa gen fidbak.")}</p>`}</div>`;
   document.getElementById("kr-papeye")?.addEventListener("click", () => krediPaPeye(x, M));
+  $app.querySelectorAll("[data-krtx]").forEach((b) => { b.onclick = () => aksyonKreTx(M, x, b.dataset.krtx); b.onkeydown = (e) => { if (e.key === "Enter") b.click(); }; });
   // Alèt ak rapèl sou kredi a (mare ak kont epay ki lye ak li a).
   const k = M.comptes.get(x.id_compte_epargne);
   if (k && !estKesye()) {
@@ -3980,7 +4021,7 @@ async function viewFeries() {
 }
 
 // ---------- Senkronizasyon ----------
-const KIND = { client: "Kliyan", adopte: "Kliyan (ajoute)", foto: "Foto kliyan", gps: "GPS kliyan", maj: "Enfòmasyon kliyan an", cycle: "Cycle", tx: "Tranzaksyon", demande: "Demann", suivi: "Fidbak", modif_demann: "Demann modifikasyon", modif_aplike: "Modifikasyon", alet: "Alèt", alet_fermen: "Alèt (fèmen)", kredi_peye: "Peman kredi", kredi_penalite: "Penalite kredi", kredi_suivi: "Fidbak kredi", garanti_tx: "Kont garanti", san_kane: "San kanè", kane_konfime: "Kanè ajou", monnen: "Monnen", lib_atann: "Montan atann (Plan Libre)" };
+const KIND = { client: "Kliyan", adopte: "Kliyan (ajoute)", foto: "Foto kliyan", gps: "GPS kliyan", maj: "Enfòmasyon kliyan an", cycle: "Cycle", tx: "Tranzaksyon", demande: "Demann", suivi: "Fidbak", modif_demann: "Demann modifikasyon", modif_aplike: "Modifikasyon", kredi_modif: "Demann modifikasyon peman kredi", alet: "Alèt", alet_fermen: "Alèt (fèmen)", kredi_peye: "Peman kredi", kredi_penalite: "Penalite kredi", kredi_suivi: "Fidbak kredi", garanti_tx: "Kont garanti", san_kane: "San kanè", kane_konfime: "Kanè ajou", monnen: "Monnen", lib_atann: "Montan atann (Plan Libre)" };
 function resume(o, M) {
   const p = o.payload;
   if (o.kind === "client") return `${p.prenom} ${p.nom} · ${p.telephone}`;
@@ -3990,6 +4031,7 @@ function resume(o, M) {
   if (o.kind === "suivi") { const k = M.comptes.get(p.compte); return `${t(motifLabel(p.motif))} · ${non(k && M.clients.get(k.id_personne))}`; }
   if (o.kind === "demande") { const k = M.comptes.get(p.compte); return `${p.type === "V" ? t("Viman") : t("Retrè")} ${gd(p.montant)} · ${non(k && M.clients.get(k.id_personne))}`; }
   if (o.kind === "cycle") return `${non(M.clients.get(p.id_personne))} · ${p.duree} mwa · ${p.frequence}×/sem · ${gd(p.montant)}`;
+  if (o.kind === "kredi_modif") return `${ciblModif(M, "kredi_tx", p.ref)} · ${t(p.operasyon === "siprime" ? "Anile" : "Modifye")}`;
   if (o.kind === "modif_demann" || o.kind === "modif_aplike") return `${ciblModif(M, p.kind, p.ref)} · ${(p.chan || []).map((k) => t(etikètChan(p.kind, k))).join(", ") || t("Siprime")}`;
   if (o.kind === "alet" || o.kind === "alet_fermen") return p.tit || "";
   if (o.kind === "san_kane") return `${gd(p.montant)} · ${t("san kanè")}`;
@@ -4504,8 +4546,8 @@ async function viewIstorik() {
       <div><span>${t("Refize yo")}</span><b>${kont(["refize"])}</b></div><div><span>${t("Modifikasyon fèt")}</span><b>${kont(["aplike", "dirèk", "dirèk_kes"])}</b></div>
       <div><span>${t("Anilasyon")}</span><b>${kont(["anile", "anile_dirèk"])}</b></div></div>
     <div class="list ist-lis">${ev.map((e) => { const [kl, et] = TIP[e.tip]; const x = e.x;
-      const href = x.kind === "kliyan" ? `#/kliyan/${x.ref_id}` : x.kind === "cycle" || x.kind === "potfey" || x.kind === "siyati" ? `#/cycle/${x.ref_id}` : (() => { const tx = M.txs.get(x.ref_id); return tx ? `#/cycle/${tx.id_compte_epargne}` : "#/epay"; })();
-      const ki = x.operasyon === "siprime" ? (x.kind === "tx" ? t("Anile tranzaksyon an") : t("Retire kliyan an nan Bwat Sekrèm")) : (x.chan || []).map((k) => t(etikètChan(x.kind, k))).join(", ");
+      const href = x.kind === "kliyan" ? `#/kliyan/${x.ref_id}` : x.kind === "cycle" || x.kind === "potfey" || x.kind === "siyati" ? `#/cycle/${x.ref_id}` : x.kind === "kredi_tx" ? (() => { const { k } = kreTxDe(M, x.ref_id); return k ? `#/kredi/${k.id_compte_credit}` : "#/kredi"; })() : (() => { const tx = M.txs.get(x.ref_id); return tx ? `#/cycle/${tx.id_compte_epargne}` : "#/epay"; })();
+      const ki = x.operasyon === "siprime" ? (x.kind === "kredi_tx" ? t("Anile peman kredi a") : x.kind === "tx" ? t("Anile tranzaksyon an") : t("Retire kliyan an nan Bwat Sekrèm")) : (x.chan || []).map((k) => t(etikètChan(x.kind, k))).join(", ");
       return `<div class="row col ist">
         <div><b class="mono">${lèKout(e.le)}</b> <span class="badge ${kl}">${t(et)}</span> <a href="${href}">${x.kind === "kliyan" ? d(ciblModif(M, x.kind, x.ref_id)) : h(ciblModif(M, x.kind, x.ref_id))}</a></div>
         <div class="sm">${ki}${nomAjan(e.pa) ? ` · <span data-brut>${h(nomAjan(e.pa))}</span>` : ""}</div>

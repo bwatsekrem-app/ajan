@@ -945,3 +945,5 @@ html[data-look="b"]:not([data-theme="dark"]) .login-logo img.mak-koule { filter:
 .metrik-fen .rek-chips i { margin-right: 2px !important; }
 .metrik-fen .rek-info { margin-top: 2px !important; padding-top: 6px !important; border-top: 1px dashed var(--line) !important; opacity: .85; }
 .metrik-fen .rek-info small { font-size: .8em; } .metrik-fen .rek-not { display: block; margin-top: 4px; }
+#kr-tx .row.klik { cursor: pointer; }
+#kr-tx .row.klik:hover, #kr-tx .row.klik:focus-visible { background: var(--hover, rgba(127,127,127,.08)); }
