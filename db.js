@@ -55,12 +55,37 @@ export async function all(store) {
   const d = await open();
   return rq(d.transaction(store).objectStore(store).getAll());
 }
+// Kach nan memwa pou gwo store modèl la li yo (S.model): pou modèl la pa reli 20 000+ tranzaksyon nan IndexedDB
+// chak fwa li rekalkile (sa te bloke telefòn yo apre chak tranzaksyon). Chak ekriti mete kach la ajou.
+const KACH_STORES = new Set(["transactions", "comptes", "clients"]);
+const KACH = new Map(); // store -> { m: Map(kle -> liy), arr: Array | null }
+const kle = (store, v) => v?.[STORES[store].keyPath];
+function kachMete(store, rows, nèt = false) {
+  if (!KACH_STORES.has(store)) return;
+  const c = KACH.get(store);
+  if (nèt) { KACH.set(store, { m: new Map(rows.map((r) => [kle(store, r), { ...r }])), arr: null }); return; }
+  if (!c) return;
+  for (const r of rows) c.m.set(kle(store, r), { ...r });
+  c.arr = null;
+}
+function kachEfase(store, key) { const c = KACH.get(store); if (c) { if (key === undefined) c.m.clear(); else c.m.delete(key); c.arr = null; } }
+// Menm rezilta ak all(store) (menm lòd kle), men soti nan kach la. Pou S.model sèlman: li pa dwe modifye liy yo.
+export async function allKach(store) {
+  if (!KACH_STORES.has(store)) return all(store);
+  let c = KACH.get(store);
+  if (!c) { const rows = await all(store); if (!KACH.has(store)) KACH.set(store, { m: new Map(rows.map((r) => [kle(store, r), r])), arr: rows }); c = KACH.get(store); }
+  if (!c.arr) c.arr = [...c.m.values()].sort((a, b) => { const x = kle(store, a), y = kle(store, b); return x < y ? -1 : x > y ? 1 : 0; });
+  return c.arr;
+}
+export function kachVid() { KACH.clear(); }
+
 export async function put(store, val, sanGen = false) {
   const d = await open();
   if (!sanGen) { chanje(store); await siyEfase(store === "meta" ? "m:" + val.k : store); }
   const t = d.transaction(store, "readwrite");
   const k = await rq(t.objectStore(store).put(val));
   await done(t);
+  kachMete(store, [val]);
   return k;
 }
 export async function del(store, key, sanGen = false) {
@@ -69,6 +94,7 @@ export async function del(store, key, sanGen = false) {
   const t = d.transaction(store, "readwrite");
   t.objectStore(store).delete(key);
   await done(t);
+  kachEfase(store, key);
 }
 export async function clear(store) {
   const d = await open();
@@ -77,6 +103,7 @@ export async function clear(store) {
   const t = d.transaction(store, "readwrite");
   t.objectStore(store).clear();
   await done(t);
+  kachEfase(store);
 }
 // Ranplase tout liy yon store ak sa sèvè a bay.
 export async function replaceAll(store, rows) {
@@ -88,6 +115,7 @@ export async function replaceAll(store, rows) {
   s.clear();
   for (const r of rows) s.put(r);
   await done(t);
+  kachMete(store, rows, true);
 }
 export async function putMany(store, rows) {
   const d = await open();
@@ -96,9 +124,11 @@ export async function putMany(store, rows) {
   const s = t.objectStore(store);
   for (const r of rows) s.put(r);
   await done(t);
+  kachMete(store, rows);
 }
 // Kle meta modèl la pa li (S.model): ekri yo pa fè modèl la rekalkile.
-const META_SAN_GEN = new Set(["last_pull", "tx_sync", "sync_siy"]);
+// Kle meta teknik ki pa chanje done modèl la: ekri yo pa dwe fè S.model() rekalkile tout (sa te bloke telefòn yo apre chak tranzaksyon).
+const META_SAN_GEN = new Set(["last_pull", "tx_sync", "sync_siy", "last_sync", "last_error", "aparey_bloke"]);
 export async function meta(k, v) {
   if (v === undefined) return (await get("meta", k))?.v;
   if (META_SAN_GEN.has(k)) return v === null ? del("meta", k, true) : put("meta", { k, v }, true);

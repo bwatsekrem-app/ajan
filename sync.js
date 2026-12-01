@@ -68,8 +68,14 @@ export async function enqueue(kind, payload, deps = []) {
   await db.put("outbox", { kind, id: payload.id, payload, deps, created: new Date().toISOString(), status: "pending", error: null, tries: 0 });
   notify();
   if (running) relanse = true; // yon senkronizasyon ap kouri deja: relanse l apre pou operasyon sa a pa tann
-  run();
+  // Voye operasyon an touswit, men rechaje done sèvè a (pull) sèlman apre yon ti pòz: yon ajan ki fè plizyè tranzaksyon
+  // youn dèyè lòt pa dwe rechaje tout done yo (epi rekalkile tout modèl la) apre chak tranzaksyon.
+  run({ pull: false });
+  clearTimeout(pullApre);
+  pullApre = setTimeout(() => { if (!running) run(); else pullFon(); }, PULL_APRE_MS);
 }
+let pullApre = null;
+const PULL_APRE_MS = 20000;
 
 export async function retryOp(seq) {
   const op = await db.get("outbox", seq);
@@ -601,6 +607,15 @@ function freEta(k, cfg, today) {
 // Modèl la koute chè pou kalkile (tout kont, tout tranzaksyon): kenbe l nan memwa, epi refè l sèlman lè done yo chanje
 // (db.gen), lè jou a chanje, lè moun ki konekte a chanje, oswa apre 60 s (eta ki depann de lè a). Chak apèl resevwa
 // yon kopi tèt modèl la, pou yon paj pa chanje M.x pou lòt paj yo.
+// Pwopriyete estatistik yon kont ki kalkile sèlman lè yon paj li yo (gade statK nan modelKalkile).
+const STAT_PITA = ["_prevu", "_prevuTotal", "_totalPrevu", "_aRekipere", "_anReta", "_pwosan", "_libAtann", "_libSous", "_swiv", "_finiSik",
+  "_mwaPj", "_mwaPrevu", "_mwaPrevuTotal", "_mwaPlan", "_mwaDwe", "_dots", "_fre", "_heat"];
+function statPita(k, kalkile) {
+  let fèt = false;
+  const fè = () => { if (fèt) return; fèt = true; for (const n of STAT_PITA) delete k[n]; kalkile(); };
+  for (const n of STAT_PITA) Object.defineProperty(k, n, { configurable: true, enumerable: true,
+    get() { fè(); return k[n]; }, set(v) { fè(); k[n] = v; } });
+}
 let mKach = null;
 export function envalideModel() { mKach = null; }
 export async function model() {
@@ -616,7 +631,7 @@ export async function model() {
 async function modelKalkile() {
   const cfgSv = await db.meta("sevis_cfg");
   const [clients, comptes, txs, outbox, plans, feries, suivis, demandes, alet, modif] = await Promise.all(
-    ["clients", "comptes", "transactions", "outbox", "plans", "feries", "suivis", "demandes", "alet", "modif"].map((s) => db.all(s)));
+    ["clients", "comptes", "transactions", "outbox", "plans", "feries", "suivis", "demandes", "alet", "modif"].map((s) => db.allKach(s)));
   const M = {
     clients: new Map(clients.map((c) => [c.id_personne, { ...c }])),
     comptes: new Map(comptes.map((k) => [k.id_compte_epargne, { ...k }])),
@@ -729,6 +744,7 @@ async function modelKalkile() {
   }
   for (const x of M.demandes.values()) M.comptes.get(x.id_compte_epargne)?._demandes.push(x);
   for (const a of M.alet.values()) M.comptes.get(a.id_compte_epargne)?._alet.push(a);
+  const uidM = api.getSession()?.user?.id || null;
   for (const k of M.comptes.values()) {
     k._txs.sort((a, b) => String(b.date_transaction).localeCompare(String(a.date_transaction)));
     k._suivis.sort((a, b) => String(b.capture_le).localeCompare(String(a.capture_le)));
@@ -737,47 +753,53 @@ async function modelKalkile() {
     k._kraze = k.gen_kob === false && k._txs.some((t) => (txKind(t) === "retre" || txKind(t) === "viman_out") && t.validation_status !== "rejected");
     k._actif = !k._kraze && (!k.date_fin || k.date_fin >= today);
     k._jodiPeman = k._actif && !!k.jours_paiement?.includes(isoJou(today)) && k.date_debut <= today && !M.feries.has(today);
-    const finCycle = k.date_fin ? ajouteJou(k.date_fin, -1) : null;
-    k._prevu = joursPeman(k.date_debut, finCycle && today > finCycle ? finCycle : today, k.jours_paiement, M.feries);
-    k._prevuTotal = finCycle ? joursPeman(k.date_debut, finCycle, k.jours_paiement, M.feries) : null;
-    k._totalPrevu = k._prevuTotal != null && k.montant_plan ? k._prevuTotal * Number(k.montant_plan) : null;
     // Balans sistèm nan: sèvè a voye l pou manadjè yo sèlman (null pou ajan yo).
     k._solde = k.solde_actuel == null ? null : Number(k.solde_actuel) + Number(k.depo_an_atant || 0) + k._local;
-    // Reta: jou peman prevwa jiska jodi a ki poko gen depo.
-    // Kòb pou rekipere: vèsman prevwa jiska jodi a × plan − sa kliyan an depoze sou cycle la. Vèsman an reta = kòb sa a / plan (awondi anlè).
-    const planK = Number(k.montant_plan || 0);
-    k._aRekipere = planK ? Math.max(0, k._prevu * planK - k._depots) : 0;
-    k._anReta = planK ? Math.ceil(k._aRekipere / planK) : Math.max(0, k._prevu - k._joursPeye.size);
-    k._pwosan = k._prevuTotal ? Math.min(100, Math.round((k._joursPeye.size / k._prevuTotal) * 100)) : 0;
-    // Mwa a (rekouvreman): TOUT kont ki pa fèmen (kraze) rete nan swivi, menm si dat fen sik la pase: kliyan an dwe plan li
-    // (oswa montan atann Plan Libre a) chak jou peman, depi 1ye mwa a (oswa kòmansman sik la) jiska jodi a.
-    // Dwe = prevu jiska jodi a − kolekte (maks prevu a): li desann lè l peye, li monte lè l rate yon jou.
-    const mwa1 = today.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
-    const dMwa = k.date_debut > mwa1 ? k.date_debut : mwa1;
-    // Plan Libre: montan atann pa jou peman. Fikse (ajan an / manadjè a mete l), sinon estimasyon: mwayèn depo 3 dènye mwa konplè yo
-    // (oswa depi kòmansman sik la) pa jou peman.
-    if (k.plan_lib === true) {
-      const fix = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
-      let est = null;
-      if (!fix) {
-        const d3 = new Date(mwa1 + "T12:00:00Z"); d3.setUTCMonth(d3.getUTCMonth() - 3);
-        const de = k.date_debut > d3.toISOString().slice(0, 10) ? k.date_debut : d3.toISOString().slice(0, 10), a = ajouteJou(mwa1, -1);
-        const nj = de <= a ? joursPeman(de, a, k.jours_paiement, M.feries) : 0;
-        const som = nj ? k._txs.filter((t) => txKind(t) === "depo" && t.validation_status !== "rejected" && jouTx(t) >= de && jouTx(t) <= a).reduce((x, t) => x + Number(t.montant || 0), 0) : 0;
-        est = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
+    // Estatistik kont lan (vèsman, reta, mwa a, kalandriye): kalkile touswit pou kont pòtfèy itilizatè a, epi sèlman lè yon paj
+    // bezwen yo pou lòt kont yo (yon ajan gen tout kont sèvis la sou telefòn li, men li sèvi sitou ak pa l).
+    const statK = () => {
+      const finCycle = k.date_fin ? ajouteJou(k.date_fin, -1) : null;
+      k._prevu = joursPeman(k.date_debut, finCycle && today > finCycle ? finCycle : today, k.jours_paiement, M.feries);
+      k._prevuTotal = finCycle ? joursPeman(k.date_debut, finCycle, k.jours_paiement, M.feries) : null;
+      k._totalPrevu = k._prevuTotal != null && k.montant_plan ? k._prevuTotal * Number(k.montant_plan) : null;
+      // Reta: jou peman prevwa jiska jodi a ki poko gen depo.
+      // Kòb pou rekipere: vèsman prevwa jiska jodi a × plan − sa kliyan an depoze sou cycle la. Vèsman an reta = kòb sa a / plan (awondi anlè).
+      const planK = Number(k.montant_plan || 0);
+      k._aRekipere = planK ? Math.max(0, k._prevu * planK - k._depots) : 0;
+      k._anReta = planK ? Math.ceil(k._aRekipere / planK) : Math.max(0, k._prevu - k._joursPeye.size);
+      k._pwosan = k._prevuTotal ? Math.min(100, Math.round((k._joursPeye.size / k._prevuTotal) * 100)) : 0;
+      // Mwa a (rekouvreman): TOUT kont ki pa fèmen (kraze) rete nan swivi, menm si dat fen sik la pase: kliyan an dwe plan li
+      // (oswa montan atann Plan Libre a) chak jou peman, depi 1ye mwa a (oswa kòmansman sik la) jiska jodi a.
+      // Dwe = prevu jiska jodi a − kolekte (maks prevu a): li desann lè l peye, li monte lè l rate yon jou.
+      const mwa1 = today.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
+      const dMwa = k.date_debut > mwa1 ? k.date_debut : mwa1;
+      // Plan Libre: montan atann pa jou peman. Fikse (ajan an / manadjè a mete l), sinon estimasyon: mwayèn depo 3 dènye mwa konplè yo
+      // (oswa depi kòmansman sik la) pa jou peman.
+      if (k.plan_lib === true) {
+        const fix = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
+        let est = null;
+        if (!fix) {
+          const d3 = new Date(mwa1 + "T12:00:00Z"); d3.setUTCMonth(d3.getUTCMonth() - 3);
+          const de = k.date_debut > d3.toISOString().slice(0, 10) ? k.date_debut : d3.toISOString().slice(0, 10), a = ajouteJou(mwa1, -1);
+          const nj = de <= a ? joursPeman(de, a, k.jours_paiement, M.feries) : 0;
+          const som = nj ? k._txs.filter((t) => txKind(t) === "depo" && t.validation_status !== "rejected" && jouTx(t) >= de && jouTx(t) <= a).reduce((x, t) => x + Number(t.montant || 0), 0) : 0;
+          est = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
+        }
+        k._libAtann = fix ?? est; k._libSous = fix ? "fikse" : est ? "estimasyon" : null;
       }
-      k._libAtann = fix ?? est; k._libSous = fix ? "fikse" : est ? "estimasyon" : null;
-    }
-    k._swiv = !k._kraze; // kont lan pa fèmen: li nan swivi rekouvreman an
-    k._finiSik = !!k.date_fin && k.date_fin < today; // sik la fini (enfòmasyon: kont lan rete nan swivi toutotan li pa fèmen)
-    const pj = k.plan_lib === true ? Number(k._libAtann || 0) : Number(k.montant_plan || 0);
-    k._mwaPj = pj;
-    k._mwaPrevu = k._swiv && pj ? joursPeman(dMwa, today, k.jours_paiement, M.feries) * pj : 0;
-    k._mwaPrevuTotal = k._swiv && pj ? joursPeman(dMwa, mwaFen, k.jours_paiement, M.feries) * pj : 0;
-    k._mwaPlan = Math.min(k._kolekMwa, k._mwaPrevu);
-    k._mwaDwe = Math.max(0, k._mwaPrevu - k._kolekMwa);
-    k._dots = semenDots(k, M.feries, today);
-    k._fre = freEta(k, cfgSv, today);
+      k._swiv = !k._kraze; // kont lan pa fèmen: li nan swivi rekouvreman an
+      k._finiSik = !!k.date_fin && k.date_fin < today; // sik la fini (enfòmasyon: kont lan rete nan swivi toutotan li pa fèmen)
+      const pj = k.plan_lib === true ? Number(k._libAtann || 0) : Number(k.montant_plan || 0);
+      k._mwaPj = pj;
+      k._mwaPrevu = k._swiv && pj ? joursPeman(dMwa, today, k.jours_paiement, M.feries) * pj : 0;
+      k._mwaPrevuTotal = k._swiv && pj ? joursPeman(dMwa, mwaFen, k.jours_paiement, M.feries) * pj : 0;
+      k._mwaPlan = Math.min(k._kolekMwa, k._mwaPrevu);
+      k._mwaDwe = Math.max(0, k._mwaPrevu - k._kolekMwa);
+      k._dots = semenDots(k, M.feries, today);
+      k._fre = freEta(k, cfgSv, today);
+      k._heat = heatmap13(k, M.feries, today);
+    };
+    if (!uidM || k.created_by === uidM || k._pending) statK(); else statPita(k, statK);
     k._kredi = M.kredi.filter((x) => x.id_compte_epargne === k.id_compte_epargne && (!x._fini || x._penDu > 0));
     // Alèt manadjè yo: eta a evalye isit la (menm offline). fermen: fèmen manyèlman · oto: kondisyon an rive.
     for (const a of k._alet) {
@@ -789,7 +811,6 @@ async function modelKalkile() {
       a.tip ||= "manyel";
       a._anReta = a._eta === "aktif" && !!a.dele && today > a.dele; // dèlè swivi a depase
     }
-    k._heat = heatmap13(k, M.feries, today);
   }
   M.today = today;
   return M;
