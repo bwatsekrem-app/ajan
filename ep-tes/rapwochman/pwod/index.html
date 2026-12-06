@@ -798,6 +798,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   }
   function rannSkont() {
     const E = SK.eta || {}, kr = E.kredi || {}, j0 = (E.journal || [])[0];
+    const tz0 = ((E.journal || []).find((j) => j.rezilta && j.rezilta.tranz && j.rezilta.tranz.total != null) || {}).rezilta?.tranz;
     const kp = (l, v, s, c = "") => `<div class="k ${c}"><div class="l">${l}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
     let h = `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Sinkronizasyon kont yo · Airtable ↔ Supabase</h2>
       <div class="row noprint"><button id="skRf">Rafrechi</button><button class="pri" id="skGo">⟳ Lanse kounya</button></div></div>
@@ -812,7 +813,14 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     h += `<div class="kpi">${kp("Kredi kreye", kr.kreye || 0, "pa sinkronizasyon an", "ok")}${kr.pare ? kp("Kredi pare", kr.pare, "ta kreye (simulasyon)", "av") : ""}${kp("Kredi bloke", kr.bloke || 0, "kont epay poko sou Supabase", "av")}
       ${kp("Kredi an erè", kr.ere || 0, "pou korije nan Airtable", "er")}${kp("Deja sou Supabase", kr.deja || 0, "pa gen anyen pou fè", "ok")}
       ${kp("Kont epay pou voye", E.epay_atant || 0, "Supabase → Airtable", "ak")}
-      ${E.mete_ajou_atant != null ? kp("Chanjman pou rekopye", E.mete_ajou_atant, "kont deja sou Airtable", E.mete_ajou_atant ? "av" : "ok") : ""}</div>`;
+      ${E.mete_ajou_atant != null ? kp("Chanjman pou rekopye", E.mete_ajou_atant, "kont deja sou Airtable", E.mete_ajou_atant ? "av" : "ok") : ""}
+      ${tz0 ? kp("Tranzaksyon pou voye", Math.max(0, (tz0.total || 0) - (tz0.voye || 0) - (tz0.konekte || 0)), "kont epay sa yo → baz mwa (" + (tz0.mod === "ekri" ? "otomatik" : "simulasyon") + ")", (tz0.total || 0) - (tz0.voye || 0) - (tz0.konekte || 0) > 0 ? "av" : "ok") : ""}</div>`;
+    if (tz0 && (tz0.detay || []).length) {
+      h += `<div class="kat"><h2>Tranzaksyon · kont epay → baz mwa Airtable</h2><div class="note">Dènye pas : ${tz0.voye || 0} voye · ${tz0.konekte || 0} konekte · ${tz0.atant || 0} ap tann kont lan nan baz mwa a · ${tz0.ere || 0} erè${tz0.simile ? ` · ${tz0.simile} simile` : ""}.
+        Tranzaksyon Kès valide yo ale otomatik chak 2 è (menm pwoteksyon kont doub ak onglè Synchro a).</div>
+        <div class="wrap"><table><tr><th>Dat</th><th>Kont</th><th>Tip</th><th>Montan</th><th style="text-align:left">Mesaj</th></tr>
+        ${tz0.detay.map((x) => `<tr><td>${fd(x.date)}</td><td>${esc(x.kod || "")}</td><td>${esc(x.tip || "")}</td><td>${nf(x.montan)}</td><td style="text-align:left">${x.ok ? `<span class="chip av">${esc(x.mesaj || "")}</span>` : `<span class="chip er">${esc(x.mesaj || "")}</span>`}</td></tr>`).join("")}</table></div></div>`;
+    }
     const lis = (E.kredi_lis || []).filter((k) => (SK.filt === "tout" || k.statut === SK.filt) && (!SK.rech || JSON.stringify(k).toLowerCase().includes(SK.rech.toLowerCase())));
     h += `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Kredi Airtable (${lis.length})</h2>
       <div class="row noprint"><select id="skF">${["pare", "bloke", "ere", "atant", "kreye", "mete_apa", "tout"].map((k) => `<option value="${k}" ${k === SK.filt ? "selected" : ""}>${k === "tout" ? "Tout" : SK_ST[k][0]}</option>`).join("")}</select>
@@ -845,12 +853,13 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
         ${mk.length ? `<div class="wrap"><table><tr><th>Kont</th><th>Ajan</th><th style="text-align:left">Sa ki manke</th></tr>
         ${mk.map((x) => `<tr><td>${esc(x.kod)}</td><td>${esc(x.ajan || "")}</td><td style="text-align:left">${(x.manke || []).map((c) => `<span class="chip er">${esc(c)}</span>`).join(" ")}</td></tr>`).join("")}</table></div>` : ""}</div>`;
     }
-    h += `<div class="kat"><h2>Jounal (20 dènye)</h2><div class="wrap"><table><tr><th>Lè</th><th>Sous</th><th>Kredi</th><th>Epay</th><th>Mete ajou</th><th>Dire</th></tr>
-      ${(E.journal || []).map((j) => { const r = j.rezilta || {}, k = r.kredi || {}, e = r.epay || {}, m = r.mete_ajou || {};
+    h += `<div class="kat"><h2>Jounal (20 dènye)</h2><div class="wrap"><table><tr><th>Lè</th><th>Sous</th><th>Kredi</th><th>Epay</th><th>Mete ajou</th><th>Tranzaksyon</th><th>Dire</th></tr>
+      ${(E.journal || []).map((j) => { const r = j.rezilta || {}, k = r.kredi || {}, e = r.epay || {}, m = r.mete_ajou || {}, z = r.tranz || {};
         return `<tr><td>${esc(new Date(j.le).toLocaleString("fr-FR"))}</td><td>${j.sous === "cron" ? "otomatik" : "bouton"}</td>
           <td style="text-align:left">${k.erè ? `<span class="chip er">${esc(k.erè)}</span>` : k.li != null ? `${k.li} li · ${k.kreye} kreye${k.pare ? ` · ${k.pare} pare` : ""} · ${k.bloke} bloke · ${k.ere} erè` : ""}</td>
           <td style="text-align:left">${e.erè ? `<span class="chip er">${esc(e.erè)}</span>` : e.total != null ? `${e.mod} · ${e.total} · ${e.voye} voye · ${e.konekte} konekte · ${e.ere} erè` : ""}</td>
-          <td style="text-align:left">${m.erè ? `<span class="chip er">${esc(m.erè)}</span>` : m.total != null ? `${m.mete_ajou} mete ajou${m.ere ? ` · ${m.ere} erè` : ""}` : ""}</td><td>${r.dire_s ?? ""} s</td></tr>`; }).join("")}</table></div></div>`;
+          <td style="text-align:left">${m.erè ? `<span class="chip er">${esc(m.erè)}</span>` : m.total != null ? `${m.mete_ajou} mete ajou${m.ere ? ` · ${m.ere} erè` : ""}` : ""}</td>
+          <td style="text-align:left">${z.erè ? `<span class="chip er">${esc(z.erè)}</span>` : z.total != null ? `${z.mod} · ${z.total} · ${z.voye} voye · ${z.konekte} konekte${z.atant ? ` · ${z.atant} ap tann` : ""}${z.simile ? ` · ${z.simile} simile` : ""} · ${z.ere} erè` : ""}</td><td>${r.dire_s ?? ""} s</td></tr>`; }).join("")}</table></div></div>`;
     $("vi").innerHTML = h;
     $("skRf").onclick = vSkont;
     $("skGo").onclick = lanseSkont;
@@ -885,8 +894,8 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       const j = await r.json().catch(() => ({ error: "Repons envalid (" + r.status + ")" }));
       if (!r.ok || j.error) throw new Error(j.error || "Erè " + r.status);
       await chajeSkont(); rannSkont();
-      const k = j.kredi || {}, e = j.epay || {}, m = j.mete_ajou || {};
-      $("skMsg").innerHTML = `<div class="note"><span class="chip ok">Fini</span> Kredi : ${k.erè ? esc(k.erè) : `${k.kreye} kreye${k.pare ? `, ${k.pare} pare (simulasyon)` : ""}, ${k.bloke} bloke, ${k.ere} erè`} · Epay : ${e.erè ? esc(e.erè) : `${e.voye || 0} voye, ${e.konekte || 0} konekte, ${e.simile || 0} simile, ${e.ere || 0} erè`}${m.total != null ? ` · Mete ajou : ${m.erè ? esc(m.erè) : `${m.mete_ajou || 0} kont${m.ere ? `, ${m.ere} erè` : ""}`}` : ""} · ${j.dire_s} s</div>`;
+      const k = j.kredi || {}, e = j.epay || {}, m = j.mete_ajou || {}, z = j.tranz || {};
+      $("skMsg").innerHTML = `<div class="note"><span class="chip ok">Fini</span> Kredi : ${k.erè ? esc(k.erè) : `${k.kreye} kreye${k.pare ? `, ${k.pare} pare (simulasyon)` : ""}, ${k.bloke} bloke, ${k.ere} erè`} · Epay : ${e.erè ? esc(e.erè) : `${e.voye || 0} voye, ${e.konekte || 0} konekte, ${e.simile || 0} simile, ${e.ere || 0} erè`}${m.total != null ? ` · Mete ajou : ${m.erè ? esc(m.erè) : `${m.mete_ajou || 0} kont${m.ere ? `, ${m.ere} erè` : ""}`}` : ""}${z.total != null || z.erè ? ` · Tranzaksyon : ${z.erè ? esc(z.erè) : `${z.voye || 0} voye, ${z.konekte || 0} konekte${z.simile ? `, ${z.simile} simile` : ""}${z.atant ? `, ${z.atant} ap tann` : ""}, ${z.ere || 0} erè (rete ${Math.max(0, z.total - z.trete)})`}` : ""} · ${j.dire_s} s</div>`;
     } catch (e) { $("skMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; b.disabled = false; }
   }
   function logHtml() {
