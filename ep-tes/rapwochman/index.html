@@ -804,7 +804,10 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <div class="note">Li mache otomatikman chak 2 è. <b>Kredi</b> : Airtable → Supabase (yon kredi monte lè kont epay kliyan an sou Supabase).
       <b>Kont epay nouvo</b> : Supabase → Airtable « Compte Epargne », ak menm kòd Supabase la.
       ${E.ekri_airtable ? `<span class="chip ok">Ekriti Airtable aktive</span>` : `<span class="chip av">Simulasyon : anyen pa ekri nan Airtable</span>`}
-      ${j0 ? ` · Dènye fwa : ${esc(new Date(j0.le).toLocaleString("fr-FR"))} (${j0.sous === "cron" ? "otomatik" : "bouton"})` : ""}</div><div id="skMsg"></div></div>`;
+      ${j0 ? ` · Dènye fwa : ${esc(new Date(j0.le).toLocaleString("fr-FR"))} (${j0.sous === "cron" ? "otomatik" : "bouton"})` : ""}</div>
+      <div class="note" style="margin-top:8px"><b>Sèlman ajan ki sou app la</b> (non kolektè Airtable) : ${(E.ajan || "").split(",").filter((x) => x.trim()).map((x) => `<span class="chip ok">${esc(x.trim())}</span>`).join("") || `<span class="chip er">okenn : anyen p ap sinkronize</span>`}
+      <button id="skAj" class="noprint" style="margin-left:6px">Chanje lis la</button>
+      ${E.epay_lot_ajan ? `<br>${E.epay_lot_ajan} kont epay san kòd Airtable ki kreye pa lòt moun (admin…) p ap voye.` : ""}</div><div id="skMsg"></div></div>`;
     h += `<div class="kpi">${kp("Kredi kreye", kr.kreye || 0, "pa sinkronizasyon an", "ok")}${kp("Kredi bloke", kr.bloke || 0, "kont epay poko sou Supabase", "av")}
       ${kp("Kredi an erè", kr.ere || 0, "pou korije nan Airtable", "er")}${kp("Deja sou Supabase", kr.deja || 0, "pa gen anyen pou fè", "ok")}
       ${kp("Kont epay pou voye", E.epay_atant || 0, "Supabase → Airtable", "ak")}</div>`;
@@ -831,6 +834,13 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     $("vi").innerHTML = h;
     $("skRf").onclick = vSkont;
     $("skGo").onclick = lanseSkont;
+    $("skAj").onclick = async () => {
+      const v = prompt("Non kolektè Airtable ajan ki sou app la, separe pa vigil :", E.ajan || "");
+      if (v === null) return;
+      const { error } = await sb.rpc("sync_kont_ajan_mete", { p_lis: v });
+      if (error) { $("skMsg").innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+      vSkont();
+    };
     $("skF").onchange = (e) => { SK.filt = e.target.value; rannSkont(); };
     $("skQ").onchange = (e) => { SK.rech = e.target.value.trim(); rannSkont(); };
     const apa = async (mete) => {
