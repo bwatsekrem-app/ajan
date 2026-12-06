@@ -784,8 +784,8 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     if (SY.sb) rannSb(); if (SY.at) rannAt();
   }
   // ===== Onglè « Kont » : sinkronizasyon otomatik kont yo (fonksyon sync-kont, chak 2 è + bouton) =====
-  const SK = { eta: null, filt: "bloke", rech: "" };
-  const SK_ST = { kreye: ["Kreye", "ok"], deja: ["Deja sou Supabase", "ok"], bloke: ["Bloke : kont epay manke", "av"], ere: ["Erè", "er"], atant: ["An atant (Airtable pa konplè)", "av"], mete_apa: ["Mete apa", "er"] };
+  const SK = { eta: null, filt: "pare", rech: "" };
+  const SK_ST = { pare: ["Pare (simulasyon)", "av"], kreye: ["Kreye", "ok"], deja: ["Deja sou Supabase", "ok"], bloke: ["Bloke : kont epay manke", "av"], ere: ["Erè", "er"], atant: ["An atant (Airtable pa konplè)", "av"], mete_apa: ["Mete apa", "er"] };
   async function chajeSkont() {
     const { data, error } = await sb.rpc("sync_kont_eta");
     if (error) throw new Error(error.message);
@@ -804,18 +804,19 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <div class="note">Li mache otomatikman chak 2 è. <b>Kredi</b> : Airtable → Supabase (yon kredi monte lè kont epay kliyan an sou Supabase).
       <b>Kont epay nouvo</b> : Supabase → Airtable « Compte Epargne », ak menm kòd Supabase la.
       ${E.ekri_airtable ? `<span class="chip ok">Ekriti Airtable aktive</span>` : `<span class="chip av">Simulasyon : anyen pa ekri nan Airtable</span>`}
+      ${E.kreye_kredi ? `<span class="chip ok">Kreyasyon kredi aktive</span>` : `<span class="chip av">Simulasyon : kredi pa kreye sou Supabase</span>`}
       ${j0 ? ` · Dènye fwa : ${esc(new Date(j0.le).toLocaleString("fr-FR"))} (${j0.sous === "cron" ? "otomatik" : "bouton"})` : ""}</div>
       <div class="note" style="margin-top:8px"><b>Sèlman ajan ki sou app la</b> (non kolektè Airtable) : ${(E.ajan || "").split(",").filter((x) => x.trim()).map((x) => `<span class="chip ok">${esc(x.trim())}</span>`).join("") || `<span class="chip er">okenn : anyen p ap sinkronize</span>`}
       <button id="skAj" class="noprint" style="margin-left:6px">Chanje lis la</button>
       ${E.epay_lot_ajan ? `<br>${E.epay_lot_ajan} kont epay san kòd Airtable ki kreye pa lòt moun (admin…) p ap voye.` : ""}</div><div id="skMsg"></div></div>`;
-    h += `<div class="kpi">${kp("Kredi kreye", kr.kreye || 0, "pa sinkronizasyon an", "ok")}${kp("Kredi bloke", kr.bloke || 0, "kont epay poko sou Supabase", "av")}
+    h += `<div class="kpi">${kp("Kredi kreye", kr.kreye || 0, "pa sinkronizasyon an", "ok")}${kr.pare ? kp("Kredi pare", kr.pare, "ta kreye (simulasyon)", "av") : ""}${kp("Kredi bloke", kr.bloke || 0, "kont epay poko sou Supabase", "av")}
       ${kp("Kredi an erè", kr.ere || 0, "pou korije nan Airtable", "er")}${kp("Deja sou Supabase", kr.deja || 0, "pa gen anyen pou fè", "ok")}
       ${kp("Kont epay pou voye", E.epay_atant || 0, "Supabase → Airtable", "ak")}</div>`;
     const lis = (E.kredi_lis || []).filter((k) => (SK.filt === "tout" || k.statut === SK.filt) && (!SK.rech || JSON.stringify(k).toLowerCase().includes(SK.rech.toLowerCase())));
     h += `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Kredi Airtable (${lis.length})</h2>
-      <div class="row noprint"><select id="skF">${["bloke", "ere", "atant", "kreye", "mete_apa", "tout"].map((k) => `<option value="${k}" ${k === SK.filt ? "selected" : ""}>${k === "tout" ? "Tout" : SK_ST[k][0]}</option>`).join("")}</select>
+      <div class="row noprint"><select id="skF">${["pare", "bloke", "ere", "atant", "kreye", "mete_apa", "tout"].map((k) => `<option value="${k}" ${k === SK.filt ? "selected" : ""}>${k === "tout" ? "Tout" : SK_ST[k][0]}</option>`).join("")}</select>
       <input id="skQ" placeholder="Chèche kòd, kliyan…" value="${esc(SK.rech)}" style="min-width:180px">
-      ${SK.filt === "mete_apa" ? `<button id="skApa0">Remete nan lis la</button>` : ["bloke", "ere", "atant"].includes(SK.filt) ? `<button id="skApa1">Mete apa</button>` : ""}</div></div>
+      ${SK.filt === "mete_apa" ? `<button id="skApa0">Remete nan lis la</button>` : ["pare", "bloke", "ere", "atant"].includes(SK.filt) ? `<button id="skApa1">Mete apa</button>` : ""}</div></div>
       ${SK.filt === "bloke" ? `<div class="note">Entegre kont epay sa yo nan zouti migrasyon an ; kredi a ap monte otomatikman nan pwochen sinkronizasyon an.</div>` : ""}
       <div class="wrap"><table><tr><th></th><th>Kredi</th><th>Kont epay</th><th>Kliyan</th><th>Montan</th><th>Rès (Airtable)</th><th>Kolektè</th><th>Estati</th><th style="text-align:left">Mesaj</th></tr>
       ${lis.slice(0, 300).map((k) => `<tr><td><input type="checkbox" data-skr="${esc(k.rec)}"></td><td>${esc(k.kod)}</td><td>${esc(k.ep || "")}</td><td style="text-align:left">${esc(k.kliyan)}</td>
@@ -829,7 +830,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     h += `<div class="kat"><h2>Jounal (20 dènye)</h2><div class="wrap"><table><tr><th>Lè</th><th>Sous</th><th>Kredi</th><th>Epay</th><th>Dire</th></tr>
       ${(E.journal || []).map((j) => { const r = j.rezilta || {}, k = r.kredi || {}, e = r.epay || {};
         return `<tr><td>${esc(new Date(j.le).toLocaleString("fr-FR"))}</td><td>${j.sous === "cron" ? "otomatik" : "bouton"}</td>
-          <td style="text-align:left">${k.erè ? `<span class="chip er">${esc(k.erè)}</span>` : k.li != null ? `${k.li} li · ${k.kreye} kreye · ${k.bloke} bloke · ${k.ere} erè` : ""}</td>
+          <td style="text-align:left">${k.erè ? `<span class="chip er">${esc(k.erè)}</span>` : k.li != null ? `${k.li} li · ${k.kreye} kreye${k.pare ? ` · ${k.pare} pare` : ""} · ${k.bloke} bloke · ${k.ere} erè` : ""}</td>
           <td style="text-align:left">${e.erè ? `<span class="chip er">${esc(e.erè)}</span>` : e.total != null ? `${e.mod} · ${e.total} · ${e.voye} voye · ${e.konekte} konekte · ${e.ere} erè` : ""}</td><td>${r.dire_s ?? ""} s</td></tr>`; }).join("")}</table></div></div>`;
     $("vi").innerHTML = h;
     $("skRf").onclick = vSkont;
@@ -866,7 +867,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       if (!r.ok || j.error) throw new Error(j.error || "Erè " + r.status);
       await chajeSkont(); rannSkont();
       const k = j.kredi || {}, e = j.epay || {};
-      $("skMsg").innerHTML = `<div class="note"><span class="chip ok">Fini</span> Kredi : ${k.erè ? esc(k.erè) : `${k.kreye} kreye, ${k.bloke} bloke, ${k.ere} erè`} · Epay : ${e.erè ? esc(e.erè) : `${e.voye || 0} voye, ${e.konekte || 0} konekte, ${e.simile || 0} simile, ${e.ere || 0} erè`} · ${j.dire_s} s</div>`;
+      $("skMsg").innerHTML = `<div class="note"><span class="chip ok">Fini</span> Kredi : ${k.erè ? esc(k.erè) : `${k.kreye} kreye${k.pare ? `, ${k.pare} pare (simulasyon)` : ""}, ${k.bloke} bloke, ${k.ere} erè`} · Epay : ${e.erè ? esc(e.erè) : `${e.voye || 0} voye, ${e.konekte || 0} konekte, ${e.simile || 0} simile, ${e.ere || 0} erè`} · ${j.dire_s} s</div>`;
     } catch (e) { $("skMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; b.disabled = false; }
   }
   function logHtml() {
