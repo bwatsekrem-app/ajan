@@ -811,7 +811,8 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       ${E.epay_lot_ajan ? `<br>${E.epay_lot_ajan} kont epay san kòd Airtable ki kreye pa lòt moun (admin…) p ap voye.` : ""}</div><div id="skMsg"></div></div>`;
     h += `<div class="kpi">${kp("Kredi kreye", kr.kreye || 0, "pa sinkronizasyon an", "ok")}${kr.pare ? kp("Kredi pare", kr.pare, "ta kreye (simulasyon)", "av") : ""}${kp("Kredi bloke", kr.bloke || 0, "kont epay poko sou Supabase", "av")}
       ${kp("Kredi an erè", kr.ere || 0, "pou korije nan Airtable", "er")}${kp("Deja sou Supabase", kr.deja || 0, "pa gen anyen pou fè", "ok")}
-      ${kp("Kont epay pou voye", E.epay_atant || 0, "Supabase → Airtable", "ak")}</div>`;
+      ${kp("Kont epay pou voye", E.epay_atant || 0, "Supabase → Airtable", "ak")}
+      ${E.mete_ajou_atant != null ? kp("Chanjman pou rekopye", E.mete_ajou_atant, "kont deja sou Airtable", E.mete_ajou_atant ? "av" : "ok") : ""}</div>`;
     const lis = (E.kredi_lis || []).filter((k) => (SK.filt === "tout" || k.statut === SK.filt) && (!SK.rech || JSON.stringify(k).toLowerCase().includes(SK.rech.toLowerCase())));
     h += `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Kredi Airtable (${lis.length})</h2>
       <div class="row noprint"><select id="skF">${["pare", "bloke", "ere", "atant", "kreye", "mete_apa", "tout"].map((k) => `<option value="${k}" ${k === SK.filt ? "selected" : ""}>${k === "tout" ? "Tout" : SK_ST[k][0]}</option>`).join("")}</select>
@@ -827,11 +828,29 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     h += `<div class="kat"><h2>Kont epay voye nan Airtable (${ep.length})</h2><div class="wrap"><table><tr><th>Kont</th><th>Estati</th><th>Eseye</th><th>Lè</th><th style="text-align:left">Mesaj</th></tr>
       ${ep.map((e) => `<tr><td>${esc(e.no_compte)}</td><td><span class="chip ${e.statut === "voye" ? "ok" : e.statut === "ere" ? "er" : "av"}">${esc(e.statut)}</span></td><td>${e.essais}</td>
         <td>${esc(new Date(e.le).toLocaleString("fr-FR"))}</td><td style="text-align:left;white-space:normal">${esc(e.mesaj || "")}</td></tr>`).join("")}</table></div></div>`;
-    h += `<div class="kat"><h2>Jounal (20 dènye)</h2><div class="wrap"><table><tr><th>Lè</th><th>Sous</th><th>Kredi</th><th>Epay</th><th>Dire</th></tr>
-      ${(E.journal || []).map((j) => { const r = j.rezilta || {}, k = r.kredi || {}, e = r.epay || {};
+    if (E.mete_ajou_lis) {
+      const ma = E.mete_ajou_lis, mk = E.manke_lis || [];
+      const paAjan = mk.reduce((o, x) => { o[x.ajan || "?"] = (o[x.ajan || "?"] || 0) + 1; return o; }, {});
+      h += `<div class="kat"><h2>Mete ajou · chan kliyan rekopye sou Airtable</h2>
+        <div class="note">Lè yon ajan ranpli oswa chanje enfòmasyon yon kliyan sou Supabase (non, telefòn, lieu de travail, sèks, foto…), chan sa a rekopye sou liy Airtable kont lan nan pwochen sinkronizasyon an.
+        Sèlman chan ki chanje yo pati ; yon chan ki vin vid sou Supabase pa efase Airtable.
+        ${E.mete_ajou_atant ? `<span class="chip av">${E.mete_ajou_atant} kont ap tann</span>` : `<span class="chip ok">Anyen pa an reta</span>`}</div>
+        <div class="wrap"><table><tr><th>Lè</th><th>Sous</th><th>Kont</th><th>Rezilta</th><th style="text-align:left">Chan</th></tr>
+        ${ma.map((m) => `<tr><td>${esc(new Date(m.le).toLocaleString("fr-FR"))}</td><td>${m.sous === "cron" ? "otomatik" : "bouton"}</td><td>${esc(m.kod || "")}</td>
+          <td><span class="chip ${m.ok ? "ok" : "er"}">${m.ok ? (m.mesaj ? "Simulasyon" : "Mete ajou") : "Erè"}</span></td>
+          <td style="text-align:left;white-space:normal">${esc((m.chan || []).join(", "))}${m.ok ? "" : ` · ${esc(m.mesaj || "")}`}</td></tr>`).join("") || `<tr><td colspan="5"><div class="note">Okenn chanjman poko rekopye.</div></td></tr>`}</table></div>
+        <h3 style="margin-top:14px">Kont sou Airtable ki manke enfòmasyon sou Supabase (${mk.length})</h3>
+        <div class="note">Ajan an dwe ouvri kliyan an nan app la epi ranpli chan yo ; yo ap monte sou Airtable otomatikman.
+        ${Object.entries(paAjan).map(([a, n]) => `<span class="chip av">${esc(a)} : ${n}</span>`).join(" ")}</div>
+        ${mk.length ? `<div class="wrap"><table><tr><th>Kont</th><th>Ajan</th><th style="text-align:left">Sa ki manke</th></tr>
+        ${mk.map((x) => `<tr><td>${esc(x.kod)}</td><td>${esc(x.ajan || "")}</td><td style="text-align:left">${(x.manke || []).map((c) => `<span class="chip er">${esc(c)}</span>`).join(" ")}</td></tr>`).join("")}</table></div>` : ""}</div>`;
+    }
+    h += `<div class="kat"><h2>Jounal (20 dènye)</h2><div class="wrap"><table><tr><th>Lè</th><th>Sous</th><th>Kredi</th><th>Epay</th><th>Mete ajou</th><th>Dire</th></tr>
+      ${(E.journal || []).map((j) => { const r = j.rezilta || {}, k = r.kredi || {}, e = r.epay || {}, m = r.mete_ajou || {};
         return `<tr><td>${esc(new Date(j.le).toLocaleString("fr-FR"))}</td><td>${j.sous === "cron" ? "otomatik" : "bouton"}</td>
           <td style="text-align:left">${k.erè ? `<span class="chip er">${esc(k.erè)}</span>` : k.li != null ? `${k.li} li · ${k.kreye} kreye${k.pare ? ` · ${k.pare} pare` : ""} · ${k.bloke} bloke · ${k.ere} erè` : ""}</td>
-          <td style="text-align:left">${e.erè ? `<span class="chip er">${esc(e.erè)}</span>` : e.total != null ? `${e.mod} · ${e.total} · ${e.voye} voye · ${e.konekte} konekte · ${e.ere} erè` : ""}</td><td>${r.dire_s ?? ""} s</td></tr>`; }).join("")}</table></div></div>`;
+          <td style="text-align:left">${e.erè ? `<span class="chip er">${esc(e.erè)}</span>` : e.total != null ? `${e.mod} · ${e.total} · ${e.voye} voye · ${e.konekte} konekte · ${e.ere} erè` : ""}</td>
+          <td style="text-align:left">${m.erè ? `<span class="chip er">${esc(m.erè)}</span>` : m.total != null ? `${m.mete_ajou} mete ajou${m.ere ? ` · ${m.ere} erè` : ""}` : ""}</td><td>${r.dire_s ?? ""} s</td></tr>`; }).join("")}</table></div></div>`;
     $("vi").innerHTML = h;
     $("skRf").onclick = vSkont;
     $("skGo").onclick = lanseSkont;
@@ -866,8 +885,8 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       const j = await r.json().catch(() => ({ error: "Repons envalid (" + r.status + ")" }));
       if (!r.ok || j.error) throw new Error(j.error || "Erè " + r.status);
       await chajeSkont(); rannSkont();
-      const k = j.kredi || {}, e = j.epay || {};
-      $("skMsg").innerHTML = `<div class="note"><span class="chip ok">Fini</span> Kredi : ${k.erè ? esc(k.erè) : `${k.kreye} kreye${k.pare ? `, ${k.pare} pare (simulasyon)` : ""}, ${k.bloke} bloke, ${k.ere} erè`} · Epay : ${e.erè ? esc(e.erè) : `${e.voye || 0} voye, ${e.konekte || 0} konekte, ${e.simile || 0} simile, ${e.ere || 0} erè`} · ${j.dire_s} s</div>`;
+      const k = j.kredi || {}, e = j.epay || {}, m = j.mete_ajou || {};
+      $("skMsg").innerHTML = `<div class="note"><span class="chip ok">Fini</span> Kredi : ${k.erè ? esc(k.erè) : `${k.kreye} kreye${k.pare ? `, ${k.pare} pare (simulasyon)` : ""}, ${k.bloke} bloke, ${k.ere} erè`} · Epay : ${e.erè ? esc(e.erè) : `${e.voye || 0} voye, ${e.konekte || 0} konekte, ${e.simile || 0} simile, ${e.ere || 0} erè`}${m.total != null ? ` · Mete ajou : ${m.erè ? esc(m.erè) : `${m.mete_ajou || 0} kont${m.ere ? `, ${m.ere} erè` : ""}`}` : ""} · ${j.dire_s} s</div>`;
     } catch (e) { $("skMsg").innerHTML = `<div class="err">${esc(e.message)}</div>`; b.disabled = false; }
   }
   function logHtml() {
