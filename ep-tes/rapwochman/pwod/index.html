@@ -673,7 +673,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   function vKont() {
     $("vi").innerHTML = `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Balans pa kont · Supabase ↔ Airtable</h2>
       <button class="pri noprint" id="kbChe">${KB.data ? "Rechaje" : "Chaje balans yo"}</button></div>
-      <div class="note">Konpare balans chak kont Epargne (A-BSI) sou Supabase ak <b>Solde Definitif</b> kont lan nan Airtable « Compte Epargne » (kolektè sync yo : Sedeline, Ketsia).
+      <div class="note">Konpare balans chak kont Epargne (A-BSI) sou Supabase ak <b>Solde Definitif</b> kont lan nan Airtable « Compte Epargne » (kolektè sync yo : Sedeline, Ketsia, Vierge-Lyne, Agenor, Centia).
       Tranzaksyon app la ki <b>valide men poko voye</b> sou Airtable (onglè Synchro) poko nan Airtable : nou retire yo anvan nou konpare.
       <b>Ekar</b> = Airtable − (Supabase valide − valide poko voye). Ekar pozitif : Airtable gen plis (liy Importation ki pa sou Supabase, oswa doub nan Airtable). Ekar negatif : Supabase gen plis.</div>
       <div id="kbEta"></div></div><div id="kbV"></div>`;
@@ -688,7 +688,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <div class="k ${c("ekar") ? "er" : "ok"}"><div class="l">Kont ki gen ekar</div><div class="v">${c("ekar")}</div><div class="s">${nf(ekT)} G an tout (valè absoli)</div></div>
       <div class="k ok"><div class="l">Kont balanse</div><div class="v">${c("ok")}</div><div class="s">sou ${c("ok") + c("ekar")} kont ki nan de bò yo</div></div>
       <div class="k ${c("pa_sb") ? "av" : "ok"}"><div class="l">Pa sou Supabase</div><div class="v">${c("pa_sb")}</div><div class="s">Kont Airtable ak balans, ki poko enpòte</div></div>
-      <div class="k ${c("pa_at") ? "av" : "ak"}"><div class="l">Pa jwenn nan Airtable</div><div class="v">${c("pa_at")}</div><div class="s">Kolektè pa defo a pa Sedeline/Ketsia, oswa nimewo a diferan</div></div></div>`;
+      <div class="k ${c("pa_at") ? "av" : "ak"}"><div class="l">Pa jwenn nan Airtable</div><div class="v">${c("pa_at")}</div><div class="s">Kolektè pa defo a pa youn nan 5 ajan sync yo, oswa nimewo a diferan</div></div></div>`;
     const F = [["ekar", "Ekar"], ["pa_sb", "Pa sou Supabase"], ["pa_at", "Pa nan Airtable"], ["ok", "Balanse"], ["tout", "Tout"]];
     h += `<div class="kat"><div class="filt noprint" style="margin-bottom:12px"><div class="chips">${F.map(([k, l]) => `<button data-kf="${k}" ${KB.filt === k ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>${l}</button>`).join("")}</div>
       <label>Chèche<input id="kbQ" placeholder="Kont, kliyan, ajan…" value="${esc(KB.q)}"></label></div>`;
@@ -762,7 +762,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   const TIP_L = { D: "Depo", R: "Retrè", FL: "Frè", FA: "Frais Auto", V: "Virement" };
   const ST_AT = {
     nouvo: ["Nouvo", "av"], deja: ["Deja sou Supabase", "ok"], lye: ["Deja trete", "ok"], rejte: ["Rejte", "er"],
-    kont_manke: ["Kont pa sou Supabase", "er"], pa_sipote: ["Pa sipòte", "er"],
+    kont_manke: ["Kont pa sou Supabase", "er"], kont_doub: ["Kont doub sou Supabase", "er"], solde_negatif: ["Solde negatif (pa antre)", "er"], pa_sipote: ["Pa sipòte", "er"],
   };
   function jounal(lis) {
     SY.log = [...lis.map((r) => ({ ...r, lè: new Date().toLocaleTimeString("fr-FR") })), ...SY.log].slice(0, 300);
@@ -771,7 +771,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     const deb = $("deb").value, fen = $("fen").value;
     let h = `<div class="kat"><h2>Synchro Supabase ↔ baz Airtable mwa yo</h2>
       <div class="note">Peryòd : ${fd(deb)} → ${fd(fen)} (chanje l anlè a). Synchro a kòmanse 11/11/2026. Tranzaksyon Supabase yo ale nan Airtable sèlman lè Kès la valide yo.
-      Liy Airtable yo (kont Sedeline/Ketsia + Grandon) : depo yo antre sou Supabase <b>an atant</b> pou Kès la ; retrè, frè ak Grandon se <b>alèt</b> : yon admin/manadjè dwe apwouve yo.</div></div>`;
+      Liy Airtable yo (kont 5 ajan sync yo + Grandon ; solde negatif ak kont doub pa antre) : depo yo antre sou Supabase <b>an atant</b> pou Kès la ; retrè, frè ak Grandon se <b>alèt</b> : yon admin/manadjè dwe apwouve yo.</div></div>`;
     // ---- A) Supabase → Airtable
     h += `<div class="kat"><div class="row" style="justify-content:space-between"><h2>1 · Supabase → Airtable</h2>
       <div class="row noprint"><button id="syChe">Chèche</button><button class="pri" id="syVoye" disabled>Voye sa ki chwazi yo</button></div></div><div id="syA" class="note">Klike « Chèche ».</div></div>`;
@@ -986,9 +986,9 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     const deja = gwoup.deja || [];
     h += `<h2 style="margin-top:12px">Deja sou Supabase (${deja.length})</h2><div class="note">Menm kont, kolòn, montan, jou : se menm tranzaksyon an. Konekte yo pou yo pa parèt ankò (pa gen anyen ki kreye).</div>`;
     h += deja.length ? tab(deja, true) + `<div class="row noprint" style="margin-top:6px"><button data-ak="konekte" data-gr="k">Konekte sa ki chwazi yo</button></div>` : `<div class="note okc">Okenn</div>`;
-    for (const k of ["kont_manke", "pa_sipote"]) {
+    for (const k of ["kont_manke", "kont_doub", "solde_negatif", "pa_sipote"]) {
       const l = gwoup[k] || [];
-      if (l.length) h += `<h2 style="margin-top:12px">${ST_AT[k][0]} (${l.length})</h2><div class="note">${k === "kont_manke" ? "Kont sa yo pa sou Supabase : tranzaksyon yo rete nan Airtable sèlman." : "Kolòn sa yo (Virement, Retour) dwe trete alamen."}</div>` + tab(l, false);
+      if (l.length) h += `<h2 style="margin-top:12px">${ST_AT[k][0]} (${l.length})</h2><div class="note">${({ kont_manke: "Kont sa yo pa sou Supabase : tranzaksyon yo rete nan Airtable sèlman.", kont_doub: "Plizyè kont Supabase gen menm nimewo : pa gen anyen ki antre otomatikman, trete yo alamen.", solde_negatif: "Solde Airtable la negatif : liy sa yo pa antre sou Supabase. Korije yo nan Airtable." })[k] || "Kolòn sa yo (Virement, Retour) dwe trete alamen."}</div>` + tab(l, false);
     }
     const tr = (gwoup.lye || []).length + (gwoup.rejte || []).length;
     if (tr) h += `<div class="note" style="margin-top:10px">${tr} operasyon deja trete (enpote, konekte oswa rejte) pa parèt anlè a.</div>`;
