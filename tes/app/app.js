@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.41";
+const APP_VERSION = "5.42";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -622,8 +622,8 @@ async function viewPotfey() {
   const D = potF.jou, iso = S.isoJou(D), ferye = M.feries.has(D);
   const ajanK = (id) => (man ? (ids.has(id) ? id : SAN_AJAN) : mwenSe(id) ? moi.id : null);
   const mon = (l) => l.reduce((a, x) => a + Number(x.montant || 0), 0);
-  // Kont epay pòtfèy la ki te ouvè jou sa a (pa kraze, cycle la te kòmanse epi li poko fini).
-  const kont = [...M.comptes.values()].filter((k) => !k._pending && ajanK(k.created_by) === potF.ajan && !k._kraze && k.date_debut <= D && (!k.date_fin || D < k.date_fin));
+  // Kont epay pòtfèy la ki te ouvè jou sa a (pa kraze, cycle la te kòmanse, kont lan pa t fèmen alamen; dat fen sik la pa fèmen l).
+  const kont = [...M.comptes.values()].filter((k) => !k._pending && ajanK(k.created_by) === potF.ajan && !k._kraze && k.date_debut <= D && ouvèJou(k, D));
   const liy = kont.map((k) => {
     const dwe = !!k.jours_paiement?.includes(iso) && !ferye;
     const dep = k._txs.filter((x) => S.txKind(x) === "depo" && x.validation_status !== "rejected" && S.jouTx(x) === D);
@@ -1844,14 +1844,17 @@ function koleLè(M, x) { // [lè, ti dat] pou kolòn agòch la
   const j = S.jouTx(x);
   return [lèKout(x.date_transaction) || "—", j === M.today ? t("jodi a") : j === S.ajouteJou(M.today, -1) ? t("yè") : datKout(j)];
 }
-// Cycle fini men kont lan toujou gen kòb: ajan an dwe toujou jwenn li.
-const finiAktif = (k) => !k._actif && !k._pending && !!k.date_fin && (k.gen_kob === true || (Number(k._solde) || 0) > 0 || (k._local || 0) > 0);
+// Kont fèmen alamen jou D? (jou lokal fèmti a). Dat fen sik la pa fèmen kont lan ankò.
+const jouFenmen = (k) => (k.fenmen_le ? S.jouLokal(new Date(k.fenmen_le)) : null);
+const ouvèJou = (k, D) => !k.fenmen_le || D < jouFenmen(k);
+// Kont fèmen alamen men kliyan an toujou gen kòb: ajan an dwe toujou jwenn li.
+const finiAktif = (k) => k._fenmen && !k._kraze && !k._pending && (k.gen_kob === true || (Number(k._solde) || 0) > 0 || (k._local || 0) > 0);
 function seksyonFini(M, swiviJodi) {
-  const l = [...M.comptes.values()].filter(finiAktif).sort((a, b) => String(b.date_fin).localeCompare(String(a.date_fin)));
+  const l = [...M.comptes.values()].filter(finiAktif).sort((a, b) => String(b.fenmen_le).localeCompare(String(a.fenmen_le)));
   if (!l.length) return "";
-  return `<section class="tx-seksyon kx-fini"><h2>${t("Cycle fini")} <small>${l.length}</small></h2>
-    <p class="mut sm">${t("Cycle sa yo fini, men kliyan an toujou gen kòb sou kont lan. Yon manadjè ka lonje cycle a («Modifye cycle a»).")}</p>
-    <div class="list tx-lis">${l.map((k) => rowKont(M, k, swiviJodi).replace('<span class="txr-t">', `<span class="txr-t"><span class="badge mut">${t("Fini")} ${datFr(k.date_fin)}</span> `)).join("")}</div></section>`;
+  return `<section class="tx-seksyon kx-fini"><h2>${t("Kont fèmen ki gen kòb")} <small>${l.length}</small></h2>
+    <p class="mut sm">${t("Kont sa yo fèmen, men kliyan an toujou gen kòb sou yo. Yon manadjè ka relouvri yo.")}</p>
+    <div class="list tx-lis">${l.map((k) => rowKont(M, k, swiviJodi).replace('<span class="txr-t">', `<span class="txr-t"><span class="badge mut">${t("Fèmen le")} ${datFr(jouFenmen(k))}</span> `)).join("")}</div></section>`;
 }
 function rowKont(M, k, swiviJodi) {
   const c = M.clients.get(k.id_personne) || {}, id = k.id_compte_epargne, plan = Number(k.montant_plan || 0);
@@ -2133,7 +2136,7 @@ async function viewRapo() {
   const nonJou = sipèvizè ? () => (D === M.today ? "Jodi a" : D === S.ajouteJou(M.today, -1) ? "Yè" : datFr(D)) : (n) => (n === 0 ? "Jodi a" : n === 1 ? "Yè" : "Avan-yè");
   // Swivi kliyan jou sa a: peye / fidbak / poko wè (sèlman jodi a gen sans pou "poko wè")
   // Sèlman kliyan pòtfèy la ki te dwe peye jou sa a (jou peman yo, cycle la te kòmanse epi li poko fini, pa jou ferye).
-  const jodiKont = [...M.comptes.values()].filter((k) => !k._pending && k.jours_paiement?.includes(S.isoJou(D)) && k.date_debut <= D && (!k.date_fin || D < k.date_fin)
+  const jodiKont = [...M.comptes.values()].filter((k) => !k._pending && k.jours_paiement?.includes(S.isoJou(D)) && k.date_debut <= D && ouvèJou(k, D)
     && !M.feries.has(D) && (D !== M.today || k._actif) && mwen(k));
   const peyeJou = jodiKont.filter((k) => k._joursPeye.has(D)).length;
   const fidbakJou = new Set([...M.suivis.values()].filter((x) => S.jouLokal(new Date(x.capture_le)) === D).map((x) => x.id_compte_epargne));
@@ -3602,15 +3605,31 @@ async function chanjeAjanPòtfèy(k, c) {
   } catch (e) { toast(t(e.message), "err"); }
 }
 
+// Fèmen yon kont alamen (manadjè oswa ajan pòtfèy la). Dat fen sik la pa fèmen kont yo ankò: se bouton sa a ki fè l.
+async function fenmenKont(k, c) {
+  if (!navigator.onLine) return ui.info("Pa gen koneksyon.", "Fòk ou gen entènèt pou fèmen yon kont.");
+  if (!(await ui.ask({ titre: "Fèmen kont lan?", foto: c.photo_url, ok: "Fèmen kont lan",
+    tekst: t("Kont lan p ap parèt ankò nan lis kont aktif yo ni nan rechèch ajan an pou depo. Se yon manadjè sèlman ki ka relouvri l."),
+    detay: [["Kliyan", non(c)], ["Kont", k.no_compte || "—"], ["Dat fen sik la", k.date_fin ? datFr(k.date_fin) : "—"], ...(k._solde != null ? [["Balans", gd(k._solde)]] : []), ["Ajan pòtfèy", nomAjan(k.created_by) || t("San ajan")]] }))) return;
+  const rezon = await ui.askText({ titre: "Poukisa w ap fèmen kont lan?", tekst: "Ekri rezon an (egzanp: sik la fini, kliyan an pran tout kòb li, kliyan an abandone).", label: "Rezon", min: 3 });
+  if (!rezon || String(rezon).trim().length < 3) return;
+  try {
+    await api.rpc("grandon_kont_fenmen", { p_compte: k.id_compte_epargne, p_rezon: String(rezon).trim() });
+    await S.pull();
+    toast(t("Kont lan fèmen ✓"), "ok");
+    viewCycle(k.id_compte_epargne);
+  } catch (e) { toast(t(e.message), "err"); }
+}
+
 // Relouvri yon kanè kraze (admin): kliyan an te retire tout kòb li, men li kontinye peye menm kanè a.
 // Sèvè a mete reouvri_le sou sik la; kont lan rete aktif jiskaske yon nouvo retrè fèt.
 async function relouvriKont(k, c) {
   if (!navigator.onLine) return ui.info("Pa gen koneksyon.", "Fòk ou gen entènèt pou relouvri yon kont.");
   if (!(await ui.ask({ titre: "Relouvri kont lan?", foto: c.photo_url, ok: "Relouvri",
-    tekst: t("Kont lan ap aktif ankò: ajan an ap ka pran depo sou menm kanè a. Si kliyan an retire tout kòb li ankò, kont lan ap fèmen otomatikman."),
+    tekst: t(k._fenmen ? "Kont lan ap aktif ankò: li ap parèt ankò nan lis kont aktif yo ak nan rechèch ajan an." : "Kont lan ap aktif ankò: ajan an ap ka pran depo sou menm kanè a. Si kliyan an retire tout kòb li ankò, kont lan ap fèmen otomatikman."),
     detay: [["Kliyan", non(c)], ["Kont", k.no_compte || "—"], ["Ajan pòtfèy", nomAjan(k.created_by) || t("San ajan")]] }))) return;
   try {
-    await api.rpc("grandon_kont_relouvri", { p_compte: k.id_compte_epargne });
+    await api.rpc(k._fenmen ? "grandon_kont_relouvri_fenmen" : "grandon_kont_relouvri", { p_compte: k.id_compte_epargne });
     await S.pull();
     toast(t("Kont lan relouvri ✓"), "ok");
     viewCycle(k.id_compte_epargne);
@@ -3725,6 +3744,10 @@ async function viewCycle(id) {
   $app.innerHTML = `<div id="cycle"><p class="kkat-l">${badjKat("epay")} <b>${d(k.no_compte || "")}</b>${kane(k)}</p>${L().parts.cycleTop(ctx)}
   ${k._kraze && !k._pending ? `<div class="card kraze-k" id="kraze-k"><div class="grow"><b>${t("Kanè kraze")}</b><p class="mut sm">${t("Kliyan an retire tout kòb li: kont lan fèmen, li pa parèt pou depo ankò.")}${moi?.admin ? ` ${t("Si kliyan an kontinye peye menm kanè a, relouvri kont lan.")}` : ""}</p></div>
     ${moi?.admin ? `<button type="button" class="btn sm pri" id="relouvri">${t("Relouvri kont lan")}</button>` : ""}</div>` : ""}
+  ${k._fenmen && !k._kraze && !k._pending ? `<div class="card kraze-k" id="fenmen-k"><div class="grow"><b>${t("Kont fèmen")} ${datFr(jouFenmen(k))}</b><p class="mut sm">${k.fenmen_rezon ? `${t("Rezon")}: <span data-brut>${h(k.fenmen_rezon)}</span>. ` : ""}${t("Kont lan pa parèt ankò pou depo.")}${man ? ` ${t("Ou ka relouvri l si kliyan an kontinye.")}` : ""}</p></div>
+    ${man ? `<button type="button" class="btn sm pri" id="relouvri">${t("Relouvri kont lan")}</button>` : ""}</div>` : ""}
+  ${k._actif && !k._pending && (man || mwenSe(k.created_by)) && !estKesye() ? `<div class="card potfey-k fenmen-k"><div class="grow"><span class="mut sm">${k._finiSik ? `${t("Sik la fini")} ${datFr(k.date_fin)} · ${t("kont lan rete ouvè jiskaske w fèmen l")}` : t("Kont lan ouvè")}</span></div>
+    <button type="button" class="btn sm" id="fenmen-kont">${t("Fèmen kont lan")}</button></div>` : ""}
   ${!k._pending && !estKesye() ? (() => { const dm = [...M.modif.values()].find((x) => x.kind === "cycle" && x.ref_id === k.id_compte_epargne && x.statut === "an_atant");
     return dm && !man ? `<p class="note info-note">${t("Demann modifikasyon cycle a ap tann manadjè a")} (${(dm.chan || []).map((c0) => t(etikètChan("cycle", c0))).join(", ")}).</p>`
       : `<a class="btn block cycle-mod" href="#/cycle/${h(k.id_compte_epargne)}/modifye">${ICO.modifye || ""}<span>${t(man ? "Modifye cycle a" : "Mande modifikasyon cycle a")}</span></a>`; })() : ""}
@@ -3757,6 +3780,7 @@ async function viewCycle(id) {
     toast(`${t("Montan atann")}: ${gd(m)} ✓`, "ok"); render();
   });
   document.getElementById("relouvri")?.addEventListener("click", () => relouvriKont(k, c));
+  document.getElementById("fenmen-kont")?.addEventListener("click", () => fenmenKont(k, c));
   brancheFre(M, await db.meta("sevis_cfg"));
   brancheGpsBouton(c);
   $app.querySelectorAll("[data-tx]").forEach((b) => (b.onclick = () => aksyonTx(M, b.dataset.tx)));

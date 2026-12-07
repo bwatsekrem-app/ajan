@@ -760,7 +760,9 @@ async function modelKalkile() {
     k._demandes.sort((a, b) => String(b.capture_le).localeCompare(String(a.capture_le)));
     // Kanè kraze: kliyan an retire tout kòb li (balans 0 apre yon retrè/viman) → kont lan fèmen, menm si l pa gen kalandriye oswa dat fen li poko rive.
     k._kraze = k.gen_kob === false && k._txs.some((t) => (txKind(t) === "retre" || txKind(t) === "viman_out") && t.validation_status !== "rejected");
-    k._actif = !k._kraze && (!k.date_fin || k.date_fin >= today);
+    // Kont lan rete ouvè menm apre dat fen sik la: se sèlman yon manadjè oswa ajan pòtfèy la ki fèmen l (bouton «Fèmen kont lan»), oswa kanè kraze.
+    k._fenmen = !!k.fenmen_le;
+    k._actif = !k._kraze && !k._fenmen;
     k._jodiPeman = k._actif && !!k.jours_paiement?.includes(isoJou(today)) && k.date_debut <= today && !M.feries.has(today);
     // Balans sistèm nan: sèvè a voye l pou manadjè yo sèlman (null pou ajan yo).
     k._solde = k.solde_actuel == null ? null : Number(k.solde_actuel) + Number(k.depo_an_atant || 0) + k._local;
@@ -796,7 +798,7 @@ async function modelKalkile() {
         }
         k._libAtann = fix ?? est; k._libSous = fix ? "fikse" : est ? "estimasyon" : null;
       }
-      k._swiv = !k._kraze; // kont lan pa fèmen: li nan swivi rekouvreman an
+      k._swiv = !k._kraze && !k._fenmen; // kont lan pa fèmen: li nan swivi rekouvreman an
       k._finiSik = !!k.date_fin && k.date_fin < today; // sik la fini (enfòmasyon: kont lan rete nan swivi toutotan li pa fèmen)
       const pj = k.plan_lib === true ? Number(k._libAtann || 0) : Number(k.montant_plan || 0);
       k._mwaPj = pj;
