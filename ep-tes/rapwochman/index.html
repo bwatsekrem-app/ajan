@@ -207,6 +207,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <button data-t="sync">⇄ Synchro</button>
       <button data-t="skont">⟳ Kont</button>
       <button data-t="rapo">📋 Rapò ajan</button>
+      <button data-t="jounal">🧾 Jounal ajan</button>
       <button data-t="koresp">Ajan</button>
       <span class="aksyon"><button id="csv">⤓ CSV</button><button id="enprime">⎙ Enprime</button></span>
     </div>
@@ -675,6 +676,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     if (st.tab === "kont") return vKont();
     if (st.tab === "rapo") return vRapo();
     if (st.tab === "sispe") return vSispe();
+    if (st.tab === "jounal") return vJounal();
     const K = kalkile();
     if (!K) { $("vi").innerHTML = `<div class="kat vid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><div><b>Chwazi yon peryòd</b>, epi klike « Chaje ».</div></div>`; return; }
     st.K = K;
@@ -977,6 +979,82 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       : `<div class="note okc">Okenn tranzaksyon sispèk nan peryòd sa a.</div>`}
       <div class="note">Pou korije yon tranzaksyon : ajan an mande yon modifikasyon nan app la (responsab kès la oswa yon manadjè apwouve l).</div></div>`;
     $("spV").innerHTML = h;
+  }
+
+  // ---------- Jounal ajan : tout sa yon ajan kolekte nan yon jou ----------
+  const JA = { lis: null, data: null, jou: null, u: null, non: "" };
+  const KAT_JA = { epay: "Epay", grandon: "Grandon", kredi: "Kredi" };
+  const ST_JA = { confirmed: ["valide", "ok"], pending: ["an atant", "av"] };
+  function tipJa(x) {
+    if (x.kat === "kredi") return x.tip === "Paiement" ? "Peman" : x.tip === "Penalite" ? "Penalite" : x.tip;
+    if (x.baz === null && x.kat === "grandon") return x.tip === "monnaie" ? "Monnen" : x.tip === "remise" ? "Remiz" : x.tip;
+    if (x.tip === "FL") return x.fre || "Frè";
+    return TIP_L[x.tip] || x.tip;
+  }
+  // Depo / peman = lajan ki antre ; retrè = lajan ki soti
+  const sigJa = (x) => (x.kat !== "kredi" && x.tip === "R" ? -1 : 1);
+  async function vJounal() {
+    if (!JA.jou) JA.jou = $("deb").value || jouAyiti();
+    $("vi").innerHTML = `<div class="kat"><div class="row" style="justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap"><h2>Jounal ajan · tout sa yon ajan kolekte nan yon jou</h2>
+      <div class="row noprint" style="gap:8px;align-items:flex-end;flex-wrap:wrap">
+        <label>Jou<input type="date" id="jaJou" value="${esc(JA.jou)}"></label>
+        <label>Ajan<select id="jaAj"><option value="">Ap chaje…</option></select></label>
+        <button class="pri" id="jaRale">Rale</button></div></div>
+      <div class="note">Epay, Grandon (depo, retrè, frè, monnen) ak kredi (peman, penalite) ajan an antre nan app la oswa ki enpòte sou non l depi Airtable. Lè a se lè ajan an te fè operasyon an sou teren. Tranzaksyon rejte yo pa parèt.</div>
+      <div id="jaEta"></div></div><div id="jaV"></div>`;
+    $("jaJou").onchange = (e) => (JA.jou = e.target.value);
+    $("jaRale").onclick = raleJounal;
+    if (!JA.lis) {
+      const { data, error } = await sb.rpc("rapw_ajan_lis");
+      if (error) { $("jaEta").innerHTML = `<div class="err">${esc(error.message)}</div>`; return; }
+      JA.lis = data || [];
+    }
+    const o = (a) => `<option value="${esc(a.u)}"${a.u === JA.u ? " selected" : ""}>${esc(a.nom)}${a.at && norm(a.at) !== norm(a.nom) ? ` (${esc(a.at)})` : ""}</option>`;
+    const ak = JA.lis.filter((a) => a.actif), in_ = JA.lis.filter((a) => !a.actif);
+    $("jaAj").innerHTML = `<option value="">— Chwazi —</option><optgroup label="Sou app la">${ak.map(o).join("")}</optgroup>${in_.length ? `<optgroup label="Kolektè san app / inaktif">${in_.map(o).join("")}</optgroup>` : ""}`;
+    $("jaAj").onchange = (e) => (JA.u = e.target.value || null);
+    if (JA.data) rannJounal();
+  }
+  async function raleJounal() {
+    const u = $("jaAj").value, j = $("jaJou").value;
+    if (!u || !j) { $("jaEta").innerHTML = `<div class="err">Chwazi yon jou ak yon ajan.</div>`; return; }
+    JA.u = u; JA.jou = j; JA.non = $("jaAj").selectedOptions[0]?.textContent || "";
+    $("jaEta").innerHTML = `<div class="note">Ap chaje…</div>`; $("jaRale").disabled = true;
+    try {
+      const { data, error } = await sb.rpc("rapw_jounal_ajan", { p_jou: j, p_uids: [u] });
+      if (error) throw new Error(error.message);
+      JA.data = data || []; JA.pou = { u, j, non: JA.non }; rannJounal();
+    } catch (e) { $("jaEta").innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+    finally { $("jaRale").disabled = false; }
+  }
+  function rannJounal() {
+    const L = JA.data, P = JA.pou;
+    const sòm = (f) => L.filter(f).reduce((a, x) => a + x.montan, 0);
+    const kpi = [
+      ["Depo epay", sòm((x) => x.kat === "epay" && x.tip === "D")], ["Retrè epay", sòm((x) => x.kat === "epay" && x.tip === "R")],
+      ["Frè epay", sòm((x) => x.kat === "epay" && !["D", "R"].includes(x.tip))],
+      ["Depo Grandon", sòm((x) => x.kat === "grandon" && x.tip === "D")], ["Retrè Grandon", sòm((x) => x.kat === "grandon" && x.tip === "R")],
+      ["Peman kredi", sòm((x) => x.kat === "kredi" && x.tip === "Paiement")], ["Penalite kredi", sòm((x) => x.kat === "kredi" && x.tip === "Penalite")],
+    ].filter(([, v]) => v);
+    const net = L.filter((x) => !(x.kat === "grandon" && x.baz === null)).reduce((a, x) => a + sigJa(x) * x.montan, 0);
+    const atant = L.filter((x) => x.st === "pending");
+    $("jaEta").innerHTML = `<div class="note"><b>${esc(P.non)}</b> · ${fd(P.j)} · ${L.length} operasyon${atant.length ? ` · ${atant.length} an atant (${nf(atant.reduce((a, x) => a + x.montan, 0))} G)` : ""}</div>`;
+    const ka = (x) => x.baz === "vesman"
+      ? `<td>${x.avan == null ? "—" : nf(x.avan)}</td><td>${x.apre == null ? "—" : nf(x.apre)}</td><td>${nf(x.res_avan)}</td><td>${nf(x.res_apre)}</td>`
+      : `<td>${x.baz ? nf(x.avan) : "—"}</td><td>${x.baz ? nf(x.apre) : "—"}</td><td class="mut">—</td><td class="mut">—</td>`;
+    let h = `<div class="kpi">${kpi.map(([l, v]) => `<div class="k"><div class="l">${esc(l)}</div><div class="v">${nf(v)}</div></div>`).join("")}
+      <div class="k ok"><div class="l">Kach net (antre − soti)</div><div class="v">${nf(net)}</div><div class="s">San monnen/remiz Grandon</div></div></div>`;
+    h += `<div class="kat">${L.length ? `<div class="wrap"><table><tr><th>Lè</th><th>Kategori</th><th>Operasyon</th><th class="tl">Kont</th><th class="tl">Kliyan</th><th>Montan</th>
+      <th title="Epay/Grandon : balans kanè avan. Kredi : nimewo vèsman avan.">Solde / vèsman avan</th><th title="Epay/Grandon : balans kanè apre. Kredi : nimewo vèsman apre.">Solde / vèsman apre</th>
+      <th title="Kredi : kantite lajan ki te rete pou peye avan peman an">Rès kredi avan</th><th title="Kredi : kantite lajan ki rete pou peye apre peman an">Rès kredi apre</th>
+      <th class="tl">Kolektè</th><th>Sous</th><th>Estati</th></tr>${L.map((x) =>
+      `<tr><td style="white-space:nowrap">${x.sous === "airtable" ? `<span class="mut" title="Enpòte depi Airtable : lè egzak la pa konnen">${fd(String(x.lè).slice(0, 10))}</span>` : `<b>${String(x.lè).slice(11, 16)}</b>`}</td>
+        <td>${esc(KAT_JA[x.kat] || x.kat)}</td><td>${esc(tipJa(x))}</td><td class="tl" style="white-space:nowrap">${esc(x.kont)}${x.kont_sb && x.kont_sb !== x.kont ? `<br><span class="mut">${esc(x.kont_sb)}</span>` : ""}</td>
+        <td class="tl">${esc(x.kliyan)}</td><td><b>${sigJa(x) < 0 ? "−" : ""}${nf(x.montan)}</b></td>${ka(x)}
+        <td class="tl">${esc(x.kolekte || "")}</td><td>${x.sous === "airtable" ? '<span class="chip av">Airtable</span>' : '<span class="chip ok">App</span>'}</td>
+        <td><span class="chip ${(ST_JA[x.st] || [x.st, "av"])[1]}">${esc((ST_JA[x.st] || [x.st])[0])}</span></td></tr>`).join("")}</table></div>`
+      : `<div class="note">Ajan sa a pa gen okenn operasyon jou sa a.</div>`}</div>`;
+    $("jaV").innerHTML = h;
   }
 
   async function fnSync(body) {
