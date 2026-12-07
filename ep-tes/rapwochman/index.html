@@ -206,6 +206,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <button data-t="sispe">Erè sezi</button>
       <button data-t="sync">⇄ Synchro</button>
       <button data-t="skont">⟳ Kont</button>
+      <button data-t="rapo">📋 Rapò ajan</button>
       <button data-t="koresp">Ajan</button>
       <span class="aksyon"><button id="csv">⤓ CSV</button><button id="enprime">⎙ Enprime</button></span>
     </div>
@@ -293,7 +294,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   $("env").onchange = async () => {
     envK = $("env").value;
     try { localStorage.setItem("rapw_env", envK); } catch (_) {}
-    st.done = null; st.imp = {}; st.tab = "jeneral"; $("vi").innerHTML = "";
+    st.done = null; st.imp = {}; st.tab = "jeneral"; $("vi").innerHTML = ""; RA.lis = null; RA.det = null; RA.detK = null; RA.msg = "";
     await kòmanse();
   };
   $("fLogin").onsubmit = async (e) => {
@@ -437,11 +438,140 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     const d = Math.round(a - b);
     return d === 0 ? `<td class="okc">0</td>` : `<td class="ekar">${d > 0 ? "+" : ""}${nf(d)}</td>`;
   }
+  // ===== Onglè « Rapò ajan » : kont epay + kredi pa ajan, Airtable ↔ Supabase, anrejistre chak jou (rapo_ajan_jou) =====
+  const RA = { lis: null, jou: null, det: null, detK: null, detF: "tout", msg: "" };
+  const TIP_RA = { ekar: ["Balans diferan", "er"], pa_sb: ["Pa sou Supabase", "er"], pa_at: ["Pa sou Airtable", "er"], doub: ["Doub", "av"], negatif: ["Negatif", "er"], ajan_diferan: ["Ajan diferan", "av"] };
+  async function chajeRapo() {
+    const deb = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
+    const { data, error } = await sb.from("rapo_ajan_jou").select("jou, ajan, kat, rezime, kalkile_le, sous").gte("jou", deb).order("jou", { ascending: false });
+    if (error) throw new Error(error.message);
+    RA.lis = data || [];
+    const jj = [...new Set(RA.lis.map((x) => x.jou))];
+    if (!RA.jou || !jj.includes(RA.jou)) RA.jou = jj[0] || null;
+  }
+  async function kalkileRapo() {
+    const b = $("raGo"); if (b) b.disabled = true;
+    RA.msg = `<div class="note">Ap kalkile rapò a (li tout kont Airtable ak Supabase yo : 15-40 segonn)…</div>`; if ($("raMsg")) $("raMsg").innerHTML = RA.msg;
+    try {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) throw new Error("Sesyon an fini : konekte ankò");
+      const r = await fetch(ENV[envK].url + "/functions/v1/rapo-ajan", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.session.access_token, apikey: ENV[envK].key },
+        body: JSON.stringify({ aksyon: "kalkile" }),
+      });
+      const j = await r.json().catch(() => ({ error: "Repons envalid (" + r.status + ")" }));
+      if (!r.ok || j.error) throw new Error(j.error || "Erè " + r.status);
+      RA.jou = j.jou; RA.det = null; await chajeRapo();
+      RA.msg = `<div class="note"><span class="chip ok">Fini</span> Rapò ${fd(j.jou)} anrejistre (${j.dire_s} s).</div>`;
+    } catch (e) { RA.msg = `<div class="err">${esc(e.message)}</div>`; }
+    vRapo();
+  }
+  const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
+  function vRapo() {
+    if (!RA.lis) {
+      $("vi").innerHTML = `<div class="kat"><div class="note">Ap chaje…</div></div>`;
+      chajeRapo().then(vRapo, (e) => ($("vi").innerHTML = `<div class="kat"><div class="err">${esc(e.message)}</div></div>`));
+      return;
+    }
+    const jj = [...new Set(RA.lis.map((x) => x.jou))];
+    let h = `<div class="kat"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Rapò pa ajan · Airtable ↔ Supabase</h2>
+      <div class="row noprint" style="gap:8px">${jj.length ? `<label>Jou <select id="raJou">${jj.map((j) => `<option value="${j}" ${j === RA.jou ? "selected" : ""}>${fd(j)}</option>`).join("")}</select></label>` : ""}
+      <button class="pri" id="raGo">Kalkile kounye a</button></div></div>
+      <div class="note">Pou chak ajan, epay ak kredi : (1) kantite kont sou Airtable ak sou Supabase, (2) lajan sou kont yo nan de bò yo, (3) kont ki bon ak kont ki gen iregilarite pou korije.
+      Rapò a kalkile otomatikman <b>chak swa a 8:37 PM</b> (apre jounen travay la) epi li anrejistre : chwazi yon jou pou wè l, konpare ak jou anvan yo pou wè amelyorasyon an.
+      <b>Lajan Supabase</b> = balans Supabase korije pou tranzaksyon Kès valide ki poko rive nan Airtable. Kont Airtable ki pa sou Supabase ak balans 0 (ansyen kont vid) pa konte kòm iregilarite.</div>
+      <div id="raMsg">${RA.msg}</div></div>`;
+    if (!RA.jou) { $("vi").innerHTML = h + `<div class="kat vid"><div><b>Poko gen rapò.</b> Klike « Kalkile kounye a ».</div></div>`; bRapo(); return; }
+    const jou = RA.lis.filter((x) => x.jou === RA.jou);
+    const pre = jj[jj.indexOf(RA.jou) + 1];
+    const P = {}; for (const x of RA.lis.filter((x) => x.jou === pre)) P[x.kat + "|" + x.ajan] = x.rezime;
+    const kalk = jou[0]?.kalkile_le ? new Date(jou[0].kalkile_le).toLocaleString("fr-FR") : "";
+    // KPI
+    const T = { bon: 0, ir: 0, ek: 0, ekKont: 0 };
+    for (const x of jou) { T.bon += x.rezime.n_bon; T.ir += x.rezime.n_iregilye; T.ek += Math.abs(x.rezime.ekar_lajan); }
+    const Tp = { ir: 0 }; for (const k in P) Tp.ir += P[k].n_iregilye;
+    h += `<div class="kpi">
+      <div class="k ${T.ir ? "er" : "ok"}"><div class="l">Kont ki gen iregilarite</div><div class="v">${nf(T.ir)}</div><div class="s">${pre ? `${T.ir - Tp.ir <= 0 ? "▼" : "▲"} ${nf(Math.abs(T.ir - Tp.ir))} pa rapò ak ${fd(pre)}` : "Premye rapò"}</div></div>
+      <div class="k ok"><div class="l">Kont ki bon</div><div class="v">${nf(T.bon)}</div><div class="s">${pct(T.bon, T.bon + T.ir)} tout kont yo</div></div>
+      <div class="k ${T.ek ? "av" : "ok"}"><div class="l">Ekar lajan (valè absoli)</div><div class="v">${nf(T.ek)}</div><div class="s">Airtable − Supabase, tout ajan</div></div>
+      <div class="k ak"><div class="l">Kalkile</div><div class="v" style="font-size:16px">${esc(kalk)}</div><div class="s">${jou[0]?.sous === "cron" ? "Otomatik" : "Alamen"}</div></div></div>`;
+    for (const [kat, tit] of [["epargne", "Epay"], ["credit", "Kredi (balans ki rete)"]]) {
+      const L = jou.filter((x) => x.kat === kat);
+      const S = { at: 0, sb: 0, lat: 0, lsb: 0, bon: 0, ir: 0, vid: 0 };
+      h += `<div class="kat"><h2>${tit}</h2><div class="wrap"><table><tr><th style="text-align:left">Ajan</th><th>Kont Airtable</th><th>Kont Supabase</th><th>Kantite egal ?</th>
+        <th>Lajan Airtable</th><th>Lajan Supabase</th><th>Ekar</th><th>Kont bon</th><th>Kont iregilye</th><th>Chanjman</th><th style="text-align:left">Kalite iregilarite</th><th class="noprint"></th></tr>`;
+      for (const x of L) {
+        const z = x.rezime, p = P[kat + "|" + x.ajan];
+        S.at += z.kont_at; S.sb += z.kont_sb; S.lat += z.lajan_at; S.lsb += z.lajan_sb; S.bon += z.n_bon; S.ir += z.n_iregilye; S.vid += z.kont_at_vid;
+        const d = p ? z.n_iregilye - p.n_iregilye : null;
+        h += `<tr><td style="text-align:left"><b>${esc(x.ajan)}</b></td><td>${nf(z.kont_at)}${z.kont_at_vid ? `<div class="mut" style="font-size:11px">+${nf(z.kont_at_vid)} vid</div>` : ""}</td><td>${nf(z.kont_sb)}</td>
+          <td>${z.kont_at === z.kont_sb ? '<span class="chip ok">Wi</span>' : `<span class="chip er">Non (${z.kont_at - z.kont_sb > 0 ? "+" : ""}${z.kont_at - z.kont_sb})</span>`}</td>
+          <td>${nf(z.lajan_at)}</td><td>${nf(z.lajan_sb)}${z.n_pa_voye ? `<div class="mut" style="font-size:11px">${z.n_pa_voye} tranz. poko voye</div>` : ""}</td>
+          ${Math.round(z.ekar_lajan) === 0 ? '<td class="okc">0</td>' : `<td class="ekar">${z.ekar_lajan > 0 ? "+" : ""}${nf(z.ekar_lajan)}</td>`}
+          <td class="okc">${nf(z.n_bon)} <span class="mut" style="font-size:11px">${pct(z.n_bon, z.n_bon + z.n_iregilye)}</span></td><td class="${z.n_iregilye ? "ekar" : "okc"}">${nf(z.n_iregilye)}</td>
+          <td>${d === null ? "—" : d === 0 ? "=" : `<span class="chip ${d < 0 ? "ok" : "er"}">${d < 0 ? "▼" : "▲"} ${Math.abs(d)}</span>`}</td>
+          <td style="text-align:left">${Object.entries(z.tip || {}).filter(([, n]) => n).map(([t, n]) => `<span class="chip ${TIP_RA[t]?.[1] || "av"}">${esc(TIP_RA[t]?.[0] || t)} ${n}</span>`).join(" ")}</td>
+          <td class="noprint">${z.n_iregilye ? `<button data-rad="${esc(kat + "|" + x.ajan)}">Detay</button>` : ""}</td></tr>`;
+      }
+      h += `<tr style="font-weight:650"><td style="text-align:left">Total</td><td>${nf(S.at)}</td><td>${nf(S.sb)}</td><td>${S.at === S.sb ? '<span class="chip ok">Wi</span>' : `<span class="chip er">Non</span>`}</td><td>${nf(S.lat)}</td><td>${nf(S.lsb)}</td>
+        ${Math.round(S.lat - S.lsb) === 0 ? '<td class="okc">0</td>' : `<td class="ekar">${S.lat - S.lsb > 0 ? "+" : ""}${nf(S.lat - S.lsb)}</td>`}<td class="okc">${nf(S.bon)}</td><td class="${S.ir ? "ekar" : "okc"}">${nf(S.ir)}</td><td></td><td></td><td class="noprint"></td></tr></table></div></div>`;
+    }
+    // Detay yon ajan
+    if (RA.detK && RA.det) {
+      const [kat, aj] = RA.detK.split("|");
+      const F = ["tout", ...Object.keys(TIP_RA)];
+      const lis = RA.det.filter((o) => RA.detF === "tout" || o.tip.includes(RA.detF));
+      h += `<div class="kat" id="raDet"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>${esc(aj)} · ${kat === "epargne" ? "Epay" : "Kredi"} · kont pou korije (${RA.det.length})</h2>
+        <div class="row noprint" style="gap:6px"><button id="raCsv">⤓ CSV</button><button id="raFem">Fèmen</button></div></div>
+        <div class="chips noprint" style="margin:8px 0">${F.map((t) => `<button data-raf="${t}" ${RA.detF === t ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>${t === "tout" ? "Tout" : TIP_RA[t][0]} (${t === "tout" ? RA.det.length : RA.det.filter((o) => o.tip.includes(t)).length})</button>`).join("")}</div>
+        <div class="wrap"><table><tr><th>Kont</th><th style="text-align:left">Kliyan</th><th style="text-align:left">Pwoblèm</th><th>Airtable</th><th>Supabase</th><th>Ekar</th><th>Poko voye</th><th style="text-align:left">Ajan (Airtable / Supabase)</th></tr>
+        ${lis.map((o) => `<tr><td>${esc(o.kod)}</td><td style="text-align:left">${esc(o.non)}</td><td style="text-align:left">${o.tip.map((t) => `<span class="chip ${TIP_RA[t]?.[1] || "av"}">${esc(TIP_RA[t]?.[0] || t)}</span>`).join(" ")}${o.n_at > 1 ? ` <span class="mut">${o.n_at}× Airtable</span>` : ""}${o.n_sb > 1 ? ` <span class="mut">${o.n_sb}× Supabase</span>` : ""}</td>
+          <td>${nf(o.at)}</td><td>${nf(o.sb)}</td>${o.ekar == null ? "<td>—</td>" : Math.round(o.ekar) === 0 ? '<td class="okc">0</td>' : `<td class="ekar">${o.ekar > 0 ? "+" : ""}${nf(o.ekar)}</td>`}
+          <td>${o.pa_voye ? nf(o.pa_voye) : ""}</td><td style="text-align:left">${esc(o.ajan_at || "—")} / ${esc(o.ajan_sb || "—")}</td></tr>`).join("")}</table></div>
+        ${RA.det.length >= 600 ? `<div class="note">Lis la limite a 600 kont.</div>` : ""}</div>`;
+    }
+    // Evolisyon
+    const jv = jj.slice(0, 14).reverse();
+    if (jv.length > 1) {
+      h += `<div class="kat"><h2>Evolisyon · kont iregilye pa jou</h2><div class="note">Chak kolòn se rapò yon jou. Chif la dwe bese de jou an jou pandan ekip la ap korije.</div>
+        <div class="wrap"><table><tr><th style="text-align:left">Ajan</th><th style="text-align:left">Kategori</th>${jv.map((j) => `<th>${fd(j).slice(0, 5)}</th>`).join("")}</tr>`;
+      const kle = [...new Set(RA.lis.map((x) => x.kat + "|" + x.ajan))].sort();
+      for (const k of kle) {
+        const [kat, aj] = k.split("|");
+        h += `<tr><td style="text-align:left">${esc(aj)}</td><td style="text-align:left">${kat === "epargne" ? "Epay" : "Kredi"}</td>${jv.map((j) => { const x = RA.lis.find((y) => y.jou === j && y.kat === kat && y.ajan === aj); return `<td${j === RA.jou ? ' style="font-weight:700"' : ""}>${x ? nf(x.rezime.n_iregilye) : "—"}</td>`; }).join("")}</tr>`;
+      }
+      h += `<tr style="font-weight:650"><td style="text-align:left">Total</td><td></td>${jv.map((j) => `<td>${nf(RA.lis.filter((y) => y.jou === j).reduce((a, y) => a + y.rezime.n_iregilye, 0))}</td>`).join("")}</tr></table></div></div>`;
+    }
+    $("vi").innerHTML = h;
+    bRapo();
+  }
+  function bRapo() {
+    if ($("raGo")) $("raGo").onclick = kalkileRapo;
+    if ($("raJou")) $("raJou").onchange = (e) => { RA.jou = e.target.value; RA.det = null; RA.detK = null; vRapo(); };
+    document.querySelectorAll("[data-rad]").forEach((b) => (b.onclick = async () => {
+      const [kat, aj] = b.dataset.rad.split("|");
+      const { data, error } = await sb.from("rapo_ajan_jou").select("iregilye").eq("jou", RA.jou).eq("kat", kat).eq("ajan", aj).maybeSingle();
+      if (error) { RA.msg = `<div class="err">${esc(error.message)}</div>`; return vRapo(); }
+      RA.det = data?.iregilye || []; RA.detK = b.dataset.rad; RA.detF = "tout"; vRapo();
+      $("raDet")?.scrollIntoView({ behavior: "smooth" });
+    }));
+    document.querySelectorAll("[data-raf]").forEach((b) => (b.onclick = () => { RA.detF = b.dataset.raf; vRapo(); $("raDet")?.scrollIntoView(); }));
+    if ($("raFem")) $("raFem").onclick = () => { RA.det = null; RA.detK = null; vRapo(); };
+    if ($("raCsv")) $("raCsv").onclick = () => {
+      const [kat, aj] = RA.detK.split("|");
+      const rows = [["Kont", "Kliyan", "Pwoblem", "Airtable", "Supabase", "Ekar", "Poko voye", "Ajan Airtable", "Ajan Supabase"],
+        ...RA.det.map((o) => [o.kod, o.non, o.tip.map((t) => TIP_RA[t]?.[0] || t).join(" + "), o.at ?? "", o.sb ?? "", o.ekar ?? "", o.pa_voye ?? "", o.ajan_at || "", o.ajan_sb || ""])];
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
+      a.download = `rapo-${aj}-${kat}-${RA.jou}.csv`; a.click();
+    };
+  }
   function rann() {
     document.querySelectorAll("#tabs [data-t]").forEach((b) => b.classList.toggle("on", b.dataset.t === st.tab));
     if (st.tab === "sync") return vSync();
     if (st.tab === "skont") return vSkont();
     if (st.tab === "kont") return vKont();
+    if (st.tab === "rapo") return vRapo();
     if (st.tab === "sispe") return vSispe();
     const K = kalkile();
     if (!K) { $("vi").innerHTML = `<div class="kat vid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><div><b>Chwazi yon peryòd</b>, epi klike « Chaje ».</div></div>`; return; }
