@@ -189,6 +189,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
           <div class="chips"><button data-p="jodi">Jodi a</button><button data-p="yè">Yè</button><button data-p="sem">7 jou</button><button data-p="mwa">Mwa sa a</button></div>
         </div>
         <div class="gwoup" style="align-items:center">
+          <label>Ajan<select id="ajFilt" title="Montre chif yon sèl ajan nan Rezime, Pa ajan ak Pa jou"><option value="">Tout ajan</option></select></label>
           <label class="swich"><input type="checkbox" id="gwoupe" checked>A1-/Succu- ansanm ak ajan an</label>
           <button class="pri" id="chaje">Chaje</button>
         </div>
@@ -269,14 +270,14 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   const KLE_SOVE = () => "rapw_eta_" + envK;
   function sove() {
     try { sessionStorage.setItem(KLE_SOVE(), JSON.stringify({ deb: $("deb").value, fen: $("fen").value, gwoupe: $("gwoupe").checked,
-      done: st.done, imp: st.imp, err: st.err, tab: st.tab, rubAjan: st.rubAjan, sekEkar: st.sekEkar, alias: st.alias, lè: Date.now() })); } catch (_) {}
+      done: st.done, imp: st.imp, err: st.err, tab: st.tab, rubAjan: st.rubAjan, sekEkar: st.sekEkar, ajanSel: st.ajanSel, alias: st.alias, lè: Date.now() })); } catch (_) {}
   }
   function restore() {
     try {
       const x = JSON.parse(sessionStorage.getItem(KLE_SOVE()) || "null");
       if (!x || Date.now() - x.lè > 12 * 3600e3) return false;
       $("deb").value = x.deb; $("fen").value = x.fen; $("gwoupe").checked = x.gwoupe !== false;
-      st.done = x.done; st.imp = x.imp || {}; st.err = x.err || []; st.tab = x.tab || "jeneral"; st.rubAjan = x.rubAjan || "depot"; st.sekEkar = !!x.sekEkar; st.alias = x.alias || {};
+      st.done = x.done; st.imp = x.imp || {}; st.err = x.err || []; st.tab = x.tab || "jeneral"; st.rubAjan = x.rubAjan || "depot"; st.sekEkar = !!x.sekEkar; st.ajanSel = x.ajanSel || null; st.alias = x.alias || {};
       $("eta").textContent = st.done ? `Chaje : ${fd(x.deb)} → ${fd(x.fen)} (sonje depi ${new Date(x.lè).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })} · klike « Chaje » pou mete l ajou)` : "";
       return true;
     } catch (_) { return false; }
@@ -680,7 +681,16 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     const K = kalkile();
     if (!K) { $("vi").innerHTML = `<div class="kat vid"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><div><b>Chwazi yon peryòd</b>, epi klike « Chaje ».</div></div>`; return; }
     st.K = K;
-    ({ jeneral: vJeneral, ajan: vAjan, jou: vJou, koresp: vKoresp })[st.tab](K);
+    // Filtè ajan (anlè paj la) : Rezime, Pa ajan ak Pa jou montre yon sèl ajan
+    const kles = [...new Set([...Object.values(K.A).flatMap((x) => Object.keys(x)), ...Object.values(K.meta).flatMap((x) => Object.keys(x))])].sort((a, b) => a.localeCompare(b, "fr"));
+    if (st.ajanSel && !kles.includes(st.ajanSel)) st.ajanSel = null;
+    $("ajFilt").innerHTML = `<option value="">Tout ajan (${kles.length})</option>` + kles.map((k) => `<option value="${esc(k)}"${k === st.ajanSel ? " selected" : ""}>${esc(k)}</option>`).join("");
+    let KV = K;
+    if (st.ajanSel) {
+      const fA = (o) => Object.fromEntries(Object.entries(o).map(([j, x]) => [j, x[st.ajanSel] ? { [st.ajanSel]: x[st.ajanSel] } : {}]));
+      KV = { ...K, A: fA(K.A), meta: fA(K.meta) };
+    }
+    ({ jeneral: vJeneral, ajan: vAjan, jou: vJou, koresp: vKoresp })[st.tab](st.tab === "koresp" ? K : KV);
   }
   function antet(prem = "") {
     return `<tr><th>${prem}</th><th title="Tranzaksyon Kès valide sou Supabase">Supabase valide</th><th title="Depo sou Supabase Kès poko valide">Supabase an atant</th>
@@ -727,7 +737,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <div class="k ${nDoub ? "er" : nPos ? "av" : "ok"}"><div class="l">Montan an doub</div><div class="v">${nf(nDoub)}</div><div class="s">${nPos ? `+ ${nf(nPos)} posib doub` : "Okenn posib doub"}</div></div>
       ${vers ? `<div class="k ak"><div class="l">Versement · Data Importe</div><div class="v">${nf(imp(vers.t))}</div><div class="s">Declaration : ${nf(vers.t.d)}</div></div>` : `<div class="k ${ajSan.size ? "av" : "ok"}"><div class="l">Ajan san rapò</div><div class="v">${ajSan.size}</div><div class="s">Pa nan Declaration Agent</div></div>`}
     </div>`;
-    h += `<div class="kat"><h2>Total jeneral · tout ajan</h2><div class="wrap"><table>${antet("Rubrik")}`;
+    h += `<div class="kat"><h2>Total jeneral · ${st.ajanSel ? esc(st.ajanSel) : "tout ajan"}</h2><div class="wrap"><table>${antet("Rubrik")}`;
     for (const x of rows) h += liy(esc(x.l), x.t, x.r, `class="klik" data-rub="${x.r}"`, x.ekAj);
     h += `</table></div><div class="note"><b>Data Importe</b> = Supabase valide + Supabase an atant + Importation Globale. <b>Ekar</b> = Data Importe − Declaration Agent.
       Siy <span class="chip er">doub</span> la parèt lè yon liy nan Importation Globale deja sou app la (menm kont, menm rubrik, menm montan, menm jou).
@@ -792,7 +802,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   function vJou(K) {
     const r = st.rubAjan;
     const opt = RUB.map(([x, l]) => `<option value="${x}" ${x === r ? "selected" : ""}>${esc(l)}</option>`).join("");
-    let h = `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Pa jou · ${esc(RUB_L[r])} · tout ajan</h2>
+    let h = `<div class="kat"><div class="row" style="justify-content:space-between"><h2>Pa jou · ${esc(RUB_L[r])} · ${st.ajanSel ? esc(st.ajanSel) : "tout ajan"}</h2>
       <label class="noprint">Rubrik<select id="rubSel">${opt}</select></label></div><div class="wrap"><table>${antet("Jou")}`;
     const tot = sòm([]);
     for (const j of K.jous) {
@@ -1387,6 +1397,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   // ---------- Onglè, CSV, enprime ----------
   document.querySelectorAll("#tabs [data-t]").forEach((b) => (b.onclick = () => { st.tab = b.dataset.t; rann(); sove(); }));
   $("gwoupe").onchange = rann;
+  $("ajFilt").onchange = (e) => { st.ajanSel = e.target.value || null; rann(); sove(); };
   $("enprime").onclick = () => (st.tab === "rapo" ? enprimeRapo() : window.print());
   $("csv").onclick = () => {
     const t = $("vi").querySelector("table"); if (!t) return;
