@@ -320,10 +320,11 @@ const EXEC = {
 
   // Monnen (Monnaie: ajan an kenbe monnen kliyan an) / Remiz (ajan an remèt li): pa touche balans kont lan, sèlman kach ajan an.
   async monnen(p) {
+    // p_kredi: monnen sou yon kont kredi (voye l sèlman lè l gen valè, pou sèvè ki poko gen paramèt la)
     await api.rpc("grandon_monnen_anrejistre", { p_id: p.id, p_compte: p.compte, p_tip: p.tip, p_montant: p.montant, p_note: p.note || null,
-      p_capture_le: p.capture_le, p_gps_lat: p.gps?.lat ?? null, p_gps_lng: p.gps?.lng ?? null, p_appareil: p.appareil || null });
+      p_capture_le: p.capture_le, p_gps_lat: p.gps?.lat ?? null, p_gps_lng: p.gps?.lng ?? null, p_appareil: p.appareil || null, ...(p.kredi ? { p_kredi: p.kredi } : {}) });
     const l = (await db.meta("monnen")) || [];
-    if (!l.some((x) => x.id === p.id)) await db.meta("monnen", [...l, { id: p.id, id_compte_epargne: p.compte, tip: p.tip, montant: p.montant, note: p.note || null,
+    if (!l.some((x) => x.id === p.id)) await db.meta("monnen", [...l, { id: p.id, id_compte_epargne: p.compte, id_compte_credit: p.kredi || null, tip: p.tip, montant: p.montant, note: p.note || null,
       agent_id: api.getSession()?.user?.id, capture_le: p.capture_le }]);
   },
 
@@ -724,9 +725,12 @@ async function modelKalkile() {
   M.monnenDispo = Array.isArray(mnL);
   M.monnen = [...(mnL || [])];
   for (const o of M.outbox) if (o.kind === "monnen" && !M.monnen.some((x) => x.id === o.payload.id))
-    M.monnen.push({ id: o.payload.id, id_compte_epargne: o.payload.compte, tip: o.payload.tip, montant: o.payload.montant, note: o.payload.note || null,
+    M.monnen.push({ id: o.payload.id, id_compte_epargne: o.payload.compte, id_compte_credit: o.payload.kredi || null, tip: o.payload.tip, montant: o.payload.montant, note: o.payload.note || null,
       agent_id: api.getSession()?.user?.id, capture_le: o.payload.capture_le, _pending: true });
-  M.monnenDwe = (compte) => M.monnen.filter((x) => x.id_compte_epargne === compte).reduce((a, x) => a + (x.tip === "monnaie" ? 1 : -1) * Number(x.montant || 0), 0);
+  // Monnen epay (sou kont epay la) ak monnen kredi (sou kont kredi a) kalkile apa.
+  const mnSom = (l) => l.reduce((a, x) => a + (x.tip === "monnaie" ? 1 : -1) * Number(x.montant || 0), 0);
+  M.monnenDwe = (compte) => mnSom(M.monnen.filter((x) => x.id_compte_epargne === compte && !x.id_compte_credit));
+  M.monnenDweKr = (kredi) => mnSom(M.monnen.filter((x) => x.id_compte_credit === kredi));
   M.kaneBlok = (kind, ref) => sk.filter((x) => x.kind === kind && x.ref === ref && !x.konfime_le).sort((a, b) => String(a.kreye_le).localeCompare(String(b.kreye_le)))[0] || null;
   M.garanti = M.mod.garanti ? garModel(M, (await db.meta("garanti")) || [], (await db.meta("garanti_tx")) || [], api.getSession()?.user?.id) : [];
   for (const k of M.comptes.values()) Object.assign(k, { _txs: [], _local: 0, _jodi: 0, _depots: 0, _nDepots: 0, _joursPeye: new Set(), _suivis: [], _demandes: [], _kolekMwa: 0, _alet: [] });

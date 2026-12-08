@@ -174,7 +174,7 @@ const FR = {
   "Demann an atant": "Demandes en attente", "Demann retrè ak viman": "Demandes de retrait et virement", "Demann": "Demande",
   "An atant otorizasyon": "En attente d'autorisation", "Apwouve": "Approuvé", "Refize demann sa a?": "Refuser cette demande ?",
   "Rezon refi a": "Motif du refus", "Rezon": "Motif", "Apwouve retrè sa a?": "Approuver ce retrait ?", "Apwouve viman sa a?": "Approuver ce virement ?",
-  "Kont ki resevwa": "Compte bénéficiaire", "Kont ki resevwa viman an": "Compte qui reçoit le virement", "Balans kont lan": "Solde du compte", "Balans": "Solde",
+  "Kont ki resevwa": "Compte bénéficiaire", "Kont ki resevwa viman an": "Compte qui reçoit le virement", "Balans kont lan": "Solde du compte", "Sa kliyan an dwe sou kredi a ak kanè a pa chanje.": "Le solde dû sur le crédit et le carnet ne changent pas.", "Sa kliyan an dwe sou kredi a": "Solde dû sur le crédit", "Balans": "Solde",
   "Demann lan apwouve.": "Demande approuvée.", "Demann lan refize.": "Demande refusée.", "Demann lan voye bay manadjè a.": "Demande envoyée au manager.",
   "Pa gen demann an atant.": "Aucune demande en attente.", "Voye demann lan": "Envoyer la demande",
   "Retrè ak viman yo bezwen otorizasyon yon manadjè. Lè ou apwouve, ekriti yo pase touswit sou kont yo.": "Retraits et virements exigent l'autorisation d'un manager. Une fois approuvés, les écritures sont passées immédiatement.",
