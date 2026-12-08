@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.43";
+const APP_VERSION = "5.44";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1739,7 +1739,8 @@ async function decider(M, id, ok) {
         ...(valide != null ? [["Balans valide", gd(valide)]] : []),
         ...(Number(k?.depo_an_atant) > 0 ? [["Depo poko valide (pa konte)", gd(k.depo_an_atant)]] : []),
         ...(lòt > 0 ? [["Lòt demann an atant", gd(lòt)]] : []),
-        ...(dispo != null ? [["Disponib pou retrè", gd(Math.max(0, dispo))]] : [])] }))) return;
+        ...(dispo != null ? [["Disponib pou retrè", gd(Math.max(0, dispo))]] : []),
+        ...(dm.capture_le && kesJouLe(dm.capture_le) !== M.today ? [["⚠ Lòt dat", datKout(kesJouLe(dm.capture_le))]] : [])] }))) return;
   } else {
     motif = await ui.askText({ titre: "Refize demann sa a?", label: "Rezon refi a", min: 3 });
     if (!motif) return;
@@ -3089,9 +3090,9 @@ async function viewGarantiTx(id, tipR) {
   };
 }
 function kesGarantiHtml(M, l) {
-  if (!l.length) return `<p class="empty">${kesF.q || kesF.ajan ? t("Anyen pa koresponn.") : t("Pa gen tranzaksyon garanti an atant validasyon.")}</p>`;
+  if (!l.length) return `<p class="empty">${kesF.q || kesF.ajan || kesF.jou !== "tout" ? t("Anyen pa koresponn.") : t("Pa gen tranzaksyon garanti an atant validasyon.")}</p>`;
   return `<div class="list tx-lis">${l.map(({ y, g }) => { const c = M.clients.get(g.id_personne), D = y.tip === "D";
-    return `<div class="row kesr" data-kes-gar="${h(y.id)}"><span class="txr-le"><b class="mono">${lèKout(y.capture_le) || "—"}</b><small>${S.jouLokal(new Date(y.capture_le)) === M.today ? t("jodi a") : datKout(S.jouLokal(new Date(y.capture_le)))}</small></span>
+    return `<div class="row kesr" data-kes-gar="${h(y.id)}"><span class="txr-le"><b class="mono">${lèKout(y.capture_le) || "—"}</b>${kesJouLe(y.capture_le) === M.today ? `<small>${t("jodi a")}</small>` : `<small class="kes-lot">⚠ ${datKout(kesJouLe(y.capture_le))}</small>`}</span>
       <span class="txr-main"><span class="txr-t"><b>${d(non(c))}</b> ${badjKat("gar_" + g.kalite)} <span class="badge ${D ? "info" : "warn"}">${D ? t("Depo") : t("Retrè")}</span></span>
         <span class="mut sm">${t(GAR_NON[g.kalite])} · ${d(g.no_compte)} · <span data-brut>${h(nonAjan(y.created_by))}</span></span>
         ${y.solde_apres != null ? `<span class="mut sm">${t("kanè avan")} ${gd(y.solde_avant)} → ${t("kanè apre")} ${gd(y.solde_apres)}</span>` : ""}
@@ -3099,11 +3100,14 @@ function kesGarantiHtml(M, l) {
       <span class="kes-mon"><b class="${D ? "in" : "out"}">${D ? "+" : "−"}${gd(y.montant)}</b>
         <span class="kes-bt"><button type="button" class="btn sm pri" data-gav="${h(y.id)}">Valide</button><button type="button" class="btn sm danger" data-gar="${h(y.id)}">Rejte</button></span></span></div>`; }).join("")}</div>`;
 }
-async function kesGarantiDeside(ids, ok, total) {
+async function kesGarantiDeside(ids, ok, total, jouL = []) {
   if (!ids.length) return;
   if (!navigator.onLine) return ui.info("Pa gen koneksyon.", "Fòk ou gen entènèt pou valide oswa rejte tranzaksyon yo.");
   let motif = null;
-  if (ok) { if (!(await ui.ask({ titre: "Valide tranzaksyon garanti sa a?", ok: "Valide", ikon: "✓", tekst: "Ou konfime kach la (depo resevwa oswa retrè peye).", detay: [["Total", gd(total)]] }))) return; }
+  const av = ok && kesAvetiDat(jouL);
+  if (ok) { if (!(await ui.ask({ titre: av ? "⚠ Tranzaksyon sa a se pa pou jodi a" : "Valide tranzaksyon garanti sa a?", ok: "Valide", ikon: av ? "!" : "✓", danje: !!av,
+    tekst: (av ? t("Atansyon: tranzaksyon sa a gen yon lòt dat pase jodi a. Asire w kòb la pa t deja remèt oswa konte nan yon lòt rapò.") + " " : "") + t("Ou konfime kach la (depo resevwa oswa retrè peye)."),
+    detay: [["Total", gd(total)], ...(av ? [["Lòt dat", av.tekst]] : [])] }))) return; }
   else { motif = await ui.askText({ titre: `${t("Rejte tranzaksyon garanti sa a")} (${gd(total)})?`, label: "Rezon refi a", min: 3 }); if (!motif) return; }
   try {
     const r = await api.rpc("grandon_garanti_valide", { p_ids: ids, p_ok: ok, p_motif: motif });
@@ -3204,10 +3208,10 @@ async function viewKrediKalandriye(id) {
 }
 // Responsab kès: peman kredi an atant yo.
 function kesKrediHtml(M, l) {
-  if (!l.length) return `<p class="empty">${kesF.q || kesF.ajan ? t("Anyen pa koresponn.") : t("Pa gen peman kredi an atant validasyon.")}</p>`;
+  if (!l.length) return `<p class="empty">${kesF.q || kesF.ajan || kesF.jou !== "tout" ? t("Anyen pa koresponn.") : t("Pa gen peman kredi an atant validasyon.")}</p>`;
   return `<div class="kes-tout"><span>${l.length} ${t("peman")} · <b class="in">${gd(sumMon(l))}</b></span> <button type="button" class="btn sm pri" id="kes-kr-tout">${t("Valide tout")}</button></div>
     <div class="list tx-lis">${l.map(({ y, k }) => { const c = M.clients.get(k.id_personne);
-      return `<div class="row kesr kesr-kr" data-kes-kr="${h(y.id_transaction_credit)}"><span class="txr-le"><b class="mono">${lèKout(y.capture_le || y.date_transaction) || "—"}</b><small>${jouKreTx(y) === M.today ? t("jodi a") : datKout(jouKreTx(y))}</small></span>
+      return `<div class="row kesr kesr-kr" data-kes-kr="${h(y.id_transaction_credit)}"><span class="txr-le"><b class="mono">${lèKout(y.capture_le || y.date_transaction) || "—"}</b>${jouKreTx(y) === M.today ? `<small>${t("jodi a")}</small>` : `<small class="kes-lot">⚠ ${datKout(jouKreTx(y))}</small>`}</span>
       <span class="txr-main"><span class="txr-t"><b>${d(non(c))}</b> ${badjKat(katKredi(k))}</span><span class="mut sm">${d(k.no_compte || "")} · <span data-brut>${h(nonAjan(y.created_by))}</span></span>
         <span class="mut sm">${y.versement_apres != null ? `${t("vèsman")} ${Number(y.versement_avant)} → ${Number(y.versement_apres)} · ` : ""}${t("rete")} ${gd(k.montant_restant)} / ${gd(k.montant_final)}</span></span>
       <span class="kes-mon"><b class="in">+${gd(y.montant)}</b>
@@ -3223,12 +3227,14 @@ function kesPenaliteHtml(M, kre) {
       <span class="txr-main"><span class="txr-t"><b>${d(non(M.clients.get(k.id_personne)))}</b></span><span class="mut sm">${d(k.no_compte || "")} · <span data-brut>${h(nonAjan(y.created_by))}</span></span></span>
       <span class="txr-mon"><b class="in">+${gd(y.montant)}</b></span></div>`).join("")}</div></details>`;
 }
-async function kesKrediDeside(ids, ok, total) {
+async function kesKrediDeside(ids, ok, total, jouL = []) {
   if (!ids.length) return;
   if (!navigator.onLine) return ui.info("Pa gen koneksyon.", "Fòk ou gen entènèt pou valide oswa rejte peman yo.");
   let motif = null;
-  if (ok) { if (!(await ui.ask({ titre: ids.length > 1 ? `${t("Valide")} ${ids.length} ${t("peman kredi")}?` : "Valide peman kredi sa a?", ok: "Valide", ikon: "✓",
-    tekst: "Ou konfime ou resevwa kach la. Balans kredi a ap desann touswit.", detay: [["Total", gd(total)]] }))) return; }
+  const av = ok && kesAvetiDat(jouL);
+  if (ok) { if (!(await ui.ask({ titre: av ? `⚠ ${av.n} ${t("peman se pa pou jodi a")}` : ids.length > 1 ? `${t("Valide")} ${ids.length} ${t("peman kredi")}?` : "Valide peman kredi sa a?", ok: "Valide", ikon: av ? "!" : "✓", danje: !!av,
+    tekst: (av ? t("Atansyon: gen peman ki gen yon lòt dat pase jodi a. Asire w kòb sa yo pa t deja remèt oswa konte nan yon lòt rapò.") + " " : "") + t("Ou konfime ou resevwa kach la. Balans kredi a ap desann touswit."),
+    detay: [["Total", gd(total)], ...(av ? [["Lòt dat", av.tekst]] : [])] }))) return; }
   else { motif = await ui.askText({ titre: `${t("Rejte peman kredi sa a")} (${gd(total)})?`, label: "Rezon refi a", min: 3 }); if (!motif) return; }
   try {
     const r = await api.rpc("grandon_kredi_valide", { p_ids: ids, p_ok: ok, p_motif: motif });
@@ -4248,7 +4254,24 @@ async function viewAparey() {
 
 // ---------- Kès (responsab kès): validasyon depo, retrè / viman, modifikasyon tranzaksyon ----------
 // Se responsab kès la sèlman ki deside sou sa ki touche kach li pral resevwa a.
-const kesF = { ong: "depo", ajan: "", q: "" };
+const kesF = { ong: "depo", ajan: "", q: "", jou: "jodi" }; // jou: "jodi" | "tout" | "AAAA-MM-JJ"
+// Dat (jou) chak kalite tranzaksyon Kès la
+const kesJouDepo = (x) => S.jouTx(x);
+const kesJouLe = (le) => (le ? S.jouLokal(new Date(le)) : "");
+const kesJouCible = (M) => (kesF.jou === "jodi" ? M.today : kesF.jou === "tout" ? null : kesF.jou);
+const kesJouOk = (M, j) => { const c = kesJouCible(M); return !c || j === c; };
+// Rezime dat ki pa jodi a: « 05/12 (2), 06/12 (1) »
+function kesLotDat(today, jouL) {
+  const m = new Map();
+  for (const j of jouL) if (j && j !== today) m.set(j, (m.get(j) || 0) + 1);
+  return [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([j, n]) => `${datKout(j)} (${n})`).join(", ");
+}
+// Avètisman anvan validasyon: kèk tranzaksyon se pa pou jodi a
+function kesAvetiDat(jouL) {
+  const today = S.jodi(), lot = jouL.filter((j) => j && j !== today);
+  if (!lot.length) return null;
+  return { n: lot.length, tekst: kesLotDat(today, lot) };
+}
 const kesChwa = new Set(); // depo ki chwazi pou validasyon an blòk
 const sumMon = (l) => l.reduce((a, x) => a + Number(x.montant || 0), 0);
 const nonAjan = (id) => ajans[id] || nomAjan(id) || t("Lòt ajan");
@@ -4270,7 +4293,7 @@ function rowDepoKes(M, x) {
   const dm = modifBloke(M, id);
   return `<div class="row kesr${kesChwa.has(id) ? " on" : ""}${dm ? " kes-bloke" : ""}" data-kesr="${h(id)}">
     <label class="kes-chk"><input type="checkbox" data-chk="${h(id)}" ${kesChwa.has(id) ? "checked" : ""} ${dm ? "disabled" : ""} aria-label="${h(t("Chwazi"))}: ${h(non(c))} ${h(gd(x.montant))}"></label>
-    <span class="txr-le"><b class="mono">${lèKout(x.date_transaction) || "—"}</b><small>${j === M.today ? t("jodi a") : datKout(j)}</small></span>
+    <span class="txr-le"><b class="mono">${lèKout(x.date_transaction) || "—"}</b><small class="${j === M.today ? "" : "kes-lot"}">${j === M.today ? t("jodi a") : `⚠ ${datKout(j)}`}</small></span>
     <span class="txr-main"><span class="txr-t"><b>${d(non(c))}</b></span>
       <span class="mut sm">${badjKat("epay")} ${d(k?.no_compte || "")} · plan ${gd(k?.montant_plan || 0)}</span>
       <span class="mut sm">${t("kanè avan")} ${kanè[0]} → ${t("kanè apre")} ${kanè[1]}</span>
@@ -4280,7 +4303,7 @@ function rowDepoKes(M, x) {
   </div>`;
 }
 function kesDepoHtml(M, l) {
-  if (!l.length) return `<p class="empty">${kesF.q || kesF.ajan ? t("Anyen pa koresponn.") : t("Pa gen depo an atant validasyon.")}</p>`;
+  if (!l.length) return `<p class="empty">${kesF.q || kesF.ajan || kesF.jou !== "tout" ? t("Anyen pa koresponn.") : t("Pa gen depo an atant validasyon.")}</p>`;
   const gr = new Map();
   for (const x of [...l].sort((a, b) => String(a.date_transaction).localeCompare(String(b.date_transaction)))) {
     const a = x.created_by || ""; if (!gr.has(a)) gr.set(a, []); gr.get(a).push(x);
@@ -4323,16 +4346,35 @@ async function viewKes() {
   const mo = [...M.modif.values()].filter((x) => x.kind === "tx" && x.statut === "an_atant");
   for (const id of [...kesChwa]) if (!depo.some((x) => x.id_transaction_epargne === id)) kesChwa.delete(id);
   const ajanIds = [...new Set([...Object.keys(ajans), ...depo.map((x) => x.created_by), ...dm.map((x) => x.agent_id), ...mo.map((x) => x.agent_id)].filter((x) => x && x !== moi.id))];
-  const kont = (id) => depo.filter((x) => x.created_by === id).length + dm.filter((x) => x.agent_id === id).length + mo.filter((x) => x.agent_id === id).length;
-  const dF = kesFiltre(M, depo, "created_by"), dmF = kesFiltre(M, dm, "agent_id"), moF = mo.filter((x) => !kesF.ajan || x.agent_id === kesF.ajan);
+  const kont = (id) => depo.filter((x) => x.created_by === id && kesJouOk(M, kesJouDepo(x))).length + dm.filter((x) => x.agent_id === id && kesJouOk(M, kesJouLe(x.capture_le))).length + mo.filter((x) => x.agent_id === id).length;
+  if (kesF.jou !== "jodi" && kesF.jou !== "tout" && !/^\d{4}-\d{2}-\d{2}$/.test(kesF.jou)) kesF.jou = "jodi";
+  // dXF = tout sa ki an atant (filtè ajan + rechèch), san filtè dat ; dF = sa ki pou dat ki chwazi a
+  const dXF = kesFiltre(M, depo, "created_by"), dmXF = kesFiltre(M, dm, "agent_id"), moF = mo.filter((x) => !kesF.ajan || x.agent_id === kesF.ajan);
+  const dF = dXF.filter((x) => kesJouOk(M, kesJouDepo(x))), dmF = dmXF.filter((x) => kesJouOk(M, kesJouLe(x.capture_le)));
   const kre = kreDispo ? await kreDone(M) : [];
   const qv = kesF.q.trim().toLowerCase();
-  const krF = kre.flatMap((k) => k._tx.filter((y) => y.validation_status === "pending" && !y._pending).map((y) => ({ y, k, montant: y.montant })))
+  const krXF = kre.flatMap((k) => k._tx.filter((y) => y.validation_status === "pending" && !y._pending).map((y) => ({ y, k, montant: y.montant })))
     .filter(({ y, k }) => (!kesF.ajan || y.created_by === kesF.ajan) && (!qv || non(M.clients.get(k.id_personne)).toLowerCase().includes(qv) || kontKoresponn(k, qv)))
     .sort((a, b) => String(a.y.capture_le || a.y.date_transaction).localeCompare(String(b.y.capture_le || b.y.date_transaction)));
-  const garF = (M.garanti || []).flatMap((g) => g._tx.filter((y) => y.statut === "pending" && !y._pending).map((y) => ({ y, g, montant: y.montant })))
+  const krF = krXF.filter(({ y }) => kesJouOk(M, jouKreTx(y)));
+  const garXF = (M.garanti || []).flatMap((g) => g._tx.filter((y) => y.statut === "pending" && !y._pending).map((y) => ({ y, g, montant: y.montant })))
     .filter(({ y, g }) => (!kesF.ajan || y.created_by === kesF.ajan) && (!qv || non(M.clients.get(g.id_personne)).toLowerCase().includes(qv) || String(g.no_compte).toLowerCase().includes(qv)))
     .sort((a, b) => String(a.y.capture_le).localeCompare(String(b.y.capture_le)));
+  const garF = garXF.filter(({ y }) => kesJouOk(M, kesJouLe(y.capture_le)));
+  // Sa ki an atant nan LÒT dat (pa nan filtè dat la): pou avèti responsab kès la
+  const lot = [
+    ...dXF.filter((x) => !dF.includes(x)).map((x) => ({ j: kesJouDepo(x), m: x.montant, tip: "Depo" })),
+    ...(kreDispo ? krXF.filter((x) => !krF.includes(x)).map(({ y }) => ({ j: jouKreTx(y), m: y.montant, tip: "Kredi" })) : []),
+    ...(M.mod?.garanti ? garXF.filter((x) => !garF.includes(x)).map(({ y }) => ({ j: kesJouLe(y.capture_le), m: y.montant, tip: "Garanti" })) : []),
+    ...dmXF.filter((x) => !dmF.includes(x)).map((x) => ({ j: kesJouLe(x.capture_le), m: x.montant, tip: "Retrè ak viman" })),
+  ];
+  const cib = kesJouCible(M);
+  const lotTip = [...new Set(lot.map((x) => x.tip))].map((tp) => `${t(tp)} ${lot.filter((x) => x.tip === tp).length}`).join(" · ");
+  const lotDat = (() => { const m = new Map(); for (const x of lot) m.set(x.j, (m.get(x.j) || 0) + 1); return [...m].sort((a, b) => a[0].localeCompare(b[0])).map(([j, n]) => `${j === M.today ? t("jodi a") : datKout(j)} (${n})`).join(", "); })();
+  const avèti = lot.length ? `<div class="note warn kes-avet" role="status"><b>⚠ ${lot.length} ${t("tranzaksyon an atant nan lòt dat")}</b> · <b>${gd(sumMon(lot.map((x) => ({ montant: x.m }))))}</b>
+      <span class="sm">${lotTip}<br>${t("Dat")}: ${lotDat}</span>
+      <span class="sm mut">${t("Ajan an ka antre yo an reta, oswa ak yon lòt dat. Verifye kòb sa yo anvan ou valide.")}</span>
+      <button type="button" class="btn sm" id="kes-we-tout">${t("Wè tout sa ki an atant")}</button></div>` : "";
   const ONG = [["depo", "Depo", dF.length], ...(kreDispo ? [["kredi", "Kredi", krF.length]] : []), ...(M.mod?.garanti ? [["garanti", "Garanti", garF.length]] : []), ["dm", "Retrè ak viman", dmF.length], ["modif", "Modifikasyon", moF.length], ["ist", "Istorik", null]];
   let kò = "";
   if ((kesF.ong === "kredi" && !kreDispo) || (kesF.ong === "garanti" && !M.mod?.garanti)) kesF.ong = "depo";
@@ -4350,8 +4392,14 @@ async function viewKes() {
     </div>
     <div class="tx-tool kes-tool">
       <input id="kes-q" type="search" class="search" placeholder="Chèche kliyan oswa nimewo kont…" aria-label="Chèche" value="${h(kesF.q)}" autocomplete="off">
+      <label class="tx-sel"><span>${t("Dat")}</span><span class="kes-dat"><select id="kes-jou">
+        <option value="jodi" ${kesF.jou === "jodi" ? "selected" : ""}>${t("Jodi a")} (${datKout(M.today)})</option>
+        <option value="tout" ${kesF.jou === "tout" ? "selected" : ""}>${t("Tout sa ki an atant")}</option>
+        <option value="dat" ${cib && kesF.jou !== "jodi" ? "selected" : ""}>${t("Yon lòt dat…")}</option></select>
+        ${cib && kesF.jou !== "jodi" ? `<input type="date" id="kes-jou-d" value="${h(kesF.jou)}" max="${h(M.today)}" aria-label="${h(t("Dat"))}">` : ""}</span></label>
       <label class="tx-sel"><span>${t("Ajan")}</span><select id="kes-ajan"><option value="">${t("Tout ajan yo")}</option>${ajanIds.sort((a, b) => nonAjan(a).localeCompare(nonAjan(b), "fr")).map((id) => `<option value="${h(id)}" ${id === kesF.ajan ? "selected" : ""}>${h(nonAjan(id))}${kont(id) ? ` (${kont(id)})` : ""}</option>`).join("")}</select></label>
     </div>
+    ${avèti}
     <div class="tabs" role="tablist" id="kes-ong">${ONG.map(([k, l, n]) => `<button type="button" role="tab" class="tab ${kesF.ong === k ? "on" : ""}" aria-selected="${kesF.ong === k}" data-kong="${k}">${t(l)}${n ? `<span class="cnt-b">${n}</span>` : ""}</button>`).join("")}</div>
     <div id="kes-ko">${kò}</div>
     ${kesF.ong === "depo" ? `<div class="kes-ba" id="kes-ba" ${kesChwa.size ? "" : "hidden"}><span id="kes-ba-t"></span><button type="button" class="btn danger" id="kes-rejte">Rejte</button><button type="button" class="btn pri" id="kes-valide">Valide</button></div>` : ""}
@@ -4381,15 +4429,18 @@ async function viewKes() {
   document.getElementById("kes-rejte")?.addEventListener("click", () => kesDeside(M, dF.filter((x) => kesChwa.has(x.id_transaction_epargne)).map((x) => x.id_transaction_epargne), false));
   $app.querySelectorAll("[data-kong]").forEach((b) => (b.onclick = () => { kesF.ong = b.dataset.kong; viewKes().then(() => $app.querySelector(`[data-kong="${kesF.ong}"]`)?.focus({ preventScroll: true })); }));
   document.getElementById("kes-ajan").onchange = (e) => { kesF.ajan = e.target.value; kesChwa.clear(); viewKes(); };
+  document.getElementById("kes-jou").onchange = (e) => { const v = e.target.value; kesF.jou = v === "dat" ? S.ajouteJou(M.today, -1) : v; kesChwa.clear(); viewKes(); };
+  document.getElementById("kes-jou-d")?.addEventListener("change", (e) => { const v = e.target.value; if (!v) return; kesF.jou = v > M.today ? M.today : v; kesChwa.clear(); viewKes(); });
+  document.getElementById("kes-we-tout")?.addEventListener("click", () => { kesF.jou = "tout"; kesChwa.clear(); viewKes(); });
   const q = document.getElementById("kes-q");
   q.oninput = () => { kesF.q = q.value; clearTimeout(q._t); q._t = setTimeout(() => viewKes().then(() => { const n = document.getElementById("kes-q"); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }), 250); };
   $app.querySelectorAll("[data-ok]").forEach((b) => (b.onclick = () => decider(M, b.dataset.ok, true)));
   $app.querySelectorAll("[data-non]").forEach((b) => (b.onclick = () => decider(M, b.dataset.non, false)));
-  $app.querySelectorAll("[data-gav]").forEach((b) => (b.onclick = () => kesGarantiDeside([b.dataset.gav], true, Number(garF.find((x) => x.y.id === b.dataset.gav)?.montant || 0))));
+  $app.querySelectorAll("[data-gav]").forEach((b) => (b.onclick = () => kesGarantiDeside([b.dataset.gav], true, Number(garF.find((x) => x.y.id === b.dataset.gav)?.montant || 0), garF.filter((x) => x.y.id === b.dataset.gav).map(({ y }) => kesJouLe(y.capture_le)))));
   $app.querySelectorAll("[data-gar]").forEach((b) => (b.onclick = () => kesGarantiDeside([b.dataset.gar], false, Number(garF.find((x) => x.y.id === b.dataset.gar)?.montant || 0))));
-  $app.querySelectorAll("[data-krv]").forEach((b) => (b.onclick = () => kesKrediDeside([b.dataset.krv], true, Number(krF.find((x) => x.y.id_transaction_credit === b.dataset.krv)?.montant || 0))));
+  $app.querySelectorAll("[data-krv]").forEach((b) => (b.onclick = () => kesKrediDeside([b.dataset.krv], true, Number(krF.find((x) => x.y.id_transaction_credit === b.dataset.krv)?.montant || 0), krF.filter((x) => x.y.id_transaction_credit === b.dataset.krv).map(({ y }) => jouKreTx(y)))));
   $app.querySelectorAll("[data-krr]").forEach((b) => (b.onclick = () => kesKrediDeside([b.dataset.krr], false, Number(krF.find((x) => x.y.id_transaction_credit === b.dataset.krr)?.montant || 0))));
-  document.getElementById("kes-kr-tout")?.addEventListener("click", () => kesKrediDeside(krF.map((x) => x.y.id_transaction_credit), true, sumMon(krF)));
+  document.getElementById("kes-kr-tout")?.addEventListener("click", () => kesKrediDeside(krF.map((x) => x.y.id_transaction_credit), true, sumMon(krF), krF.map(({ y }) => jouKreTx(y))));
   $app.querySelectorAll("[data-mok]").forEach((b) => (b.onclick = () => decideModif(M, b.dataset.mok, true)));
   $app.querySelectorAll("[data-mnon]").forEach((b) => (b.onclick = () => decideModif(M, b.dataset.mnon, false)));
 }
@@ -4406,9 +4457,10 @@ async function kesDeside(M, ids, ok) {
   const sèl = xs.length === 1 && (() => { const k = M.comptes.get(xs[0].id_compte_epargne); return non(k && M.clients.get(k.id_personne)); })();
   let motif = null;
   if (ok) {
-    if (!(await ui.ask({ titre: xs.length > 1 ? `${t("Valide")} ${xs.length} ${t("depo")}?` : "Valide depo sa a?", ok: "Valide", ikon: "✓",
-      tekst: "Ou konfime ou resevwa kach la. Balans kont kliyan yo ap monte touswit.",
-      detay: [...(sèl ? [["Kliyan", sèl]] : [["Depo", String(xs.length)]]), ["Total", gd(total)], ["Ajan", ajanL]] }))) return;
+    const av = kesAvetiDat(xs.map(kesJouDepo));
+    if (!(await ui.ask({ titre: av ? `⚠ ${av.n} ${t("depo se pa pou jodi a")}` : xs.length > 1 ? `${t("Valide")} ${xs.length} ${t("depo")}?` : "Valide depo sa a?", ok: "Valide", ikon: av ? "!" : "✓", danje: !!av,
+      tekst: (av ? t("Atansyon: gen depo ki gen yon lòt dat pase jodi a. Asire w kòb sa yo pa t deja remèt oswa konte nan yon lòt rapò.") + " " : "") + t("Ou konfime ou resevwa kach la. Balans kont kliyan yo ap monte touswit."),
+      detay: [...(sèl ? [["Kliyan", sèl]] : [["Depo", String(xs.length)]]), ["Total", gd(total)], ["Ajan", ajanL], ...(av ? [["Lòt dat", av.tekst]] : [])] }))) return;
   } else {
     motif = await ui.askText({ titre: xs.length > 1 ? `${t("Rejte")} ${xs.length} ${t("depo")} (${gd(total)})?` : `${t("Rejte depo sa a")} (${gd(total)})?`, label: "Rezon refi a", min: 3 });
     if (!motif) return;
