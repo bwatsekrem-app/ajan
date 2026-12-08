@@ -518,6 +518,12 @@ html[data-look] .chips.filt.kx-filt .chip { flex: 0 0 auto; min-width: max-conte
 .kes-k small { font-size: .72rem; color: var(--mut); }
 .kes-tool { grid-template-columns: 1fr; }
 .kes-tool .tx-sel:first-of-type { grid-column: auto; }
+.kes-dat { display: flex; gap: 6px; }
+.kes-dat select { flex: 1 1 auto; min-width: 0; }
+.kes-dat input { flex: 1 1 140px; min-width: 0; min-height: 44px; }
+.kes-lot { color: var(--warn); font-weight: 700; }
+.kes-avet { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin: 0 0 12px; }
+.kes-avet .btn { margin-top: 4px; }
 #kes .tabs { margin: 4px 0 12px; }
 .kes-tout { display: flex; align-items: center; gap: 10px; padding: 10px 4px; font-weight: 600; cursor: pointer; }
 .kes-tout input, .kes-chk input, .kes-gchk input { width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; accent-color: var(--pri); cursor: pointer; flex: none; }
@@ -550,7 +556,7 @@ details.rb:not([open]) > summary::after { transform: rotate(-90deg); }
 details.rb > summary > .mut { margin-left: auto; }
 details.rb > .list { padding: 0 10px 10px; }
 @media (min-width: 720px) {
-  .kes-tool { grid-template-columns: minmax(220px, 2fr) minmax(200px, 1fr); }
+  .kes-tool { grid-template-columns: minmax(220px, 2fr) minmax(220px, 1fr) minmax(200px, 1fr); }
   .row.kesr { grid-template-columns: 28px 60px minmax(0, 1fr) auto; }
   .row.kesr.kesr-kr { grid-template-columns: 60px minmax(0, 1fr) auto; }
   .row.kesr.kesr-kr .kes-mon { grid-column: 3; }
