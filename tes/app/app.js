@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.44";
+const APP_VERSION = "5.45";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -2867,6 +2867,7 @@ async function viewKrediFich(id) {
       ${!estKesye() && x._rete > 0 && !x._peJodi && !x._fbJodi && x._jodi ? `<button type="button" class="btn" id="kr-papeye">${t("Pa peye")}</button>` : ""}
       ${!estKesye() && x._rete > 0 ? `<a class="btn pri" id="kr-peye" href="#/kredi/${h(x.id_compte_credit)}/peye">＋ ${t("Anrejistre yon peman")}</a>` : ""}</span></div>
     <p>${badjKat(katKredi(x))} ${badjKredi(x)}</p>
+    ${monnenKat(M, null, x)}
     <div class="card"><dl class="kredi-dl">${dl.map(([k, v]) => `<div><dt>${t(k)}</dt><dd>${v}</dd></div>`).join("")}</dl></div>
     <h2>${t("Peman yo")}</h2>
     <div class="list tx-lis" id="kr-tx">${x._txTout.map((y) => { const kl = !estKesye() && !y._pending && y.validation_status !== "rejected"; return `<div class="row txr${y.validation_status === "rejected" ? " txr-anile" : ""}${kl ? " klik" : ""}" ${kl ? `data-krtx="${h(y.id_transaction_credit)}" role="button" tabindex="0"` : ""}><span class="txr-le"><b class="mono">${lèKout(y.capture_le || y.date_transaction) || "—"}</b><small>${datKout(jouKreTx(y))}</small></span>
@@ -2911,6 +2912,7 @@ async function viewKrediPeye(id, pen = false) {
   const sij = x._kache ? [[t("1 jou"), pj]] : [[t("1 jou"), Math.min(pj, x._rete)], ...(x._reta ? [[`${t("Reta")} + ${t("jodi a")}`, Math.min(x._reta + pj, x._rete)]] : []), [t("Tout sa ki rete"), x._rete]]
     .filter((v, i, a) => a.findIndex((w) => w[1] === v[1]) === i);
   $app.innerHTML = `${back}<h1>${t("Tranzaksyon kredi")}</h1>${tipKreTx(x, "peye")}
+  ${monnenKat(M, null, x)}
   <form id="f" class="card form" novalidate>
     <p>${badjKat(katKredi(x))} <b>${d(non(c))}</b> · ${d(x.no_compte || "")}${kane(x)}</p>
     <p class="mut sm">${t("Montan pa vèsman")} ${gd(pj)} · ${lisJou(x._jours)}${x._kache ? ` · ${t("Kliyan yon lòt ajan: balans kredi a kache.")}` : ` · ${t("rete")} ${gd(x._rete)}`}${x._reta ? ` · <span class="err-t">${t("reta")} ${gd(x._reta)} (${x._jouReta} ${t("jou")})</span>` : ""}</p>
@@ -3801,27 +3803,32 @@ const TIP_TX = [["D", "Depo"], ["FL", "Frè"], ["R", "Retrè"], ["V", "Viman"]];
 // ---------- Monnen ak Remiz ----------
 // Monnen: kliyan an bay plis kòb pase sa l dwe, ajan an pa gen monnen sou li → ajan an kenbe kòb la (kach li ogmante).
 // Remiz: ajan an remèt kliyan an monnen li (kach li diminye). Ni youn ni lòt pa touche balans kont lan ni kanè a.
-function monnenKat(M, k) {
-  if (!M.monnenDispo || k._pending || estKesye()) return "";
-  const dwe = M.monnenDwe(k.id_compte_epargne);
-  const id = h(k.id_compte_epargne);
-  return `<div class="card monnen-k${dwe > 0 ? " warn" : ""}" data-monnen-dwe="${dwe}"><div class="grow"><span class="mut sm">${t("Monnen kliyan an")}</span>
+function monnenKat(M, k, kr = null) {
+  if (!M.monnenDispo || estKesye()) return "";
+  if (kr ? kr._pending || !kr.id_compte_epargne : k._pending) return "";
+  const dwe = kr ? M.monnenDweKr(kr.id_compte_credit) : M.monnenDwe(k.id_compte_epargne);
+  const baz = kr ? `#/monnen-kr/${h(kr.id_compte_credit)}` : `#/monnen/${h(k.id_compte_epargne)}`;
+  return `<div class="card monnen-k${dwe > 0 ? " warn" : ""}" data-monnen-dwe="${dwe}"><div class="grow"><span class="mut sm">${t("Monnen kliyan an")}${kr ? ` · ${t("kredi")}` : ""}</span>
     <b>${dwe > 0 ? `${gd(dwe)} ${t("pou remèt")}` : t("Okenn monnen pou remèt")}</b></div>
-    <div class="monnen-b"><a class="btn sm" href="#/monnen/${id}/monnaie">${t("Kenbe monnen")}</a>${dwe > 0 ? `<a class="btn sm pri" href="#/monnen/${id}/remise">${t("Remèt monnen")}</a>` : ""}</div></div>`;
+    <div class="monnen-b"><a class="btn sm" href="${baz}/monnaie">${t("Kenbe monnen")}</a>${dwe > 0 ? `<a class="btn sm pri" href="${baz}/remise">${t("Remèt monnen")}</a>` : ""}</div></div>`;
 }
-async function viewMonnen(compteId, tip) {
+// krId: monnen sou yon kont kredi (compteId = kont epay ki lye ak kredi a). Li pa touche sa kliyan an dwe sou kredi a.
+async function viewMonnen(compteId, tip, krId = null) {
   const M = await S.model();
-  const k = M.comptes.get(compteId), c = k && M.clients.get(k.id_personne);
-  const back = `<a href="#/cycle/${h(compteId)}" class="back">‹ ${d(k?.no_compte || t("Cycle"))}</a>`;
-  if (!k || !M.monnenDispo) { $app.innerHTML = `${back}<p class="empty">${t("Opsyon sa a poko disponib.")}</p>`; return; }
-  const dwe = M.monnenDwe(compteId), rem = tip === "remise";
+  const kr = krId ? (await kreDone(M)).find((x) => x.id_compte_credit === krId) : null;
+  if (krId) compteId = kr?.id_compte_epargne || null;
+  const k = compteId && M.comptes.get(compteId), c = kr ? M.clients.get(kr.id_personne) : k && M.clients.get(k.id_personne);
+  const lyen = kr || krId ? `#/kredi/${h(krId)}` : `#/cycle/${h(compteId)}`;
+  const back = `<a href="${lyen}" class="back">‹ ${d((kr ? kr.no_compte : k?.no_compte) || t(krId ? "Kredi" : "Cycle"))}</a>`;
+  if ((krId ? !kr || !kr.id_compte_epargne : !k) || !M.monnenDispo) { $app.innerHTML = `${back}<p class="empty">${t("Opsyon sa a poko disponib.")}</p>`; return; }
+  const dwe = kr ? M.monnenDweKr(krId) : M.monnenDwe(compteId), rem = tip === "remise";
   if (rem && dwe <= 0) { $app.innerHTML = `${back}<h1>${t("Remèt monnen")}</h1><p class="empty">${t("Kliyan sa a pa gen monnen pou l resevwa.")}</p>`; return; }
-  const istorik = M.monnen.filter((x) => x.id_compte_epargne === compteId).sort((a, b) => String(b.capture_le).localeCompare(String(a.capture_le))).slice(0, 10);
+  const istorik = M.monnen.filter((x) => (kr ? x.id_compte_credit === krId : x.id_compte_epargne === compteId && !x.id_compte_credit)).sort((a, b) => String(b.capture_le).localeCompare(String(a.capture_le))).slice(0, 10);
   $app.innerHTML = `${back}
   <h1>${t(rem ? "Remèt monnen" : "Kenbe monnen kliyan an")}</h1>
-  <p class="mut">${badjKat("epay")} ${d(non(c))} · ${d(k.no_compte || "")}</p>
-  <p class="note info-note">${t(rem ? "Ou remèt kliyan an monnen ou te kenbe pou li. Kòb la soti nan kach ou. Balans kont lan ak kanè a pa chanje."
-    : "Kliyan an bay plis kòb pase sa l dwe, epi ou pa gen monnen sou ou. Ou kenbe kòb la: li antre nan kach ou, epi kliyan an gen monnen pou l resevwa. Balans kont lan ak kanè a pa chanje.")}</p>
+  <p class="mut">${kr ? badjKat(katKredi(kr)) : badjKat("epay")} ${d(non(c))} · ${d((kr ? kr.no_compte : k.no_compte) || "")}</p>
+  <p class="note info-note">${t(rem ? "Ou remèt kliyan an monnen ou te kenbe pou li. Kòb la soti nan kach ou." : "Kliyan an bay plis kòb pase sa l dwe, epi ou pa gen monnen sou ou. Ou kenbe kòb la: li antre nan kach ou, epi kliyan an gen monnen pou l resevwa.")}
+    ${t(kr ? "Sa kliyan an dwe sou kredi a ak kanè a pa chanje." : "Balans kont lan ak kanè a pa chanje.")}</p>
   ${dwe > 0 ? `<p class="note warn">${t("Kliyan an dwe resevwa")} <b>${gd(dwe)}</b> ${t("monnen")}.</p>` : ""}
   <form id="f" class="card form" novalidate>
     <label>${t("Montan (goud)")} *<input name="montant" type="number" inputmode="decimal" min="1" step="any" required ${rem ? `max="${dwe}" value="${dwe}"` : ""}></label>
@@ -3837,13 +3844,13 @@ async function viewMonnen(compteId, tip) {
     if (!(m > 0)) return (err.textContent = t("Mete montan an."));
     if (rem && m > dwe) return (err.textContent = `${t("Kliyan an dwe resevwa sèlman")} ${gd(dwe)}.`);
     if (!(await ui.ask({ titre: rem ? "Remèt monnen?" : "Kenbe monnen?", ok: "Konfime", ikon: rem ? "−" : "+", foto: c?.photo_url,
-      detay: [["Kliyan", non(c)], ["Kont", k.no_compte || ""], ["Montan (goud)", gd(m)],
-        ["Kach ou", rem ? `− ${gd(m)}` : `+ ${gd(m)}`], ["Monnen pou remèt apre", gd(dwe + (rem ? -m : m))], ["Balans kont lan", t("pa chanje")]] }))) return;
+      detay: [["Kliyan", non(c)], ["Kont", (kr ? kr.no_compte : k.no_compte) || ""], ["Montan (goud)", gd(m)],
+        ["Kach ou", rem ? `− ${gd(m)}` : `+ ${gd(m)}`], ["Monnen pou remèt apre", gd(dwe + (rem ? -m : m))], [kr ? "Sa kliyan an dwe sou kredi a" : "Balans kont lan", t("pa chanje")]] }))) return;
     f.querySelector("button[type=submit]").disabled = true;
-    await S.enqueue("monnen", { id: S.uuid(), compte: compteId, tip, montant: m, note: f.note.value.trim() || null, gps: await getGps(5000),
+    await S.enqueue("monnen", { id: S.uuid(), compte: compteId, ...(kr ? { kredi: krId } : {}), tip, montant: m, note: f.note.value.trim() || null, gps: await getGps(5000),
       capture_le: new Date().toISOString(), appareil: S.appareil() });
     toast(t(rem ? "Remiz monnen an anrejistre." : "Monnen an anrejistre."), "ok");
-    go(`#/cycle/${compteId}`);
+    go(kr ? `#/kredi/${krId}` : `#/cycle/${compteId}`);
   };
 }
 
@@ -4776,6 +4783,7 @@ async function render() {
   if ((m = r.match(/^#\/cycle\/([\w-]+)$/))) return viewCycle(m[1]);
   if ((m = r.match(/^#\/tx\/nouvo\/([\w-]+)$/))) return viewTxNew(m[1]);
   if ((m = r.match(/^#\/monnen\/([\w-]+)\/(monnaie|remise)$/))) return !estKesye() ? viewMonnen(m[1], m[2]) : go(`#/cycle/${m[1]}`);
+  if ((m = r.match(/^#\/monnen-kr\/([\w-]+)\/(monnaie|remise)$/))) return !estKesye() ? viewMonnen(null, m[2], m[1]) : go(`#/kredi/${m[1]}`);
   if (r === "#/param") return viewParam();
   if (r === "#/senk") return viewSenk();
   if (r === "#/istorik") return viewIstorik();
