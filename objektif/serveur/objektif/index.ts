@@ -1,0 +1,316 @@
+// objektif · Paj «Objektif mwa a» pou chak ajan (objektif/ sou GitHub Pages).
+// - Ajan ki sou app la: menm telefòn + modpas ak app la. Chif yo kalkile sou done Supabase, menm règ ak app la (kalkMetrik / statsTablo).
+// - Ajan ki poko sou app la: telefòn + PIN (tab objektif_ajan). Chif yo kalkile sou Airtable (baz Transactions mwa a), ak token
+//   ki sou sèvè a (sekrè TABLO_AIRTABLE_TOKEN). Navigatè a pa janm wè token an.
+// - Sesyon: jeton siyen (HMAC-SHA256), 7 jou, nan antèt «x-objektif-sesyon».
+// Aksyon (POST JSON { aksyon, ... }):
+//   konekte { idan, modpas }        → { sesyon, mwen }                      (piblik)
+//   done { sib? }                   → { mwen, ajan, x, res }               (sib: admin sèlman, { t: "sb", uid } oswa { t: "at", non })
+//   lis                             → { sb: [...], at: [...] }             (admin)
+//   ajan_sove { non, telefon, pin?, dat_debi?, aktif? }                    (admin) ajan Airtable: telefòn + PIN + dat debi
+import { createClient } from "npm:@supabase/supabase-js@2.45.4";
+
+const URL_ = Deno.env.get("SUPABASE_URL")!;
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const ANON = Deno.env.get("SUPABASE_ANON_KEY") || "";
+const db = createClient(URL_, SERVICE, { auth: { persistSession: false } });
+const AT = "https://api.airtable.com/v0/";
+const DOMEN_AJAN = "ajan.grandon.invalid";
+const FUSEAU = "America/Port-au-Prince";
+const DIRE_SESYON = 7 * 24 * 3600 * 1000;
+const KACH_MIN = 30; // done Airtable yo antre yon fwa pa jou: 30 minit kach ase
+// Baz Transactions mwa a (Airtable): tab ak chan yo
+const T_KONT = "tbl28EAQ49krPOUHR", T_TX = "tblwxrKMZqdRZtJ2n";
+const F = { // Compte Épargne
+  no: "fldhULDkcI2pKViMA", ts: "fldLBzQK9t9XoDsqj", stat: "fld0Ia7DmMKZfTqSu", plan: "fldrQUJxAa7pG2So8", kat: "fldeZKKvWoZYltsW3", ajan: "flds1UygB4u5KX77g",
+  // Transactions
+  dat: "fldVKy4GB8XD2F2ym", kol: "fldwaIhDX2Jn7W3cX", depo: "fldOr3pOp8WPEOowt", kont: "fld6AnYy6AQCQsp1T" };
+const KAT_NOUVO = ["Nouveau Compte", "Nouveau Client"];
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-objektif-sesyon",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+  "Access-Control-Max-Age": "86400",
+};
+const rep = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+const dòmi = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// ---------- Dat (lè Ayiti) ----------
+const fmtJou = new Intl.DateTimeFormat("en-CA", { timeZone: FUSEAU, year: "numeric", month: "2-digit", day: "2-digit" });
+const jouLokal = (d = new Date()) => fmtJou.format(d);
+const ajouteJou = (iso: string, n: number) => { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+const isoJou = (iso: string) => new Date(iso + "T12:00:00Z").getUTCDay() || 7; // 1 = lendi … 7 = dimanch
+function joursPeman(debut: string, fin: string, jours: number[] | null, feries: Set<string>) {
+  if (!jours?.length || !debut || !fin || fin < debut) return 0;
+  let n = 0;
+  for (let d = debut; d <= fin; d = ajouteJou(d, 1)) if (jours.includes(isoJou(d)) && !feries.has(d)) n++;
+  return n;
+}
+const JOU_TRAVAY = [1, 2, 3, 4, 5, 6];
+
+// ---------- Paramèt metrik (menm ak konfMetrik nan app la) ----------
+type Kf = { aktif: string[]; objektif: Record<string, number>; eskalye: number[]; debut: Record<string, string>; vet: number; jon: number };
+const METRIK_DEF: Record<string, number> = { mobilizasyon: 40000, kliyan_nouvo: 20, rekouvreman: 90 };
+function konfMetrik(c: any, sevis: string): Kf {
+  c = c || {};
+  const objektif = Object.fromEntries(Object.entries(METRIK_DEF).map(([k, v]) => [k, Number(c.objektif?.[k]) > 0 ? Number(c.objektif[k]) : v]));
+  const def = sevis === "epargne" ? [40000, 75000, 100000] : [40000, 75000, 100000, 125000, 150000, 175000];
+  return { aktif: Array.isArray(c.aktif) ? c.aktif.filter((k: string) => k in METRIK_DEF) : Object.keys(METRIK_DEF), objektif,
+    eskalye: Array.isArray(c.eskalye) && c.eskalye.length && c.eskalye.every((x: unknown) => Number(x) > 0) ? c.eskalye.map(Number) : def,
+    debut: c.debut && typeof c.debut === "object" ? c.debut : {},
+    vet: Number(c.vet) > 0 ? Number(c.vet) : 100, jon: Number(c.jon) >= 0 && c.jon != null ? Number(c.jon) : 80 };
+}
+function mwaAjan(debut: string | null, jodi: string) {
+  if (!debut || jodi < debut) return 1;
+  const [y1, m1, d1] = debut.split("-").map(Number), [y2, m2, d2] = jodi.split("-").map(Number);
+  return (y2 - y1) * 12 + (m2 - m1) - (d2 < d1 ? 1 : 0) + 1;
+}
+
+// ---------- Kalkil (menm ak kalkMetrik + statsTablo nan app.js) ----------
+type Kont = { id: string; pj: number; jp: number[]; deb: string; swiv: boolean; libSan: boolean; kolek: number };
+type Done = { jodi: string; feries: Set<string>; kf: Kf; deb: { dat: string | null; oto: boolean }; kont: Kont[]; depoMwen: [string, number][]; nouvo: string[] };
+function kalk(D: Done) {
+  const { jodi, feries, kf } = D;
+  const mwa1 = jodi.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
+  const deb = D.deb, nMwa = mwaAjan(deb.dat, jodi);
+  const d0 = deb.dat && deb.dat > mwa1 ? deb.dat : mwa1;
+  const jt = (a: string, b: string) => joursPeman(a, b, JOU_TRAVAY, feries);
+  const jPase = jt(d0, jodi), jTotal = jt(d0, mwaFen) || 1, jRete = Math.max(0, jTotal - jPase);
+  const rit = Math.max(jPase, 1) / jTotal;
+  const lendi = ajouteJou(jodi, 1 - isoJou(jodi)), samdi = ajouteJou(lendi, 5), l0 = deb.dat && deb.dat > lendi ? deb.dat : lendi;
+  const sJou = jt(l0, samdi), sPase = jt(l0, jodi < samdi ? jodi : samdi);
+  const som = (a: string, b: string) => D.depoMwen.filter(([j]) => j >= a && j <= b).reduce((s, [, m]) => s + Number(m || 0), 0);
+  const depo = som(d0, jodi), depoS = som(l0, jodi);
+  const nouvo = D.nouvo.filter((j) => j >= mwa1 && j <= jodi).length, nouvoS = D.nouvo.filter((j) => j >= lendi && j <= jodi).length;
+  // Rekouvreman mwa a
+  const ks = D.kont.map((k) => {
+    const dMwa = k.deb > mwa1 ? k.deb : mwa1;
+    const prevu = k.swiv && k.pj ? joursPeman(dMwa, jodi, k.jp, feries) * k.pj : 0;
+    const total = k.swiv && k.pj ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
+    return { ...k, prevu, total, plan: Math.min(k.kolek, prevu) };
+  });
+  const gen = ks.filter((k) => k.total > 0), dwe = gen.filter((k) => k.prevu > 0), swiv = ks.filter((k) => k.swiv);
+  const s = (l: typeof ks, f: (k: (typeof ks)[0]) => number) => l.reduce((a, k) => a + f(k), 0);
+  const mwaPrevu = s(gen, (k) => k.prevu), mwaPlan = s(gen, (k) => k.plan);
+  const kote = (val: number, obj: number) => { const p = obj > 0 ? Math.round((val / obj) * 100) : 0; return { p, eta: p >= kf.vet ? "vet" : p >= kf.jon ? "jon" : "wouj" }; };
+  const T = kf.eskalye[Math.min(nMwa, kf.eskalye.length) - 1];
+  const objK = kf.objektif.kliyan_nouvo;
+  const res: Record<string, any> = {
+    mobilizasyon: { val: jPase ? Math.round(depo / jPase) : 0, obj: T, nMwa, deb, depo,
+      sem: { obj: T * sJou, fe: depoS, ...kote(depoS, T * Math.max(sPase, 1)) },
+      fen: { proj: jPase ? Math.round((depo / jPase) * jTotal) : 0, objMwa: T * jTotal, bezwen: jRete ? Math.ceil(Math.max(0, T * jTotal - depo) / jRete) : 0 } },
+    kliyan_nouvo: { val: nouvo, obj: Math.max(1, Math.round(objK * rit)), objMwa: objK,
+      sem: { obj: Math.max(1, Math.round((objK * sJou) / jTotal)), fe: nouvoS, ...kote(nouvoS, Math.max(1, (objK * Math.max(sPase, 1)) / jTotal)) },
+      fen: { proj: jPase ? Math.round((nouvo / jPase) * jTotal) : 0, objMwa: objK, bezwen: Math.max(0, objK - nouvo) } },
+    rekouvreman: { val: mwaPrevu ? Math.round((mwaPlan / mwaPrevu) * 100) : 0, obj: kf.objektif.rekouvreman, san: !mwaPrevu,
+      fen: { rete: s(gen, (k) => Math.max(0, k.total - k.kolek)), total: s(gen, (k) => k.total), plan: mwaPlan, prevu: mwaPrevu,
+        tout: s(swiv, (k) => k.kolek), nSwiv: dwe.length,
+        eta: { ajou: dwe.filter((k) => k.kolek >= k.prevu).length, pasyel: dwe.filter((k) => k.kolek > 0 && k.kolek < k.prevu).length, zewo: dwe.filter((k) => !(k.kolek > 0)).length },
+        libSan: swiv.filter((k) => k.libSan).length } },
+  };
+  for (const r of Object.values(res)) Object.assign(r, kote(r.val, r.obj));
+  return { res, x: { jodi, jPase, jTotal, jRete, lendi, samdi, sJou, vet: kf.vet, jon: kf.jon, aktif: kf.aktif } };
+}
+
+// ---------- Sous 1: Supabase (ajan ki sou app la) ----------
+async function doneSb(uid: string, sevis: string): Promise<Done> {
+  const { data, error } = await db.rpc("objektif_done_sb", { p_uid: uid, p_sevis: sevis });
+  if (error) throw new Error(error.message);
+  const jodi: string = data.jodi, mwa1 = jodi.slice(0, 8) + "01";
+  const feries = new Set<string>(data.feries || []);
+  const kf = konfMetrik(data.paramet, sevis);
+  const paKont = new Map<string, [string, number][]>();
+  for (const [id, j, m] of data.depo_kont as [string, string, number][]) (paKont.get(id) || paKont.set(id, []).get(id)!).push([j, Number(m)]);
+  const kont: Kont[] = (data.kont as any[]).map((k) => {
+    const tx = paKont.get(k.id) || [];
+    const kolek = tx.filter(([j]) => j >= mwa1 && j <= jodi).reduce((a, [, m]) => a + m, 0);
+    let pj = Number(k.plan || 0), libSan = false;
+    if (k.lib === true) { // Plan Libre: montan atann fikse, sinon mwayèn depo 3 dènye mwa konplè yo pa jou peman
+      let atann: number | null = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
+      if (!atann) {
+        const d3 = new Date(mwa1 + "T12:00:00Z"); d3.setUTCMonth(d3.getUTCMonth() - 3);
+        const d3s = d3.toISOString().slice(0, 10), de = k.deb > d3s ? k.deb : d3s, a = ajouteJou(mwa1, -1);
+        const nj = de <= a ? joursPeman(de, a, k.jp, feries) : 0;
+        const som = nj ? tx.filter(([j]) => j >= de && j <= a).reduce((x, [, m]) => x + m, 0) : 0;
+        atann = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
+      }
+      pj = Number(atann || 0); libSan = !atann;
+    }
+    return { id: k.id, pj, jp: k.jp || [], deb: k.deb, swiv: !k.fenmen, libSan, kolek };
+  });
+  const deb = kf.debut[uid] ? { dat: kf.debut[uid], oto: false } : { dat: data.debi_oto || null, oto: true };
+  return { jodi, feries, kf, deb, kont, depoMwen: (data.depo_mwen as [string, number][]).map(([j, m]) => [j, Number(m)]), nouvo: data.nouvo || [] };
+}
+
+// ---------- Sous 2: Airtable (ajan ki poko sou app la) ----------
+async function atLis(baz: string, tab: string, formil: string, chan: string[], token: string) {
+  const tout: any[] = [];
+  let off: string | undefined;
+  for (let n = 0; n < 60; n++) {
+    const u = new URL(AT + baz + "/" + tab);
+    u.searchParams.set("filterByFormula", formil);
+    u.searchParams.set("returnFieldsByFieldId", "true");
+    u.searchParams.set("pageSize", "100");
+    for (const c of chan) u.searchParams.append("fields[]", c);
+    if (off) u.searchParams.set("offset", off);
+    let r = await fetch(u, { headers: { Authorization: `Bearer ${token}` } });
+    if (r.status === 429) { await dòmi(1500); r = await fetch(u, { headers: { Authorization: `Bearer ${token}` } }); }
+    if (!r.ok) throw new Error(`Airtable ${r.status}: ${(await r.text()).slice(0, 200)}`);
+    const j = await r.json();
+    tout.push(...(j.records || []));
+    off = j.offset;
+    if (!off) break;
+    await dòmi(210);
+  }
+  return tout.map((x) => x.fields || {});
+}
+const non1 = (v: any) => (v && typeof v === "object" ? v.name : v) ?? null;
+async function doneAt(non: string, datDebi: string | null): Promise<Done> {
+  const token = Deno.env.get("TABLO_AIRTABLE_TOKEN") || "";
+  if (!token) throw new Error("Sekrè TABLO_AIRTABLE_TOKEN pa konfigire.");
+  const jodiReyel = jouLokal(), mwa1 = jodiReyel.slice(0, 8) + "01";
+  const [{ data: bz }, { data: fr }, { data: pa }] = await Promise.all([
+    db.from("sync_airtable_baz").select("base_id").eq("cle", jodiReyel.slice(0, 7)).maybeSingle(),
+    db.from("grandon_jours_feries").select("jour"),
+    db.from("grandon_paramet").select("vale").eq("kle", "tablo_metrik").maybeSingle()]);
+  if (!bz?.base_id) throw new Error(`Pa gen baz Airtable pou mwa ${jodiReyel.slice(0, 7)} (sync_airtable_baz).`);
+  const feries = new Set<string>((fr || []).map((x: any) => x.jour));
+  const kf = konfMetrik(pa?.vale?.epargne, "epargne");
+  const kle = `at:${bz.base_id}:${non}:${jodiReyel}`;
+  const { data: kach } = await db.from("objektif_kach").select("vale, le").eq("kle", kle).maybeSingle();
+  let brit: { kont: any[]; tx: any[] };
+  if (kach && Date.now() - new Date(kach.le).getTime() < KACH_MIN * 60000) brit = kach.vale;
+  else {
+    const N = non.replace(/'/g, "\\'"), depi = ajouteJou(mwa1, -8);
+    const [kont, tx] = await Promise.all([
+      atLis(bz.base_id, T_KONT, `AND({Collecteur par défaut}='${N}',OR({Statut Activite}='Actif',IS_AFTER({Timestamp},'${depi}')))`, [F.no, F.ts, F.stat, F.plan, F.kat, F.ajan], token),
+      atLis(bz.base_id, T_TX, `AND({Depot}>0,IS_AFTER({Date},'${depi}'),OR({Collecteur}='${N}',({Collecteur par défaut (Compte Epargne)}&'')='${N}'))`, [F.dat, F.kol, F.depo, F.kont], token)]);
+    brit = { kont: kont.map((k) => [k[F.no], k[F.ts], k[F.stat], k[F.plan], non1(k[F.kat]), k[F.ajan]]), tx: tx.map((t) => [t[F.dat], non1(t[F.kol]), t[F.depo], t[F.kont]]) };
+    await db.from("objektif_kach").upsert({ kle, vale: brit, le: new Date().toISOString() });
+    await db.from("objektif_kach").delete().lt("le", new Date(Date.now() - 3 * 864e5).toISOString());
+  }
+  // Airtable resevwa tranzaksyon yo nan demen: jou referans lan se dènye jou ki gen done nan mwa a (sinon dènye jou travay anvan jodi a).
+  const dat = brit.tx.map((t) => String(t[0] || "")).filter((j) => j >= mwa1 && j <= jodiReyel).sort();
+  let jodi = dat.length ? dat[dat.length - 1] : jodiReyel;
+  if (!dat.length) { jodi = ajouteJou(jodiReyel, -1); while (jodi > mwa1 && (isoJou(jodi) === 7 || feries.has(jodi))) jodi = ajouteJou(jodi, -1); if (jodi < mwa1) jodi = mwa1; }
+  const paKont = new Map<string, number>();
+  for (const [j, , m, no] of brit.tx) if (no && j >= mwa1 && j <= jodi) paKont.set(no, (paKont.get(no) || 0) + Number(m || 0));
+  const kreye = (ts: string) => (ts ? jouLokal(new Date(ts)) : mwa1);
+  const kont: Kont[] = brit.kont.filter((k) => k[2] === "Actif").map((k) => {
+    const plan = Number(k[3] || 0);
+    return { id: k[0], pj: plan >= 50 ? plan : 0, jp: JOU_TRAVAY, deb: kreye(k[1]), swiv: true, libSan: plan < 50, kolek: paKont.get(k[0]) || 0 };
+  });
+  const nouvo = brit.kont.filter((k) => KAT_NOUVO.includes(k[4])).map((k) => kreye(k[1])).filter((j) => j >= ajouteJou(mwa1, -8));
+  const depoMwen = brit.tx.filter((t) => t[1] === non).map((t) => [t[0], Number(t[2] || 0)] as [string, number]);
+  return { jodi, feries, kf, deb: { dat: datDebi, oto: !datDebi }, kont, depoMwen, nouvo };
+}
+
+// ---------- Sesyon siyen ----------
+const enc = new TextEncoder();
+let kleHmac: CryptoKey | null = null;
+async function kle() {
+  if (!kleHmac) {
+    const baz = await crypto.subtle.digest("SHA-256", enc.encode("objektif-sesyon:" + SERVICE));
+    kleHmac = await crypto.subtle.importKey("raw", baz, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+  }
+  return kleHmac;
+}
+const b64u = (b: ArrayBuffer | Uint8Array) => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const deb64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+async function siyen(p: Record<string, unknown>) {
+  const kò = b64u(enc.encode(JSON.stringify({ ...p, exp: Date.now() + DIRE_SESYON })));
+  return kò + "." + b64u(await crypto.subtle.sign("HMAC", await kle(), enc.encode(kò)));
+}
+type Mwen = { t: "sb"; uid: string; non: string; role: string; sevis: string; admin: boolean } | { t: "at"; non: string; dat_debi: string | null; admin: false };
+const sevisDe = (s: string[] | null) => (s?.includes("epargne") ? "epargne" : s?.[0] || "grandon");
+async function ajanSb(uid: string): Promise<Mwen | null> {
+  const { data: a } = await db.from("grandon_ajan").select("user_id, nom, role, actif, sevis").eq("user_id", uid).maybeSingle();
+  if (!a || !a.actif) return null;
+  return { t: "sb", uid: a.user_id, non: a.nom, role: a.role, sevis: sevisDe(a.sevis), admin: ["admin", "manager"].includes(a.role) };
+}
+async function ajanAt(non: string, pv?: string): Promise<Mwen | null> {
+  const { data: a } = await db.from("objektif_ajan").select("non_airtable, dat_debi, aktif, pin_hash").eq("non_airtable", non).maybeSingle();
+  if (!a || !a.aktif) return null;
+  if (pv !== undefined && (a.pin_hash || "").slice(-8) !== pv) return null; // PIN chanje → sesyon an tonbe
+  return { t: "at", non: a.non_airtable, dat_debi: a.dat_debi, admin: false };
+}
+async function sesyon(req: Request): Promise<Mwen | null> {
+  const t = req.headers.get("x-objektif-sesyon") || "";
+  if (!t.includes(".")) return null;
+  const [kò, sig] = t.split(".");
+  try {
+    if (!(await crypto.subtle.verify("HMAC", await kle(), deb64u(sig), enc.encode(kò)))) return null;
+    const p = JSON.parse(new TextDecoder().decode(deb64u(kò)));
+    if (!p.exp || p.exp < Date.now()) return null;
+    return p.t === "sb" ? await ajanSb(p.uid) : p.t === "at" ? await ajanAt(p.non, p.pv) : null;
+  } catch { return null; }
+}
+const telefon8 = (t: unknown) => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("509")) d = d.slice(3); return /^\d{8}$/.test(d) ? d : null; };
+const piblik = (m: Mwen) => (m.t === "sb" ? { t: m.t, non: m.non, admin: m.admin, sous: "app" } : { t: m.t, non: m.non, admin: false, sous: "airtable" });
+
+async function konekte(idan: string, modpas: string) {
+  const s = String(idan || "").trim(), t8 = telefon8(s);
+  const email = s.includes("@") ? s.toLowerCase() : t8 ? `509${t8}@${DOMEN_AJAN}` : null;
+  if (!email || !modpas) return rep(400, { ere: "Mete nimewo telefòn ou (8 chif) ak modpas ou." });
+  // 1) Kont app la
+  const r = await fetch(`${URL_}/auth/v1/token?grant_type=password`, { method: "POST", headers: { apikey: ANON, "Content-Type": "application/json" }, body: JSON.stringify({ email, password: modpas }) });
+  if (r.ok) {
+    const j = await r.json();
+    const m = await ajanSb(j.user?.id);
+    if (m) return rep(200, { sesyon: await siyen({ t: "sb", uid: (m as any).uid }), mwen: piblik(m) });
+  } else await r.body?.cancel();
+  // 2) Ajan Airtable: telefòn + PIN
+  if (t8) {
+    const { data, error } = await db.rpc("objektif_pin_verifye", { p_telefon: `509${t8}`, p_pin: modpas });
+    if (error) return rep(500, { ere: error.message });
+    if (data?.bloke) return rep(429, { ere: "Twòp esè. Tann 15 minit epi eseye ankò." });
+    if (data?.ok) { const m = await ajanAt(data.non); if (m) return rep(200, { sesyon: await siyen({ t: "at", non: data.non, pv: data.pv }), mwen: piblik(m) }); }
+  }
+  return rep(401, { ere: "Telefòn oswa modpas / PIN nan pa bon." });
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+  if (req.method !== "POST") return rep(405, { ere: "POST sèlman" });
+  let b: any;
+  try { b = await req.json(); } catch { return rep(400, { ere: "JSON pa bon" }); }
+  try {
+    if (b.aksyon === "konekte") return await konekte(b.idan, String(b.modpas || ""));
+    const mwen = await sesyon(req);
+    if (!mwen) return rep(401, { ere: "Sesyon an fini. Konekte ankò.", sesyon: false });
+    if (b.aksyon === "done") {
+      let sib: Mwen | null = mwen;
+      if (b.sib) {
+        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        // Admin: yon ajan Airtable ka parèt menm si l poko gen telefòn + PIN (non Collecteur a sifi).
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
+        if (!sib) return rep(404, { ere: "Ajan sa a pa egziste." });
+      }
+      const D = sib.t === "sb" ? await doneSb(sib.uid, sib.sevis) : await doneAt(sib.non, sib.dat_debi);
+      return rep(200, { mwen: piblik(mwen), ajan: { non: sib.non, sous: sib.t === "sb" ? "app" : "airtable" }, ...kalk(D), jodi_reyel: jouLokal() });
+    }
+    if (!mwen.admin) return rep(403, { ere: "Admin sèlman." });
+    if (b.aksyon === "lis") {
+      const [{ data: sb }, { data: at }] = await Promise.all([
+        db.from("grandon_ajan").select("user_id, nom, role, sevis").eq("actif", true).eq("role", "agent").order("nom"),
+        db.from("objektif_ajan").select("non_airtable, telefon, dat_debi, aktif, pin_hash").order("non_airtable")]);
+      return rep(200, { sb: (sb || []).map((a: any) => ({ uid: a.user_id, non: a.nom, sevis: sevisDe(a.sevis) })),
+        at: (at || []).map((a: any) => ({ non: a.non_airtable, telefon: a.telefon, dat_debi: a.dat_debi, aktif: a.aktif, gen_pin: !!a.pin_hash })) });
+    }
+    if (b.aksyon === "ajan_sove") {
+      const non = String(b.non || "").trim(), t8 = b.telefon ? telefon8(b.telefon) : null, pin = String(b.pin || "");
+      if (!non) return rep(400, { ere: "Non Airtable ajan an obligatwa." });
+      if (b.telefon && !t8) return rep(400, { ere: "Telefòn nan dwe gen 8 chif." });
+      if (pin && !/^\d{4,8}$/.test(pin)) return rep(400, { ere: "PIN nan dwe gen 4 a 8 chif." });
+      if (b.dat_debi && !/^\d{4}-\d{2}-\d{2}$/.test(b.dat_debi)) return rep(400, { ere: "Dat debi a pa bon." });
+      const { error } = await db.rpc("objektif_ajan_sove", { p_non: non, p_telefon: t8 ? `509${t8}` : "", p_pin: pin, p_dat_debi: b.dat_debi || null, p_aktif: b.aktif !== false });
+      if (error) return rep(400, { ere: /unique|duplicate/i.test(error.message) ? "Telefòn sa a deja sou yon lòt ajan." : error.message });
+      return rep(200, { ok: true });
+    }
+    return rep(400, { ere: "Aksyon enkoni" });
+  } catch (e) {
+    return rep(500, { ere: String((e as Error)?.message || e) });
+  }
+});
