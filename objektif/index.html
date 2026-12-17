@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ht">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1830">
+<meta name="robots" content="noindex">
+<title>Objektif mwa a · Bwat Sekrèm</title>
+<link rel="icon" href="../ikon-koule.png">
+<style>
+  :root { --bg: #0b1830; --kat: #13213f; --liy: #24365c; --tx: #eef3fb; --mut: #9fb0cc; --vet: #4fd1a5; --jon: #f2c14e; --wouj: #f28b8b; --ble: #7cc4ff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--tx); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.45; }
+  button, input, select { font: inherit; color: inherit; }
+  a { color: var(--ble); }
+  .tet { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid var(--liy); background: #0e1c38; position: sticky; top: 0; z-index: 5; }
+  .tet img { height: 28px; }
+  .tet b { font-size: 1.15rem; }
+  .tet .dwat { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .btn { background: #1c2d52; border: 1px solid var(--liy); border-radius: 10px; padding: 9px 14px; cursor: pointer; }
+  .btn:hover { background: #24396a; }
+  .btn.pri { background: var(--vet); border-color: var(--vet); color: #06241b; font-weight: 700; }
+  .btn.sm { padding: 6px 10px; font-size: .88rem; }
+  main { max-width: 1180px; margin: 0 auto; padding: 18px; }
+  .mut { color: var(--mut); } .sm { font-size: .88rem; }
+  .kat { background: var(--kat); border: 1px solid var(--liy); border-radius: 14px; padding: 18px; }
+  /* Koneksyon */
+  .kon { max-width: 400px; margin: 9vh auto 0; }
+  .kon h1 { margin: 0 0 4px; font-size: 1.4rem; }
+  label { display: block; margin-top: 14px; font-size: .9rem; color: var(--mut); }
+  input, select { width: 100%; margin-top: 5px; padding: 12px; border-radius: 10px; border: 1px solid var(--liy); background: #0c1a35; }
+  input:focus, select:focus, .btn:focus-visible { outline: 2px solid var(--ble); outline-offset: 1px; }
+  .ere { color: var(--wouj); min-height: 1.3em; margin: 10px 0 0; }
+  /* Ajan */
+  .ajan { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; flex-wrap: wrap; }
+  .ava { width: 44px; height: 44px; border-radius: 50%; background: #23472f; display: grid; place-items: center; font-weight: 700; flex: none; }
+  .ajan h1 { margin: 0; font-size: 1.3rem; }
+  .ajan select { width: auto; min-width: 220px; margin: 0 0 0 auto; }
+  .sek-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+  .sek-h h2 { margin: 0; font-size: .82rem; letter-spacing: .09em; text-transform: uppercase; color: var(--mut); }
+  .gri { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .metrik .n { color: var(--mut); font-size: .92rem; }
+  .metrik > b { display: block; font-size: 1.75rem; line-height: 1.2; margin: 2px 0; }
+  .metrik > b small { font-size: .95rem; font-weight: 600; }
+  .metrik b { white-space: nowrap; }
+  .metrik > small { display: block; color: var(--tx); }
+  .bar { display: block; height: 6px; border-radius: 4px; background: #2a3a5e; margin: 10px 0 8px; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 4px; background: var(--k); }
+  .m-vet { --k: var(--vet); } .m-jon { --k: var(--jon); } .m-wouj { --k: var(--wouj); }
+  .eta { font-size: .92rem; } .eta b { color: var(--k); }
+  .pt { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--k); margin-right: 6px; }
+  .blok { border-top: 1px dashed var(--liy); margin-top: 14px; padding-top: 12px; display: grid; gap: 4px; }
+  .blok > small { color: var(--mut); }
+  .kv { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; padding: 4px 0; }
+  .kv span { color: var(--mut); } .kv b { font-size: 1.05rem; text-align: right; white-space: nowrap; } .kv b small { display: block; font-weight: 400; color: var(--mut); font-size: .8rem; }
+  .chips { background: #1a2a4d; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+  .chips > b { font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+  .chips div { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 6px; font-size: .92rem; }
+  .not { margin-top: 16px; }
+  .skel { height: 260px; border-radius: 14px; background: linear-gradient(90deg, #13213f 25%, #1a2b50 50%, #13213f 75%); background-size: 200% 100%; animation: sk 1.2s infinite; }
+  @keyframes sk { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .skel { animation: none; } }
+  /* Admin */
+  dialog { background: var(--kat); color: var(--tx); border: 1px solid var(--liy); border-radius: 14px; padding: 18px; width: min(680px, 94vw); }
+  dialog::backdrop { background: rgba(3, 8, 20, .7); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--liy); }
+  .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 520px) { .f2 { grid-template-columns: 1fr; } .ajan select { margin-left: 0; width: 100%; } }
+</style>
+</head>
+<body>
+<header class="tet"><img src="../ikon-blan.png" alt=""><b>Bwat Sekrèm</b><span class="mut sm" id="anv"></span><span class="dwat" id="tet-dwat"></span></header>
+<main id="app"></main>
+<dialog id="dlg"></dialog>
+<script>
+"use strict";
+// Fonksyon sèvè a. «?tes» nan adrès la = vèsyon tès la.
+const TES = new URLSearchParams(location.search).has("tes") || /\/tes\//.test(location.pathname);
+const API = "https://fdsuyqbscrnityotpmbc.supabase.co/functions/v1/" + (TES ? "objektif-tes" : "objektif");
+const KLE = "objektif-sesyon" + (TES ? "-tes" : "");
+const $app = document.getElementById("app"), $dwat = document.getElementById("tet-dwat"), $dlg = document.getElementById("dlg");
+if (TES) document.getElementById("anv").textContent = "· TÈS";
+let sesyon = localStorage.getItem(KLE) || "", mwen = null, lis = null, sib = null;
+try { mwen = JSON.parse(localStorage.getItem(KLE + "-mwen") || "null"); } catch { mwen = null; }
+
+const h = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const nb = (n) => Math.round(Number(n) || 0).toLocaleString("fr-FR").replace(/[\u202f\u00a0]/g, " ");
+const gd = (n) => `${nb(n)} G`;
+const datFr = (iso, o = { day: "numeric", month: "short", year: "numeric" }) => new Date(iso + "T12:00:00Z").toLocaleDateString("fr-FR", { ...o, timeZone: "UTC" });
+const kout = (iso) => datFr(iso, { day: "numeric", month: "short" });
+const ETA = { vet: "Vèt", jon: "Jòn", wouj: "Wouj" };
+
+async function apel(aksyon, ko = {}) {
+  let r;
+  try { r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-objektif-sesyon": sesyon }, body: JSON.stringify({ aksyon, ...ko }) }); }
+  catch { throw new Error("Pa gen koneksyon entènèt. Eseye ankò."); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && aksyon !== "konekte") { dekonekte(); throw new Error(j.ere || "Konekte ankò."); }
+  if (!r.ok) throw new Error(j.ere || `Erè ${r.status}`);
+  return j;
+}
+function dekonekte() { sesyon = ""; mwen = null; lis = null; sib = null; localStorage.removeItem(KLE); localStorage.removeItem(KLE + "-mwen"); paj(); }
+
+// ---------- Koneksyon ----------
+function pajKonekte(mesaj = "") {
+  $dwat.innerHTML = "";
+  $app.innerHTML = `<form class="kat kon" id="f">
+    <h1>Objektif mwa a</h1><p class="mut sm" style="margin:0">Konekte pou w wè kote w ye sou objektif ou yo.</p>
+    <label for="idan">Telefòn (8 chif)</label><input id="idan" name="idan" inputmode="numeric" autocomplete="username" required>
+    <label for="modpas">Modpas app la, oswa PIN ou</label><input id="modpas" name="modpas" type="password" autocomplete="current-password" required>
+    <p class="ere" role="alert">${h(mesaj)}</p>
+    <button class="btn pri" style="width:100%">Konekte</button>
+    <p class="mut sm">Si w sou app Bwat Sekrèm nan, sèvi ak menm telefòn ak modpas la. Sinon, mande manadjè w PIN ou.</p></form>`;
+  const f = document.getElementById("f");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const b = f.querySelector("button"), err = f.querySelector(".ere");
+    b.disabled = true; b.textContent = "Ap konekte…"; err.textContent = "";
+    try {
+      const j = await apel("konekte", { idan: f.idan.value, modpas: f.modpas.value });
+      sesyon = j.sesyon; mwen = j.mwen; localStorage.setItem(KLE, sesyon); localStorage.setItem(KLE + "-mwen", JSON.stringify(mwen)); paj();
+    } catch (x) { err.textContent = x.message; b.disabled = false; b.textContent = "Konekte"; }
+  };
+}
+
+// ---------- Kat metrik yo (menm prezantasyon ak app la) ----------
+const pt = (e) => `<i class="pt m-${e}" aria-hidden="true"></i>`;
+function katMob(r, x) {
+  const s = r.sem, f = r.fen;
+  return `<div class="kat metrik m-${r.eta}"><span class="n">Moyenne mobilisation</span>
+    <b>${gd(r.val)}<small> / jou</small></b>
+    <small>Objektif ${gd(r.obj)} / jou ${r.deb.dat ? ` · Mwa ${r.nMwa} depi ${datFr(r.deb.dat)}${r.deb.oto ? " (estimasyon)" : ""}` : ""}</small>
+    <span class="bar"><i style="width:${Math.min(100, r.p)}%"></i></span>
+    <span class="eta">${pt(r.eta)}<b>${ETA[r.eta]} · ${r.p}%</b> <span class="mut">· ${gd(r.depo)} / ${x.jPase} jou</span></span>
+    <div class="blok m-${s.eta}"><span>${pt(s.eta)}<b>Semèn sa a</b> <small class="mut">${kout(x.lendi)} – ${kout(x.samdi)}</small></span>
+      <span>Objektif <b>${gd(s.obj)}</b> · fè deja <b>${gd(s.fe)}</b>${s.obj > s.fe ? ` · rete <b>${gd(s.obj - s.fe)}</b>` : " ✓"}</span>
+      <small>Samdi a, w ap evalye sou total depo semèn nan konpare ak objektif la.</small></div>
+    <div class="blok"><b>Fen mwa a</b>
+      <span>Si w kenbe ritm sa a: <b>${gd(f.proj)}</b> sou ${gd(f.objMwa)} (${f.objMwa ? Math.round((f.proj / f.objMwa) * 100) : 0}%)</span>
+      ${x.jRete ? `<span>Pou rive sou objektif la: <b>${gd(f.bezwen)}</b> / jou pou ${x.jRete} jou ki rete yo</span>` : ""}</div></div>`;
+}
+function katNouvo(r, x) {
+  const s = r.sem, f = r.fen;
+  return `<div class="kat metrik m-${r.eta}"><span class="n">Nouvo kliyan mwa a</span>
+    <b>${r.val}</b><small>Objektif ${r.objMwa} · jiska jodi a ${r.obj}</small>
+    <span class="bar"><i style="width:${Math.min(100, r.p)}%"></i></span>
+    <span class="eta">${pt(r.eta)}<b>${ETA[r.eta]} · ${r.p}%</b></span>
+    <div class="blok m-${s.eta}"><span>${pt(s.eta)}<b>Semèn sa a</b> <small class="mut">${kout(x.lendi)} – ${kout(x.samdi)}</small></span>
+      <span>Objektif <b>${s.obj}</b> · fè deja <b>${s.fe}</b>${s.obj > s.fe ? ` · rete <b>${s.obj - s.fe}</b>` : " ✓"}</span>
+      <small>Samdi a, w ap evalye sou kantite nouvo kliyan semèn nan.</small></div>
+    <div class="blok"><b>Fen mwa a</b>
+      <span>Si w kenbe ritm sa a: <b>${f.proj}</b> sou ${f.objMwa} kliyan</span>
+      ${f.bezwen ? `<span>Rete <b>${f.bezwen}</b> kliyan pou ${x.jRete} jou ki rete yo</span>` : ""}</div></div>`;
+}
+function katRek(r) {
+  if (r.san) return `<div class="kat metrik"><span class="n">Rekouvreman mwa a</span><b>—</b><small>Pa gen peman prevwa nan mwa a.</small></div>`;
+  const f = r.fen;
+  return `<div class="kat metrik m-${r.eta}"><span class="n">Rekouvreman mwa a</span>
+    <b>${r.val}%</b><small>Objektif ${r.obj}%</small>
+    <span class="bar"><i style="width:${Math.min(100, r.p)}%"></i></span>
+    <span class="eta">${pt(r.eta)}<b>${ETA[r.eta]} · ${r.p}%</b> <span class="mut">· ${gd(f.plan)} / ${gd(f.prevu)}</span></span>
+    <div class="blok"><b>Pòtfèy la mwa a</b>
+      <span class="kv"><span>Dwe pou tout mwa a</span><b>${gd(f.total)}</b></span>
+      <span class="kv"><span>Deja peye sou plan</span><b>${gd(f.plan)}<small>sou ${gd(f.prevu)} jiska jodi a</small></b></span>
+      <span class="kv"><span>Rete pou kolekte</span><b>${gd(f.rete)}</b></span>
+      <div class="chips"><b>${f.nSwiv} kliyan nan swivi</b><div>
+        <span class="m-vet">${pt("vet")}<b>${f.eta.ajou}</b> ajou</span><span class="m-jon">${pt("jon")}<b>${f.eta.pasyel}</b> pa peye tout</span>
+        <span class="m-wouj">${pt("wouj")}<b>${f.eta.zewo}</b> pa peye anyen</span></div></div>
+      <span class="kv"><span>Total kolekte mwa a <small>(enfòmasyon)</small></span><b>${gd(f.tout)}</b></span>
+      ${f.libSan ? `<small>${f.libSan} kont Plan Libre san montan atann: yo pa konte.</small>` : ""}</div></div>`;
+}
+
+// ---------- Paj prensipal ----------
+async function paj() {
+  if (!sesyon) return pajKonekte();
+  const tet = () => {
+    $dwat.innerHTML = `${mwen?.admin ? `<button class="btn sm" id="b-adm">Ajan Airtable</button>` : ""}<button class="btn sm" id="b-rf" aria-label="Rafrechi" title="Rafrechi">↻</button><button class="btn sm" id="b-dek">Dekonekte</button>`;
+    document.getElementById("b-dek").onclick = dekonekte;
+    document.getElementById("b-rf").onclick = paj;
+    if (mwen?.admin) document.getElementById("b-adm").onclick = admin;
+  };
+  tet();
+  $app.innerHTML = `<div class="gri"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><p class="mut sm not" role="status">Ap chaje chif yo…</p>`;
+  let d;
+  try {
+    d = await apel("done", sib ? { sib } : {});
+    mwen = d.mwen; localStorage.setItem(KLE + "-mwen", JSON.stringify(mwen)); tet();
+    if (mwen.admin && !lis) lis = await apel("lis");
+  } catch (e) {
+    if (!sesyon) return pajKonekte(e.message);
+    $app.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p><button class="btn" onclick="paj()">Eseye ankò</button></div>`;
+    return;
+  }
+  const { res, x, ajan } = d, at = ajan.sous === "airtable";
+  const opt = (v, t, s) => `<option value="${h(v)}"${s ? " selected" : ""}>${h(t)}</option>`;
+  const chwa = mwen.admin && lis ? `<select id="chwa" aria-label="Chwazi yon ajan">${opt("", "Mwen menm", !sib)}
+    <optgroup label="Sou app la">${lis.sb.map((a) => opt("sb:" + a.uid, a.non, sib?.uid === a.uid)).join("")}</optgroup>
+    <optgroup label="Sou Airtable">${lis.at.map((a) => opt("at:" + a.non, a.non, sib?.non === a.non)).join("")}</optgroup></select>` : "";
+  const kat = { mobilizasyon: () => katMob(res.mobilizasyon, x), kliyan_nouvo: () => katNouvo(res.kliyan_nouvo, x), rekouvreman: () => katRek(res.rekouvreman) };
+  $app.innerHTML = `<div class="ajan"><span class="ava" aria-hidden="true">${h((ajan.non || "?")[0].toUpperCase())}</span>
+      <div><h1>${h(ajan.non)}</h1><span class="mut sm">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>${chwa}</div>
+    <div class="sek-h"><h2>Objektif mwa a</h2><span class="mut sm">${x.jPase}/${x.jTotal} jou travay</span></div>
+    <div class="gri">${x.aktif.map((k) => kat[k]()).join("")}</div>
+    <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
+      Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
+  const c = document.getElementById("chwa");
+  if (c) c.onchange = () => { const [t, v] = c.value.split(/:(.*)/); sib = !c.value ? null : t === "sb" ? { t, uid: v } : { t, non: v }; paj(); };
+}
+
+// ---------- Admin: ajan Airtable (telefòn + PIN + dat debi) ----------
+async function admin() {
+  try { lis = await apel("lis"); } catch (e) { return alert(e.message); }
+  const tel = (t) => (t || "").replace(/^509/, "");
+  $dlg.innerHTML = `<h2 style="margin-top:0">Ajan ki sou Airtable</h2>
+    <p class="mut sm">«Non Airtable» la dwe egzakteman non Collecteur a nan Airtable (egzanp: Juliana). Ajan an konekte ak telefòn li + PIN nan.</p>
+    <div style="overflow:auto;max-height:38vh"><table><thead><tr><th>Non Airtable</th><th>Telefòn</th><th>Dat debi</th><th>PIN</th><th></th></tr></thead><tbody>
+    ${lis.at.map((a, i) => `<tr><td>${h(a.non)}${a.aktif ? "" : " <span class='mut'>(dezaktive)</span>"}</td><td>${h(tel(a.telefon)) || "—"}</td><td>${a.dat_debi ? datFr(a.dat_debi) : "—"}</td><td>${a.gen_pin ? "✓" : "—"}</td><td><button class="btn sm" data-i="${i}">Chanje</button></td></tr>`).join("") || `<tr><td colspan="5" class="mut">Poko gen ajan.</td></tr>`}
+    </tbody></table></div>
+    <form id="fa"><div class="f2">
+      <label>Non Airtable<input name="non" required></label><label>Telefòn (8 chif)<input name="telefon" inputmode="numeric"></label>
+      <label>PIN (4 a 8 chif)<input name="pin" inputmode="numeric" autocomplete="off" placeholder="kite vid pou pa chanje l"></label><label>Dat debi<input name="dat_debi" type="date"></label></div>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="aktif" checked style="width:auto;margin:0"> Aktif</label>
+      <p class="ere" role="alert"></p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="fa-f">Fèmen</button><button class="btn pri">Anrejistre</button></div></form>`;
+  const f = document.getElementById("fa");
+  $dlg.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const a = lis.at[b.dataset.i]; f.non.value = a.non; f.telefon.value = tel(a.telefon); f.dat_debi.value = a.dat_debi || ""; f.aktif.checked = a.aktif; f.pin.value = ""; f.pin.focus(); }));
+  document.getElementById("fa-f").onclick = () => $dlg.close();
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const err = f.querySelector(".ere"); err.textContent = "";
+    try { await apel("ajan_sove", { non: f.non.value, telefon: f.telefon.value, pin: f.pin.value, dat_debi: f.dat_debi.value, aktif: f.aktif.checked }); lis = null; admin(); }
+    catch (x) { err.textContent = x.message; }
+  };
+  if (!$dlg.open) $dlg.showModal();
+}
+paj();
+</script>
+</body>
+</html>

@@ -70,11 +70,12 @@ function mwaAjan(debut: string | null, jodi: string) {
 
 // ---------- Kalkil (menm ak kalkMetrik + statsTablo nan app.js) ----------
 type Kont = { id: string; pj: number; jp: number[]; deb: string; swiv: boolean; libSan: boolean; kolek: number };
-type Done = { jodi: string; feries: Set<string>; kf: Kf; deb: { dat: string | null; oto: boolean }; kont: Kont[]; depoMwen: [string, number][]; nouvo: string[] };
+type Done = { jodi: string; feries: Set<string>; kf: Kf; deb: { dat: string | null; oto: boolean }; kont: Kont[]; depoMwen: [string, number][]; nouvo: string[]; sanDat?: boolean };
 function kalk(D: Done) {
   const { jodi, feries, kf } = D;
   const mwa1 = jodi.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
-  const deb = D.deb, nMwa = mwaAjan(deb.dat, jodi);
+  // San dat debi (ajan Airtable ki poko gen dat): dènye mach eskalye a (ajan ki la depi lontan).
+  const deb = D.deb, nMwa = deb.dat || !D.sanDat ? mwaAjan(deb.dat, jodi) : kf.eskalye.length;
   const d0 = deb.dat && deb.dat > mwa1 ? deb.dat : mwa1;
   const jt = (a: string, b: string) => joursPeman(a, b, JOU_TRAVAY, feries);
   const jPase = jt(d0, jodi), jTotal = jt(d0, mwaFen) || 1, jRete = Math.max(0, jTotal - jPase);
@@ -204,7 +205,7 @@ async function doneAt(non: string, datDebi: string | null): Promise<Done> {
   });
   const nouvo = brit.kont.filter((k) => KAT_NOUVO.includes(k[4])).map((k) => kreye(k[1])).filter((j) => j >= ajouteJou(mwa1, -8));
   const depoMwen = brit.tx.filter((t) => t[1] === non).map((t) => [t[0], Number(t[2] || 0)] as [string, number]);
-  return { jodi, feries, kf, deb: { dat: datDebi, oto: !datDebi }, kont, depoMwen, nouvo };
+  return { jodi, feries, kf, deb: { dat: datDebi, oto: !datDebi }, kont, depoMwen, nouvo, sanDat: !datDebi };
 }
 
 // ---------- Sesyon siyen ----------
