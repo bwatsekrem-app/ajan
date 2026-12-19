@@ -1295,7 +1295,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       Object.entries(ST_AT).map(([k, [l]]) => `${l} : ${(gwoup[k] || []).length}`).join(" · ") + `</div>`;
     if ((SY.at.erè || []).length) h += `<div class="err">${esc(SY.at.erè.join("\n"))}</div>`;
     if (SY.at.koupe) h += `<div class="err">Twòp liy : lis la koupe. Chwazi yon peryòd pi kout.</div>`;
-    const tab = (lis, chk) => `<div class="wrap"><table><tr>${chk ? "<th></th>" : ""}<th>Dat</th><th>Kont</th><th>Kliyan</th><th>Kolòn</th><th>Montan</th><th>Solde Airtable</th><th>Kolektè</th></tr>${lis.map((o) =>
+    const tab = (lis, chk) => `<div class="wrap"><table><tr>${chk ? '<th><input type="checkbox" class="atTout" title="Chwazi tout liy seksyon sa a" aria-label="Chwazi tout"></th>' : ""}<th>Dat</th><th>Kont</th><th>Kliyan</th><th>Kolòn</th><th>Montan</th><th>Solde Airtable</th><th>Kolektè</th></tr>${lis.map((o) =>
       `<tr>${chk ? `<td><input type="checkbox" class="atC" value="${esc(kle(o))}"></td>` : ""}<td>${fd(o.jou)}</td><td>${esc(o.kod)}</td><td style="text-align:left">${esc(o.non || "")}</td><td style="text-align:left">${esc(o.kolon)}${o.alet ? ' <span class="chip av">alèt</span>' : ""}</td><td>${nf(o.m)}</td><td>${nf(o.solde)}</td><td style="text-align:left">${esc(o.kolekte)}</td></tr>`).join("")}</table></div>`;
     const nouvo = gwoup.nouvo || [];
     const depo = nouvo.filter((o) => !o.alet), alet = nouvo.filter((o) => o.alet);
@@ -1315,6 +1315,15 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     $("syB").innerHTML = h;
     // Chak seksyon gen pwòp kaz li : bouton an pran sa ki chwazi nan menm seksyon an
     $("syB").querySelectorAll("button[data-ak]").forEach((b) => (b.onclick = () => aksyonAt(b)));
+    // Kaz « Chwazi tout » anlè chak tablo : li make/demake tout liy tablo a ; li swiv sa w chwazi youn pa youn
+    $("syB").querySelectorAll("table").forEach((t) => {
+      const tout = t.querySelector(".atTout"); if (!tout) return;
+      const cs = [...t.querySelectorAll(".atC")];
+      const swiv = () => { const n = cs.filter((c) => c.checked).length; tout.checked = n > 0 && n === cs.length; tout.indeterminate = n > 0 && n < cs.length; };
+      tout.onchange = () => { cs.forEach((c) => (c.checked = tout.checked)); swiv(); };
+      cs.forEach((c) => c.addEventListener("change", swiv));
+      swiv();
+    });
   }
   async function aksyonAt(b) {
     const blok = b.parentElement.previousElementSibling;
