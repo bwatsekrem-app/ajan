@@ -444,6 +444,10 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   const KAT_L = { epargne: "Epay", credit: "Kredi", grandon: "Grandon" };
   const ncT = (o) => (o.nc && o.nc !== o.kod ? o.nc : o.nc ? "= " : "—");
   const RA = { lis: null, jou: null, det: null, detK: null, detF: "tout", msg: "" };
+  // Lè kont lan parèt nan lis la (rapo_iregilye_vi) — lè Ayiti
+  const viF = (o) => { if (!o.vi) return "—"; const t = new Date(o.vi.le).toLocaleString("fr-FR", { timeZone: "America/Port-au-Prince", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }).replace(",", ""); return (o.vi.apepre ? "≤ " : "") + t; };
+  const viJou = (o) => (o.vi ? new Date(o.vi.le).toLocaleDateString("en-CA", { timeZone: "America/Port-au-Prince" }) : null);
+  const viNouvo = (o) => !!o.vi && !o.vi.apepre && viJou(o) === RA.jou;
   const TIP_RA = { ekar: ["Balans diferan", "er"], pa_sb: ["Pa sou Supabase", "er"], pa_at: ["Pa sou Airtable", "er"], doub: ["Doub", "av"], negatif: ["Negatif", "er"], ajan_diferan: ["Ajan diferan", "av"] };
   async function chajeRapo() {
     const deb = new Date(Date.now() - 45 * 864e5).toISOString().slice(0, 10);
@@ -529,14 +533,15 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     if (RA.detK && RA.det) {
       const [kat, aj] = RA.detK.split("|");
       const F = ["tout", ...Object.keys(TIP_RA)];
-      const lis = RA.det.filter((o) => RA.detF === "tout" || o.tip.includes(RA.detF));
+      const lis = RA.det.filter((o) => RA.detF === "tout" || (RA.detF === "nouvo" ? viNouvo(o) : o.tip.includes(RA.detF)));
+      const nNv = RA.det.filter(viNouvo).length;
       h += `<div class="kat" id="raDet"><div class="row" style="justify-content:space-between;flex-wrap:wrap"><h2>${esc(aj)} · ${KAT_L[kat] || kat} · kont pou korije (${RA.det.length})</h2>
         <div class="row noprint" style="gap:6px"><button id="raPrD">⎙ Enprime</button><button id="raCsv">⤓ CSV</button><button id="raFem">Fèmen</button></div></div>
-        <div class="chips noprint" style="margin:8px 0">${F.map((t) => `<button data-raf="${t}" ${RA.detF === t ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>${t === "tout" ? "Tout" : TIP_RA[t][0]} (${t === "tout" ? RA.det.length : RA.det.filter((o) => o.tip.includes(t)).length})</button>`).join("")}</div>
-        <div class="wrap"><table><tr><th>Kont Airtable</th><th>Kont Supabase</th><th style="text-align:left">Kliyan</th><th style="text-align:left">Pwoblèm</th><th>Airtable</th><th>Supabase</th><th>Ekar</th><th>Poko voye</th><th style="text-align:left">Ajan (Airtable / Supabase)</th></tr>
+        <div class="chips noprint" style="margin:8px 0">${F.map((t) => `<button data-raf="${t}" ${RA.detF === t ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>${t === "tout" ? "Tout" : TIP_RA[t][0]} (${t === "tout" ? RA.det.length : RA.det.filter((o) => o.tip.includes(t)).length})</button>`).join("")}<button data-raf="nouvo" ${RA.detF === "nouvo" ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>Nouvo jodi a (${nNv})</button></div>
+        <div class="wrap"><table><tr><th>Kont Airtable</th><th>Kont Supabase</th><th style="text-align:left">Kliyan</th><th style="text-align:left">Pwoblèm</th><th>Airtable</th><th>Supabase</th><th>Ekar</th><th>Poko voye</th><th style="text-align:left">Ajan (Airtable / Supabase)</th><th title="Lè kont lan te parèt nan lis la pou premye fwa (lè Ayiti). « ≤ » : dat apeprè, kont lan te deja nan lis la anvan lè sa a.">Parèt nan lis</th></tr>
         ${lis.map((o) => `<tr><td>${esc(o.kod)}</td><td>${esc(ncT(o))}</td><td style="text-align:left">${esc(o.non)}</td><td style="text-align:left">${o.tip.map((t) => `<span class="chip ${TIP_RA[t]?.[1] || "av"}">${esc(TIP_RA[t]?.[0] || t)}</span>`).join(" ")}${o.n_at > 1 ? ` <span class="mut">${o.n_at}× Airtable</span>` : ""}${o.n_sb > 1 ? ` <span class="mut">${o.n_sb}× Supabase</span>` : ""}</td>
           <td>${nf(o.at)}</td><td>${nf(o.sb)}</td>${o.ekar == null ? "<td>—</td>" : Math.round(o.ekar) === 0 ? '<td class="okc">0</td>' : `<td class="ekar">${o.ekar > 0 ? "+" : ""}${nf(o.ekar)}</td>`}
-          <td>${o.pa_voye ? nf(o.pa_voye) : ""}</td><td style="text-align:left">${esc(o.ajan_at || "—")} / ${esc(o.ajan_sb || "—")}</td></tr>`).join("")}</table></div>
+          <td>${o.pa_voye ? nf(o.pa_voye) : ""}</td><td style="text-align:left">${esc(o.ajan_at || "—")} / ${esc(o.ajan_sb || "—")}</td><td style="white-space:nowrap" title="${o.vi?.apepre ? "Apeprè : kont lan te deja nan lis la anvan lè sa a" : ""}">${esc(viF(o))}${viNouvo(o) ? ' <span class="chip av">Nouvo</span>' : ""}</td></tr>`).join("")}</table></div>
         ${RA.det.length >= 600 ? `<div class="note">Lis la limite a 600 kont.</div>` : ""}</div>`;
     }
     // Evolisyon
@@ -588,9 +593,9 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     return h + `<tr class="tot"><td class="l">Total</td><td>${nf(S.at)}</td><td>${nf(S.sb)}</td><td>${S.at === S.sb ? "Wi" : "Non"}</td><td>${nf(S.lat)}</td><td>${nf(S.lsb)}</td><td>${ekP(S.lat - S.lsb)}</td><td>${nf(S.bon)}</td><td>${nf(S.ir)}</td><td></td><td></td></tr></table>`;
   }
   function tabIregP(lis, kolKorije) {
-    return `<table><thead><tr><th class="l">#</th><th class="l">Kont Airtable</th><th class="l">Kont Supabase</th><th class="l">Kliyan</th><th class="l">Pwoblèm</th><th>Airtable</th><th>Supabase</th><th>Ekar</th><th>Poko voye</th>${kolKorije ? '<th style="width:55px">Korije ✓</th><th class="l" style="width:22%">Nòt</th>' : '<th class="l">Ajan AT / SB</th>'}</tr></thead>
+    return `<table><thead><tr><th class="l">#</th><th class="l">Kont Airtable</th><th class="l">Kont Supabase</th><th class="l">Kliyan</th><th class="l">Pwoblèm</th><th>Airtable</th><th>Supabase</th><th>Ekar</th><th>Poko voye</th><th>Parèt nan lis</th>${kolKorije ? '<th style="width:55px">Korije ✓</th><th class="l" style="width:22%">Nòt</th>' : '<th class="l">Ajan AT / SB</th>'}</tr></thead>
       ${lis.map((o, i) => `<tr><td class="l">${i + 1}</td><td class="l">${esc(o.kod)}</td><td class="l">${esc(ncT(o))}</td><td class="l">${esc(o.non)}</td><td class="l">${o.tip.map(tipT).join(" + ")}${o.n_at > 1 ? ` (${o.n_at}× AT)` : ""}${o.n_sb > 1 ? ` (${o.n_sb}× SB)` : ""}</td>
-        <td>${nf(o.at)}</td><td>${nf(o.sb)}</td><td>${ekP(o.ekar)}</td><td>${o.pa_voye ? nf(o.pa_voye) : ""}</td>${kolKorije ? "<td></td><td></td>" : `<td class="l">${esc(o.ajan_at || "—")} / ${esc(o.ajan_sb || "—")}</td>`}</tr>`).join("")}</table>`;
+        <td>${nf(o.at)}</td><td>${nf(o.sb)}</td><td>${ekP(o.ekar)}</td><td>${o.pa_voye ? nf(o.pa_voye) : ""}</td><td>${esc(viF(o))}</td>${kolKorije ? "<td></td><td></td>" : `<td class="l">${esc(o.ajan_at || "—")} / ${esc(o.ajan_sb || "—")}</td>`}</tr>`).join("")}</table>`;
   }
   const antetP = (tit, jou) => `<h1>${esc(tit)}</h1><div class="sub">Rapò ${fd(jou)} · kalkile ${esc(new Date((RA.lis.find((x) => x.jou === jou) || {}).kalkile_le || Date.now()).toLocaleString("fr-FR"))} · enprime ${esc(new Date().toLocaleString("fr-FR"))}</div>`;
   const NOT_P = `<div class="nòt">Lajan Supabase = balans Supabase korije pou tranzaksyon Kès valide ki poko rive nan Airtable. Kredi : balans ki rete. Kont Supabase : « = » si se menm nimewo ak kont Airtable la. Kont Airtable ki pa sou Supabase ak balans 0 (« vid ») pa konte kòm iregilarite.</div>`;
@@ -643,8 +648,20 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
   }
   function enprimeDetay() {
     const [kat, aj] = RA.detK.split("|");
-    const lis = RA.det.filter((o) => RA.detF === "tout" || o.tip.includes(RA.detF));
-    enprimeDok(`Detay ${aj} ${RA.jou}`, antetP(`${aj} · ${KAT_L[kat] || kat} · kont pou korije${RA.detF === "tout" ? "" : " · " + tipT(RA.detF)} (${lis.length})`, RA.jou) + tabIregP(lis, true) + NOT_P);
+    const lis = RA.det.filter((o) => RA.detF === "tout" || (RA.detF === "nouvo" ? viNouvo(o) : o.tip.includes(RA.detF)));
+    enprimeDok(`Detay ${aj} ${RA.jou}`, antetP(`${aj} · ${KAT_L[kat] || kat} · kont pou korije${RA.detF === "tout" ? "" : " · " + (RA.detF === "nouvo" ? "Nouvo jodi a" : tipT(RA.detF))} (${lis.length})`, RA.jou) + tabIregP(lis, true) + NOT_P);
+  }
+  async function chajeVi(kat, aj, lis) {
+    // istwa : premye fwa chak kont parèt nan lis la (seri ki te louvri lè rapò sa a te kalkile)
+    if (!lis.length) return;
+    const kl = (RA.lis.find((x) => x.jou === RA.jou && x.kat === kat && x.ajan === aj) || {}).kalkile_le;
+    const { data, error } = await sb.from("rapo_iregilye_vi").select("kod, premye_vi, fini_le, apepre").eq("kat", kat).eq("ajan", aj).order("premye_vi", { ascending: false }).limit(5000);
+    if (error) return;
+    const lim = kl ? new Date(kl).getTime() + 60e3 : Infinity;
+    for (const o of lis) {
+      const v = (data || []).find((r) => r.kod === o.kod && new Date(r.premye_vi).getTime() <= lim && (!r.fini_le || new Date(r.fini_le).getTime() > lim - 60e3));
+      o.vi = v ? { le: v.premye_vi, apepre: v.apepre } : null;
+    }
   }
   function bRapo() {
     if ($("raGo")) $("raGo").onclick = kalkileRapo;
@@ -656,15 +673,16 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       const [kat, aj] = b.dataset.rad.split("|");
       const { data, error } = await sb.from("rapo_ajan_jou").select("iregilye").eq("jou", RA.jou).eq("kat", kat).eq("ajan", aj).maybeSingle();
       if (error) { RA.msg = `<div class="err">${esc(error.message)}</div>`; return vRapo(); }
-      RA.det = data?.iregilye || []; RA.detK = b.dataset.rad; RA.detF = "tout"; vRapo();
+      RA.det = data?.iregilye || []; RA.detK = b.dataset.rad; RA.detF = "tout";
+      await chajeVi(kat, aj, RA.det); vRapo();
       $("raDet")?.scrollIntoView({ behavior: "smooth" });
     }));
     document.querySelectorAll("[data-raf]").forEach((b) => (b.onclick = () => { RA.detF = b.dataset.raf; vRapo(); $("raDet")?.scrollIntoView(); }));
     if ($("raFem")) $("raFem").onclick = () => { RA.det = null; RA.detK = null; vRapo(); };
     if ($("raCsv")) $("raCsv").onclick = () => {
       const [kat, aj] = RA.detK.split("|");
-      const rows = [["Kont Airtable", "Kont Supabase", "Kliyan", "Pwoblem", "Airtable", "Supabase", "Ekar", "Poko voye", "Ajan Airtable", "Ajan Supabase"],
-        ...RA.det.map((o) => [o.kod, o.nc || "", o.non, o.tip.map((t) => TIP_RA[t]?.[0] || t).join(" + "), o.at ?? "", o.sb ?? "", o.ekar ?? "", o.pa_voye ?? "", o.ajan_at || "", o.ajan_sb || ""])];
+      const rows = [["Kont Airtable", "Kont Supabase", "Kliyan", "Pwoblem", "Airtable", "Supabase", "Ekar", "Poko voye", "Ajan Airtable", "Ajan Supabase", "Paret nan lis (le Ayiti)"],
+        ...RA.det.map((o) => [o.kod, o.nc || "", o.non, o.tip.map((t) => TIP_RA[t]?.[0] || t).join(" + "), o.at ?? "", o.sb ?? "", o.ekar ?? "", o.pa_voye ?? "", o.ajan_at || "", o.ajan_sb || "", o.vi ? viF(o) : ""])];
       const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + csv], { type: "text/csv" }));
       a.download = `rapo-${aj}-${kat}-${RA.jou}.csv`; a.click();
