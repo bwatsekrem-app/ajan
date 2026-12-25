@@ -622,7 +622,31 @@ function panFich(D, pers, F) {
 }
 
 // ---------- Renouvèlman: kont ouvè ki gen balans 0 sou kanè a ----------
-const kontRenouvel = (D) => D.kont.filter((k) => !k.fenmen && k.sol != null && Number(k.sol) <= 0);
+const EKATE_PWOD = false; // ekate fo alèt Renouvèlman: tès sèlman jiskaske li pase an prod
+const EKATE = () => TES || EKATE_PWOD;
+const kont0 = (D) => D.kont.filter((k) => !k.fenmen && k.sol != null && Number(k.sol) <= 0);
+const kontRenouvel = (D) => kont0(D).filter((k) => !(EKATE() && k.ek)); // alèt aktif yo (san sa ki ekate yo)
+const kontEkate = (D) => (EKATE() ? kont0(D).filter((k) => k.ek) : []);
+function dlgEkate(k, non) {
+  $dlg.innerHTML = `<h2 style="margin-top:0">Ekate alèt la</h2>
+    <p class="sm">Kont <b>${h(k.no || "")}</b> · ${h(non)}</p>
+    <p class="mut sm">Alèt la ap soti nan lis la. Li ap remonte otomatikman si kliyan an pa fè okenn depo nan <b>3 jou</b>, oswa si li fè depo epi kont lan retounen a 0.</p>
+    <label for="ek-m">Rezon (opsyonèl)</label><textarea id="ek-m" rows="3" maxlength="300" style="width:100%;margin-top:5px;padding:10px;border-radius:10px;border:1px solid var(--liy);font:inherit" placeholder="Egz.: kliyan an deja renouvle, l ap depoze demen…"></textarea>
+    <p class="ere" id="ek-e" role="alert"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:8px"><button class="btn" id="ek-a">Anile</button><button class="btn pri" id="ek-ok">Ekate</button></div>`;
+  if (!$dlg.open) $dlg.showModal();
+  document.getElementById("ek-a").onclick = () => $dlg.close();
+  document.getElementById("ek-ok").onclick = async (e) => {
+    e.target.disabled = true;
+    try { await apel("renouvel_ekate", { id: k.id, motif: document.getElementById("ek-m").value, ...(sib ? { sib } : {}) }); $dlg.close(); DET = { k: null, d: null, p: null }; rannTab(); }
+    catch (er) { document.getElementById("ek-e").textContent = er.message; e.target.disabled = false; }
+  };
+}
+async function retabli(id, btn) {
+  btn.disabled = true;
+  try { await apel("renouvel_retabli", { id, ...(sib ? { sib } : {}) }); DET = { k: null, d: null, p: null }; rannTab(); }
+  catch (er) { btn.disabled = false; alert(er.message); }
+}
 function badjRenouvel(D) {
   const a = document.querySelector('#side a[data-t="renouvel"]'); if (!a || !D || D.san) return;
   const n = kontRenouvel(D).length; let b = a.querySelector(".badj");
@@ -636,7 +660,8 @@ function panRenouvel(D) {
   const ls = kontRenouvel(D).sort((a, b) => String(b.denye || "").localeCompare(String(a.denye || "")) || non(a.pers).localeCompare(non(b.pers), "fr"));
   const j = (d) => (d ? Math.round((Date.parse(D.jodi + "T12:00:00Z") - Date.parse(d + "T12:00:00Z")) / 864e5) : null);
   const G = { nouvo: ls.filter((k) => j(k.denye) != null && j(k.denye) <= 7), mwa: ls.filter((k) => j(k.denye) != null && j(k.denye) > 7 && j(k.denye) <= 30), vye: ls.filter((k) => j(k.denye) == null || j(k.denye) > 30) };
-  const f = G[DET.fn] ? DET.fn : "tout", vi = f === "tout" ? ls : G[f];
+  const ek = kontEkate(D);
+  const f = G[DET.fn] || (DET.fn === "ekate" && ek.length) ? DET.fn : "tout", vi = f === "tout" ? ls : f === "ekate" ? ek : G[f];
   const kl = new Set(ls.map((k) => k.pers)).size;
   const katN = (k, t, n, c, sou) => `<div class="kat" style="--k:var(--${c})" data-fn="${k}" role="button" tabindex="0" title="Klike pou wè lis la"${f === k ? " data-akt" : ""}><span>${t}</span><b>${n}</b><span>${sou}</span></div>`;
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fn="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
@@ -644,15 +669,19 @@ function panRenouvel(D) {
     <div class="kpis">${katN("tout", "Kont ak balans 0", ls.length, "wouj", `${kl} kliyan`)}
       ${katN("nouvo", "Resan: 7 dènye jou", G.nouvo.length, "jon", "dènye tranzaksyon ≤ 7 jou")}
       ${katN("mwa", "8 a 30 jou", G.mwa.length, "ble", "dènye tranzaksyon")}
-      ${katN("vye", "Plis pase 30 jou", G.vye.length, "mut", "san tranzaksyon depi lè sa a")}</div>
-    <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("nouvo", "≤ 7 jou", G.nouvo.length, "jon")}${b("mwa", "8–30 jou", G.mwa.length, "ble")}${b("vye", "> 30 jou", G.vye.length, "mut")}<span style="margin-left:auto">${btnPr}</span></div>
-    <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kont</th><th>Kliyan</th><th>Telefòn</th><th class="n" title="Kantite kont OUVÈ kliyan an genyen">Nb kont</th><th>Kredi</th><th class="n">Plan</th><th>Sik</th><th class="n">Sou kanè</th><th class="n">Depo mwa</th><th title="Dènye tranzaksyon sou kont lan">Dènye</th></tr></thead><tbody>
+      ${katN("vye", "Plis pase 30 jou", G.vye.length, "mut", "san tranzaksyon depi lè sa a")}
+      ${EKATE() ? katN("ekate", "Ekate (fo alèt)", ek.length, "liy", "ap remonte apre 3 jou san depo") : ""}</div>
+    <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("nouvo", "≤ 7 jou", G.nouvo.length, "jon")}${b("mwa", "8–30 jou", G.mwa.length, "ble")}${b("vye", "> 30 jou", G.vye.length, "mut")}${EKATE() && ek.length ? b("ekate", "Ekate", ek.length, "liy") : ""}<span style="margin-left:auto">${btnPr}</span></div>
+    <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kont</th><th>Kliyan</th><th>Telefòn</th><th class="n" title="Kantite kont OUVÈ kliyan an genyen">Nb kont</th><th>Kredi</th><th class="n">Plan</th><th>Sik</th><th class="n">Sou kanè</th><th class="n">Depo mwa</th><th title="Dènye tranzaksyon sou kont lan">Dènye</th>${EKATE() ? `<th class="noprint">${f === "ekate" ? "Ekate" : ""}</th>` : ""}</tr></thead><tbody>
     ${vi.map((k) => { const n = nOuv.get(k.pers) || 1; return `<tr><td>${h(k.no || "—")}</td><td>${lk(k.pers, non(k.pers))}</td><td>${h(moun.get(k.pers)?.tel || "—")}</td>
       <td class="n"><span class="chip ${n > 1 ? "c-ble" : "c-mut"} nb">${n}</span></td><td>${kr(k.pers)}</td><td class="n">${k.lib ? "Libre " : ""}${gd(k.plan)}</td>
       <td data-v="${h(k.dfin || k.deb || "")}">${k.deb ? datKout(k.deb, D.jodi).replace(/class="[^"]*"/, "") : "—"}${k.dfin ? ` → ${datKout(k.dfin, D.jodi).replace(/class="[^"]*"/, "")}` : ""}</td>
-      <td class="n"><b class="err-t">${gd(k.sol)}</b></td><td class="n">${gd(k.kolek)}</td><td data-v="${h(k.denye || "")}">${datKout(k.denye, D.jodi)}</td></tr>`; }).join("") || `<tr><td colspan="10" class="mut">Okenn kont ouvè pa gen balans 0. 👍</td></tr>`}</tbody></table></div>
+      <td class="n"><b class="err-t">${gd(k.sol)}</b></td><td class="n">${gd(k.kolek)}</td><td data-v="${h(k.denye || "")}">${datKout(k.denye, D.jodi)}</td>${!EKATE() ? "" : k.ek
+        ? `<td class="noprint" data-v="${h(k.ek.jiska)}"><span class="mut sm" title="${h((k.ek.motif ? "Rezon: " + k.ek.motif + " · " : "") + "Ekate pa " + (k.ek.pa || "?"))}">jiska ${h(datFr(String(k.ek.jiska).slice(0, 10), { day: "numeric", month: "short" }))}</span> <button class="btn sm" data-retabli="${h(k.id)}">Retabli</button></td>`
+        : `<td class="noprint"><button class="btn sm" data-ekate="${h(k.id)}" title="Fo alèt: retire l nan lis la">Ekate</button></td>`}</tr>`; }).join("") || `<tr><td colspan="11" class="mut">${f === "ekate" ? "Okenn alèt pa ekate." : "Okenn kont ouvè pa gen balans 0. 👍"}</td></tr>`}</tbody></table></div>
     <p class="mut sm not">Yon kont parèt isit la depi li ouvè e balans li sou kanè a rive 0 G. Li soti nan lis la lè kliyan an fè yon nouvo depo, oswa lè kont lan fèmen.
-      Sèvi ak lis sa a pou rele kliyan yo epi pwopoze yo renouvle (nouvo sik, nouvo plan). «Dènye» = dat dènye tranzaksyon an (souvan retrè ki te mete l a 0).</p>`;
+      Sèvi ak lis sa a pou rele kliyan yo epi pwopoze yo renouvle (nouvo sik, nouvo plan). «Dènye» = dat dènye tranzaksyon an (souvan retrè ki te mete l a 0).${EKATE() ? `
+      <b>Ekate</b> yon fo alèt retire l nan lis la; li remonte otomatikman si kliyan an pa fè depo nan 3 jou, oswa si li fè depo epi kont lan retounen a 0.` : ""}</p>`;
 }
 
 let METRIK_H = "", AJAN_SOUS = "app";
@@ -693,6 +722,11 @@ async function rannTab() {
   pan.querySelectorAll("[data-ft]").forEach((x) => (x.onclick = () => { DET.ft = x.dataset.ft; rannTab(); }));
   pan.querySelectorAll("[data-fo]").forEach((x) => (x.onclick = () => { DET.fo = x.dataset.fo; rannTab(); }));
   pan.querySelectorAll("[data-fn]").forEach((x) => (x.onclick = () => { DET.fn = x.dataset.fn; rannTab(); }));
+  if (t === "renouvel") {
+    const nonP = (p) => D.moun.find((m) => m.pers === p)?.non || "";
+    pan.querySelectorAll("[data-ekate]").forEach((x) => (x.onclick = () => { const k = D.kont.find((y) => y.id === x.dataset.ekate); if (k) dlgEkate(k, nonP(k.pers)); }));
+    pan.querySelectorAll("[data-retabli]").forEach((x) => (x.onclick = () => retabli(x.dataset.retabli, x)));
+  }
   // Kat KPI yo: klike → lis la (desann jiska tablo a)
   pan.querySelectorAll('.kpis [role="button"]').forEach((x) => {
     const go = x.onclick; x.onclick = () => { DET.desann = true; go(); };

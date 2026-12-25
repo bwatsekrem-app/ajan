@@ -292,10 +292,33 @@ Deno.serve(async (req) => {
         const i = info.get(k.id) || {}, dMwa = k.deb > mwa1 ? k.deb : mwa1, dwe = k.swiv && k.pj > 0 && dMwa <= jodi;
         const jouDwe = dwe ? joursPeman(dMwa, jodi, k.jp, feries) : 0, prevu = jouDwe * k.pj;
         const total = k.swiv && k.pj > 0 && dMwa <= mwaFen ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
-        return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, sol: i.sol ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
+        return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, sol: i.sol ?? null, ek: i.ek ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
           fenmen: !k.swiv, denye: i.denye ?? null, jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
       });
       return rep(200, { jodi, mwa1, mwaFen, kont, moun: X.data.moun, kredi: X.data.kredi });
+    }
+    // Renouvèlman: ekate yon fo alèt «balans 0» (li remonte apre 3 jou san depo, oswa si kont lan retounen a 0), oswa retabli l
+    if (b.aksyon === "renouvel_ekate" || b.aksyon === "renouvel_retabli") {
+      let sib: Mwen | null = mwen;
+      if (b.sib) {
+        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
+      }
+      if (!sib || sib.t !== "sb") return rep(400, { ere: "Disponib sèlman pou ajan ki sou app la." });
+      const id = String(b.id || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return rep(400, { ere: "Kont lan pa valab." });
+      const { data: pf, error: e1 } = await db.rpc("grandon_kont_potfey", { p_compte: id });
+      if (e1) throw new Error(e1.message);
+      if (pf !== sib.uid) return rep(403, { ere: "Kont sa a pa nan pòtfèy la." });
+      if (b.aksyon === "renouvel_retabli") {
+        const { error } = await db.from("objektif_renouvel_ekate").delete().eq("id_compte_epargne", id);
+        if (error) throw new Error(error.message);
+        return rep(200, { ok: true });
+      }
+      const motif = String(b.motif || "").trim().slice(0, 300) || null;
+      const { error } = await db.from("objektif_renouvel_ekate").upsert({ id_compte_epargne: id, ekate_le: new Date().toISOString(), ekate_pa: mwen.non, motif });
+      if (error) throw new Error(error.message);
+      return rep(200, { ok: true });
     }
     // Fich yon kliyan: enfo, kont, istorik tranzaksyon, kredi (kliyan an dwe nan pòtfèy ajan an)
     if (b.aksyon === "kliyan") {
