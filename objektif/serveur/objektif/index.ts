@@ -69,7 +69,7 @@ function mwaAjan(debut: string | null, jodi: string) {
 }
 
 // ---------- Kalkil (menm ak kalkMetrik + statsTablo nan app.js) ----------
-type Kont = { id: string; pj: number; jp: number[]; deb: string; swiv: boolean; libSan: boolean; kolek: number };
+type Kont = { id: string; pj: number; jp: number[]; deb: string; swiv: boolean; libSan: boolean; kolek: number; jd?: number };
 type Done = { jodi: string; feries: Set<string>; kf: Kf; deb: { dat: string | null; oto: boolean }; kont: Kont[]; depoMwen: [string, number][]; nouvo: string[]; sanDat?: boolean };
 function kalk(D: Done) {
   const { jodi, feries, kf } = D;
@@ -126,7 +126,8 @@ async function doneSb(uid: string, sevis: string): Promise<Done> {
   for (const [id, j, m] of data.depo_kont as [string, string, number][]) (paKont.get(id) || paKont.set(id, []).get(id)!).push([j, Number(m)]);
   const kont: Kont[] = (data.kont as any[]).map((k) => {
     const tx = paKont.get(k.id) || [];
-    const kolek = tx.filter(([j]) => j >= mwa1 && j <= jodi).reduce((a, [, m]) => a + m, 0);
+    const txMwa = tx.filter(([j]) => j >= mwa1 && j <= jodi);
+    const kolek = txMwa.reduce((a, [, m]) => a + m, 0), jd = new Set(txMwa.map(([j]) => j)).size; // jd: jou ki gen depo nan mwa a
     let pj = Number(k.plan || 0), libSan = false;
     if (k.lib === true) { // Plan Libre: montan atann fikse, sinon mwayèn depo 3 dènye mwa konplè yo pa jou peman
       let atann: number | null = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
@@ -139,7 +140,7 @@ async function doneSb(uid: string, sevis: string): Promise<Done> {
       }
       pj = Number(atann || 0); libSan = !atann;
     }
-    return { id: k.id, pj, jp: k.jp || [], deb: k.deb, swiv: !k.fenmen, libSan, kolek };
+    return { id: k.id, pj, jp: k.jp || [], deb: k.deb, swiv: !k.fenmen, libSan, kolek, jd };
   });
   const deb = kf.debut[uid] ? { dat: kf.debut[uid], oto: false } : { dat: data.debi_oto || null, oto: true };
   return { jodi, feries, kf, deb, kont, depoMwen: (data.depo_mwen as [string, number][]).map(([j, m]) => [j, Number(m)]), nouvo: data.nouvo || [] };
@@ -281,6 +282,27 @@ Deno.serve(async (req) => {
     if (b.aksyon === "konekte") return await konekte(b.idan, String(b.modpas || ""));
     const mwen = await sesyon(req);
     if (!mwen) return rep(401, { ere: "Sesyon an fini. Konekte ankò.", sesyon: false });
+    // Onglè Lis kliyan / Regilarite / Rekouvreman / TAF: detay kont pa kont (ajan ki sou app la sèlman)
+    if (b.aksyon === "detay") {
+      let sib: Mwen | null = mwen;
+      if (b.sib) {
+        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
+      }
+      if (!sib || sib.t !== "sb") return rep(200, { san: true });
+      const [D, X] = await Promise.all([doneSb(sib.uid, sib.sevis), db.rpc("objektif_detay_sb", { p_uid: sib.uid, p_sevis: sib.sevis })]);
+      if (X.error) throw new Error(X.error.message);
+      const { jodi, feries } = D, mwa1 = jodi.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
+      const info = new Map<string, any>((X.data.kont as any[]).map((k) => [k.id, k]));
+      const kont = D.kont.map((k) => {
+        const i = info.get(k.id) || {}, dMwa = k.deb > mwa1 ? k.deb : mwa1, dwe = k.swiv && k.pj > 0 && dMwa <= jodi;
+        const jouDwe = dwe ? joursPeman(dMwa, jodi, k.jp, feries) : 0, prevu = jouDwe * k.pj;
+        const total = k.swiv && k.pj > 0 && dMwa <= mwaFen ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
+        return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
+          fenmen: !k.swiv, denye: i.denye ?? null, jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
+      });
+      return rep(200, { jodi, mwa1, mwaFen, kont, moun: X.data.moun, kredi: X.data.kredi });
+    }
     if (b.aksyon === "done") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
