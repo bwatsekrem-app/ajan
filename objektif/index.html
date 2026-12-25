@@ -631,22 +631,21 @@ function badjRenouvel(D) {
   b.textContent = n; b.title = `${n} kont ak balans 0`;
 }
 function panRenouvel(D) {
-  const { non, moun } = idx(D), kr = krKliyan(D), akKr = new Set((D.kredi || []).map((x) => x.pers));
+  const { non, moun } = idx(D), kr = krKliyan(D);
   const nOuv = new Map(); for (const k of D.kont) if (!k.fenmen) nOuv.set(k.pers, (nOuv.get(k.pers) || 0) + 1);
   const ls = kontRenouvel(D).sort((a, b) => String(b.denye || "").localeCompare(String(a.denye || "")) || non(a.pers).localeCompare(non(b.pers), "fr"));
   const j = (d) => (d ? Math.round((Date.parse(D.jodi + "T12:00:00Z") - Date.parse(d + "T12:00:00Z")) / 864e5) : null);
   const G = { nouvo: ls.filter((k) => j(k.denye) != null && j(k.denye) <= 7), mwa: ls.filter((k) => j(k.denye) != null && j(k.denye) > 7 && j(k.denye) <= 30), vye: ls.filter((k) => j(k.denye) == null || j(k.denye) > 30) };
-  const f = DET.fn || "tout", vi = f === "tout" ? ls : f === "sankr" ? ls.filter((k) => !akKr.has(k.pers)) : G[f];
-  const kl = new Set(ls.map((k) => k.pers)).size, sankr = ls.filter((k) => !akKr.has(k.pers));
+  const f = G[DET.fn] ? DET.fn : "tout", vi = f === "tout" ? ls : G[f];
+  const kl = new Set(ls.map((k) => k.pers)).size;
   const katN = (k, t, n, c, sou) => `<div class="kat" style="--k:var(--${c})" data-fn="${k}" role="button" tabindex="0" title="Klike pou wè lis la"${f === k ? " data-akt" : ""}><span>${t}</span><b>${n}</b><span>${sou}</span></div>`;
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fn="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
   return `${tetPan("Renouvèlman", "kont ouvè ki gen balans 0 sou kanè a")}
     <div class="kpis">${katN("tout", "Kont ak balans 0", ls.length, "wouj", `${kl} kliyan`)}
       ${katN("nouvo", "Resan: 7 dènye jou", G.nouvo.length, "jon", "dènye tranzaksyon ≤ 7 jou")}
       ${katN("mwa", "8 a 30 jou", G.mwa.length, "ble", "dènye tranzaksyon")}
-      ${katN("vye", "Plis pase 30 jou", G.vye.length, "mut", "san tranzaksyon depi lè sa a")}
-      ${katN("sankr", "Kliyan san kredi", new Set(sankr.map((k) => k.pers)).size, "vet", `${sankr.length} kont`)}</div>
-    <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("nouvo", "≤ 7 jou", G.nouvo.length, "jon")}${b("mwa", "8–30 jou", G.mwa.length, "ble")}${b("vye", "> 30 jou", G.vye.length, "mut")}${b("sankr", "San kredi", sankr.length, "vet")}<span style="margin-left:auto">${btnPr}</span></div>
+      ${katN("vye", "Plis pase 30 jou", G.vye.length, "mut", "san tranzaksyon depi lè sa a")}</div>
+    <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("nouvo", "≤ 7 jou", G.nouvo.length, "jon")}${b("mwa", "8–30 jou", G.mwa.length, "ble")}${b("vye", "> 30 jou", G.vye.length, "mut")}<span style="margin-left:auto">${btnPr}</span></div>
     <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kont</th><th>Kliyan</th><th>Telefòn</th><th class="n" title="Kantite kont OUVÈ kliyan an genyen">Nb kont</th><th>Kredi</th><th class="n">Plan</th><th>Sik</th><th class="n">Sou kanè</th><th class="n">Depo mwa</th><th title="Dènye tranzaksyon sou kont lan">Dènye</th></tr></thead><tbody>
     ${vi.map((k) => { const n = nOuv.get(k.pers) || 1; return `<tr><td>${h(k.no || "—")}</td><td>${lk(k.pers, non(k.pers))}</td><td>${h(moun.get(k.pers)?.tel || "—")}</td>
       <td class="n"><span class="chip ${n > 1 ? "c-ble" : "c-mut"} nb">${n}</span></td><td>${kr(k.pers)}</td><td class="n">${k.lib ? "Libre " : ""}${gd(k.plan)}</td>
