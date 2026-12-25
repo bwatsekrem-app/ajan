@@ -217,8 +217,8 @@ function katPotfey(P, x) {
   const mw = (P.mwa || []).filter((m, i, a) => Number(m.solde_fen) > 0 || a.slice(i).some((y) => Number(y.solde_fen) > 0)), m0 = mw[0];
   const kMwa = mw.length ? `<div class="kat metrik m-info"><span class="n">Balans pòtfèy fen chak mwa</span><b>${gd(m0.solde_fen)}</b><small>balans fen ${mwaNon(m0.mwa)} (jiska jodi a)</small>
     <div class="blok"><div class="lis">${mw.map((m, i) => { const pre = mw[i + 1], v = pre ? m.solde_fen - pre.solde_fen : null;
-      return `<span class="kv"><span>${mwaNon(m.mwa)}<small>D ${gd(m.depo)} · R ${gd(m.retre)}${Number(m.fre) ? ` · F ${gd(m.fre)}` : ""}</small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div>
-      <small class="mut">Balans dènye tranzaksyon konfime chak kont anvan fen mwa a. D: depo · R: retrè · F: frè.</small></div></div>` : "";
+      return `<span class="kv"><span>${mwaNon(m.mwa)}<small>D ${gd(m.depo)} · R ${gd(m.retre)}</small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div>
+      <small class="mut">Balans dènye tranzaksyon konfime chak kont anvan fen mwa a. D: depo · R: retrè.</small></div></div>` : "";
   // Menm lòd ak paj Ekip app la: TAF, Frais sèvis, Pòtfèy & finansman, Anvlòp kredi, Balans fen chak mwa
   return `<div class="mg">${kTaf + kFre + kFin + kAnv + kMwa}</div>`;
 }
