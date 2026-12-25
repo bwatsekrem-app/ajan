@@ -5,7 +5,7 @@
 // - Sesyon: jeton siyen (HMAC-SHA256), 7 jou, nan antèt «x-objektif-sesyon».
 // Aksyon (POST JSON { aksyon, ... }):
 //   konekte { idan, modpas }        → { sesyon, mwen }                      (piblik)
-//   done { sib? }                   → { mwen, ajan, x, res }               (sib: admin sèlman, { t: "sb", uid } oswa { t: "at", non })
+//   done { sib? }                   → { mwen, ajan, x, res, potfey }             (sib: admin sèlman, { t: "sb", uid } oswa { t: "at", non })
 //   lis                             → { sb: [...], at: [...] }             (admin)
 //   ajan_sove { non, telefon, pin?, dat_debi?, aktif? }                    (admin) ajan Airtable: telefòn + PIN + dat debi
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -290,7 +290,10 @@ Deno.serve(async (req) => {
         if (!sib) return rep(404, { ere: "Ajan sa a pa egziste." });
       }
       const D = sib.t === "sb" ? await doneSb(sib.uid, sib.sevis) : await doneAt(sib.non, sib.dat_debi);
-      return rep(200, { mwen: piblik(mwen), ajan: { non: sib.non, sous: sib.t === "sb" ? "app" : "airtable" }, ...kalk(D), jodi_reyel: jouLokal() });
+      // Seksyon «Pòtfèy la» (TAF, frais sèvis, pòtfèy & finansman, anvlòp kredi, balans fen chak mwa): ajan ki sou app la sèlman.
+      let potfey: unknown = null;
+      if (sib.t === "sb") { const { data, error } = await db.rpc("objektif_potfey_sb", { p_uid: sib.uid, p_sevis: sib.sevis }); if (!error) potfey = data; }
+      return rep(200, { mwen: piblik(mwen), ajan: { non: sib.non, sous: sib.t === "sb" ? "app" : "airtable" }, ...kalk(D), potfey, jodi_reyel: jouLokal() });
     }
     if (!mwen.admin) return rep(403, { ere: "Admin sèlman." });
     if (b.aksyon === "lis") {

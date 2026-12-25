@@ -171,6 +171,46 @@ function katRek(r) {
       ${f.libSan ? `<small>${f.libSan} kont Plan Libre san montan atann: yo pa konte.</small>` : ""}</div></div>`;
 }
 
+// ---------- Seksyon «Pòtfèy la» (menm kat ak paj Ekip app la ; done: objektif_potfey_sb) ----------
+const KAPASITE = 3000000; // anvlòp / kapasite finansman pa pòtfèy
+const mwaNon = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
+function katPotfey(P, x) {
+  const o = Number(P.obj_taf) || 60, taf = P.n_baz_taf ? Math.round((P.n_moun_kr / P.n_baz_taf) * 100) : 0, pT = o ? Math.round((taf / o) * 100) : 0;
+  const eT = pT >= x.vet ? "vet" : pT >= x.jon ? "jon" : "wouj", bezwen = Math.max(0, Math.ceil((o / 100) * P.n_baz_taf) - P.n_moun_kr);
+  const kTaf = `<div class="kat metrik m-${eT}"><span class="n">TAF · Taux d'Accès au Financement</span><b>${taf}%</b>
+    <small>Objektif ${o}% · ${P.n_moun_kr} kliyan ak kredi an kou / ${P.n_baz_taf} kliyan aktif (42 jou)</small>
+    <span class="bar"><i style="width:${Math.min(100, pT)}%"></i></span>
+    <span class="eta">${pt(eT)}<b>${ETA[eT]} · ${pT}% objektif la</b>${pT < 100 && P.n_baz_taf ? ` <span class="mut">· bezwen ${bezwen} kliyan ankò</span>` : ""}</span>
+    <div class="blok"><span class="kv"><span>Kont aktif (42 jou)</span><b>${P.n_kont42}<small>${P.n_moun42} kliyan</small></b></span>
+      <span class="kv"><span>Sik an kou</span><b>${P.n_kont}<small>${P.n_moun} kliyan</small></b></span>
+      <span class="kv"><span>Kredi an kou</span><b>${P.n_kr}</b></span>${P.n_doute ? `<span class="kv"><span>Kreyans dout</span><b>${P.n_doute}</b></span>` : ""}</div></div>`;
+  const fre = P.fre || [], fSom = fre.reduce((a, k) => a + Number(k.m || 0), 0);
+  const kFre = P.gen_fre ? `<div class="kat metrik ${fre.length ? "m-jon" : "m-vet"}"><span class="n">Frais sèvis</span><b>${fre.length}</b>
+    <small>kont elijib ki poko peye frais sèvis la</small>
+    <div class="blok"><span class="kv"><span>Total pou pran</span><b>${gd(fSom)}</b></span>
+      ${fre.slice(0, 15).map((k) => `<span class="kv"><span>${h(k.non)}<small style="display:block" class="mut">${h(k.no || "")}</small></span><b>${gd(k.m)}</b></span>`).join("")}
+      ${fre.length > 15 ? `<small>+${fre.length - 15} lòt</small>` : ""}</div></div>` : "";
+  const pP = Math.round((P.prete / KAPASITE) * 100);
+  const kFin = `<div class="kat metrik"><span class="n">Pòtfèy &amp; kapasite finansman</span><b>${gd(P.sol)}</b><small>balans total kont epay pòtfèy la</small>
+    <span class="bar" style="--k:var(--ble)"><i style="width:${Math.min(100, pP)}%"></i></span>
+    <div class="blok"><span class="kv"><span>Kredi finanse</span><b>${P.n_aktif_kr}</b></span>
+      <span class="kv"><span>Kapital prete</span><b>${gd(P.prete)}<small>${pP}% sou ${gd(KAPASITE)}</small></b></span>
+      <span class="kv"><span>Rete pou ranbouse</span><b>${gd(P.rete)}</b></span>
+      <span class="kv"><span>Ladan l kapital</span><b>${gd(P.kap_rete)}</b></span>
+      <span class="kv"><span>Kredi prete / balans epay</span><b>${P.sol ? Math.round((P.prete / P.sol) * 100) : 0}%</b></span></div></div>`;
+  const dispo = Math.max(0, KAPASITE - P.kap_rete), pD = Math.round((dispo / KAPASITE) * 100);
+  const kAnv = `<div class="kat metrik ${dispo > 0 ? "m-vet" : ""}"><span class="n">Anvlòp kredi</span><b>${gd(dispo)}</b><small>disponib pou refinanse mache a</small>
+    <span class="bar"><i style="width:${Math.min(100, pD)}%"></i></span>
+    <div class="blok"><span class="kv"><span>Anvlòp total</span><b>${gd(KAPASITE)}</b></span>
+      <span class="kv"><span>Kapital ki deyò</span><b>${gd(P.kap_rete)}<small>${P.n_aktif_kr} kredi</small></b></span>
+      <span class="kv"><span>Disponib</span><b>${gd(dispo)}<small>${pD}%</small></b></span></div></div>`;
+  const mw = P.mwa || [], m0 = mw[0];
+  const kMwa = mw.length ? `<div class="kat metrik"><span class="n">Balans pòtfèy fen chak mwa</span><b>${gd(m0.solde_fen)}</b><small>balans fen ${mwaNon(m0.mwa)} (jiska jodi a)</small>
+    <div class="blok">${mw.map((m, i) => { const pre = mw[i + 1], v = pre ? m.solde_fen - pre.solde_fen : null;
+      return `<span class="kv"><span>${mwaNon(m.mwa)}<small style="display:block" class="mut">D ${gd(m.depo)} · R ${gd(m.retre)} · F ${gd(m.fre)}</small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small>${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div></div>` : "";
+  return kTaf + kFre + kFin + kAnv + kMwa;
+}
+
 // ---------- Paj prensipal ----------
 async function paj() {
   if (!sesyon) return pajKonekte();
@@ -202,6 +242,8 @@ async function paj() {
       <div><h1>${h(ajan.non)}</h1><span class="mut sm">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>${chwa}</div>
     <div class="sek-h"><h2>Objektif mwa a</h2><span class="mut sm">${x.jPase}/${x.jTotal} jou travay</span></div>
     <div class="gri">${x.aktif.map((k) => kat[k]()).join("")}</div>
+    ${d.potfey ? `<div class="sek-h" style="margin-top:26px"><h2>Pòtfèy la</h2><span class="mut sm">kont pòtfèy ou · ${datFr(d.potfey.jodi)}</span></div>
+    <div class="gri">${katPotfey(d.potfey, x)}</div>` : ""}
     <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
       Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
   const c = document.getElementById("chwa");
