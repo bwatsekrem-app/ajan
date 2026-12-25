@@ -605,7 +605,8 @@ function freEta(k, cfg, today) {
   const plan = Number(k.montant_plan || 0);
   const depo = k._txs.filter((x) => txKind(x) === "depo" && x.validation_status === "confirmed" && !x._pending);
   const som = depo.reduce((a, x) => a + Number(x.montant || 0), 0);
-  const deja = k._txs.some((x) => x.type_transaction === "FL" && x.type_frais === "Frais service" && x.validation_status !== "rejected");
+  // v5.46: sèvè a di si frais la deja peye sou tout istorik la (app la telechaje 200 jou tranzaksyon sèlman)
+  const deja = k.fre_sevis_peye === true || k._txs.some((x) => x.type_transaction === "FL" && x.type_frais === "Frais service" && x.validation_status !== "rejected");
   const elijib = k.plan_lib ? som >= Number(cfg.fre_lib_elijib) : depo.length >= 3 || som >= 3 * plan;
   return { regim: kreye >= cfg.fre_dat ? "nouveau" : "auto", montan: k.plan_lib ? Number(cfg.fre_lib) : plan, n: depo.length, som, deja, elijib,
     pou: kreye >= cfg.fre_dat && elijib && !deja && k._actif !== false && today >= k.date_debut };
