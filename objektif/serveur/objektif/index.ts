@@ -25,6 +25,7 @@ const F = { // Compte Épargne
   no: "fldhULDkcI2pKViMA", ts: "fldLBzQK9t9XoDsqj", stat: "fld0Ia7DmMKZfTqSu", plan: "fldrQUJxAa7pG2So8", kat: "fldeZKKvWoZYltsW3", ajan: "flds1UygB4u5KX77g",
   // Transactions
   dat: "fldVKy4GB8XD2F2ym", kol: "fldwaIhDX2Jn7W3cX", depo: "fldOr3pOp8WPEOowt", kont: "fld6AnYy6AQCQsp1T" };
+const LIB_DEFO = 2500; // montan atann pa defo pou Plan Libre (goud pa jou peman), menm ak app la
 const KAT_NOUVO = ["Nouveau Compte", "Nouveau Client"];
 
 const cors = {
@@ -129,16 +130,9 @@ async function doneSb(uid: string, sevis: string): Promise<Done> {
     const txMwa = tx.filter(([j]) => j >= mwa1 && j <= jodi);
     const kolek = txMwa.reduce((a, [, m]) => a + m, 0), jd = new Set(txMwa.map(([j]) => j)).size; // jd: jou ki gen depo nan mwa a
     let pj = Number(k.plan || 0), libSan = false;
-    if (k.lib === true) { // Plan Libre: montan atann fikse, sinon mwayèn depo 3 dènye mwa konplè yo pa jou peman
-      let atann: number | null = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
-      if (!atann) {
-        const d3 = new Date(mwa1 + "T12:00:00Z"); d3.setUTCMonth(d3.getUTCMonth() - 3);
-        const d3s = d3.toISOString().slice(0, 10), de = k.deb > d3s ? k.deb : d3s, a = ajouteJou(mwa1, -1);
-        const nj = de <= a ? joursPeman(de, a, k.jp, feries) : 0;
-        const som = nj ? tx.filter(([j]) => j >= de && j <= a).reduce((x, [, m]) => x + m, 0) : 0;
-        atann = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
-      }
-      pj = Number(atann || 0); libSan = !atann;
+    if (k.lib === true) { // Plan Libre: montan atann fikse (omwen 50 G), sinon montan pa defo a (2 500 G pa jou peman)
+      const fix = Number(k.lib_atann) >= 50 ? Number(k.lib_atann) : null;
+      pj = fix ?? LIB_DEFO; libSan = false;
     }
     return { id: k.id, pj, jp: k.jp || [], deb: k.deb, swiv: !k.fenmen, libSan, kolek, jd };
   });

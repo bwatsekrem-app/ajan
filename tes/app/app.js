@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.46";
+const APP_VERSION = "5.47";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -1136,7 +1136,7 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     return `<tr class="r-${g}"><td class="c">${i + 1}</td>
       <td><b>${h(nonK(k))}</b><small>${h(tel(c))}${c?.adresse ? ` · ${h(c.adresse)}` : ""}</small></td>
       <td>${h(k.no_kane || "")}<small>${h(k.no_compte || "")}</small></td>
-      <td class="n">${lib(k) ? `${h(t("Lib"))}${k._libAtann ? ` · ${gd(k._libAtann)}` : ""}<small>${h(t(k._libSous === "fikse" ? "montan fikse" : k._libSous === "estimasyon" ? "estimasyon 3 mwa" : "san montan atann"))}</small>` : gd(plan)}<small>${h(lisJou(k.jours_paiement || []))}</small>${k._finiSik ? `<small class="tag">${h(t("sik fini"))} ${h(datFr(k.date_fin))}</small>` : ""}</td>
+      <td class="n">${lib(k) ? `${h(t("Lib"))}${k._libAtann ? ` · ${gd(k._libAtann)}` : ""}<small>${h(t(k._libSous === "fikse" ? "montan fikse" : k._libSous === "defo" ? "pa defo" : "san montan atann"))}</small>` : gd(plan)}<small>${h(lisJou(k.jours_paiement || []))}</small>${k._finiSik ? `<small class="tag">${h(t("sik fini"))} ${h(datFr(k.date_fin))}</small>` : ""}</td>
       ${g === "libsan" ? `<td class="n">—</td><td class="n">${gd(k._kolekMwa)}</td><td class="n">—</td><td class="n">—</td>`
         : `<td class="n">${gd(k._mwaPrevu)}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n dwe">${k._mwaDwe ? `${gd(k._mwaDwe)}<small>${retaV} ${h(t(retaV > 1 ? "vèsman" : "vèsman"))}</small>` : "—"}</td><td class="n">${gd(rete)}</td>`}
       <td>${dj ? `${h(datFr(dj))}<small>${nj === 0 ? h(t("jodi a")) : `${t("sa gen")} ${nj} ${t("jou")}`}</small>` : `<span class="mut">${h(t("okenn"))}</span>`}</td>
@@ -1162,7 +1162,7 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
     const L = { atann: som(ak, (k) => k._mwaPrevu), atannTout: som(ak, (k) => k._mwaPrevuTotal), plan: som(ak, (k) => k._mwaPlan), tout: som(kLib, (k) => k._kolekMwa),
       reta: som(ak, (k) => k._mwaDwe), rete: som(ak, (k) => Math.max(0, k._mwaPrevuTotal - k._kolekMwa)),
       ajou: dwe.filter((k) => k._kolekMwa >= k._mwaPrevu).length, pasyel: dwe.filter((k) => k._kolekMwa > 0 && k._kolekMwa < k._mwaPrevu).length, zewo: dwe.filter((k) => !(k._kolekMwa > 0)).length,
-      fikse: ak.filter((k) => k._libSous === "fikse").length, est: ak.filter((k) => k._libSous === "estimasyon").length };
+      fikse: ak.filter((k) => k._libSous === "fikse").length, est: ak.filter((k) => k._libSous === "defo").length };
     const pL = L.atann ? Math.round((L.plan / L.atann) * 100) : 0;
     const l = [...ak].sort((a, b) => b._mwaDwe - a._mwaDwe || nonK(a).localeCompare(nonK(b), "fr")).concat([...san].sort((a, b) => nonK(a).localeCompare(nonK(b), "fr")));
     const gk = (k) => (!k._libAtann ? "libsan" : !(k._mwaPrevu > 0) ? "poko" : !(k._kolekMwa > 0) ? "zewo" : k._kolekMwa < k._mwaPrevu ? "pasyel" : "ajou");
@@ -1174,12 +1174,12 @@ function enprimePotfey(M0, Mp, nonAjan_, kf = null) {
         ${kpi("Peye sou atant", gd(L.plan), `${pL}% · ${t("reta")}: ${gd(L.reta)}`, pL >= 80 ? "vet" : pL >= 50 ? "jon" : "wouj")}
         ${kpi("Total yo bay mwa a", gd(L.tout), t("tout depo, san limit"), "info")}
         ${kpi("Rete pou mwa a", gd(L.rete), t("kont pa kont"))}
-        ${kpi("Kont yo", String(kLib.length), `🟢 ${L.ajou} · 🟡 ${L.pasyel} · 🔴 ${L.zewo}${san.length ? ` · ${san.length} ${t("san montan")}` : ""}<br>${L.fikse} ${t("fikse")} · ${L.est} ${t("estimasyon")}`)}
+        ${kpi("Kont yo", String(kLib.length), `🟢 ${L.ajou} · 🟡 ${L.pasyel} · 🔴 ${L.zewo}${san.length ? ` · ${san.length} ${t("san montan")}` : ""}<br>${L.fikse} ${t("fikse")} · ${L.est} ${t("pa defo")} (${gd(S.LIB_DEFO)})`)}
       </div>
       <table><thead><tr><th class="c">#</th><th>${h(t("Kliyan"))}</th><th>${h(t("Kanè / kont"))}</th><th class="n">${h(t("Montan atann / jou"))}</th><th class="n">${h(t("Atann jiska jodi a"))}</th><th class="n">${h(t("Peye mwa a"))}</th><th class="n">${h(t("Reta"))}</th><th class="n">${h(t("Rete pou mwa a"))}</th><th>${h(t("Eta"))}</th><th>${h(t("Dènye depo"))}</th></tr></thead>
       <tbody>${l.map((k, i) => { const c = Mp.clients.get(k.id_personne), dd = dDepo(k), dj = dd ? S.jouTx(dd) : null, nj = jouDepi(dj), [et, ec] = ETK[gk(k)];
         return `<tr><td class="c">${i + 1}</td><td><b>${h(nonK(k))}</b><small>${h(tel(c))}${c?.adresse ? ` · ${h(c.adresse)}` : ""}</small></td><td>${h(k.no_kane || "")}<small>${h(k.no_compte || "")}</small></td>
-          <td class="n">${k._libAtann ? gd(k._libAtann) : "—"}<small>${h(t(k._libSous === "fikse" ? "fikse" : k._libSous === "estimasyon" ? "estimasyon 3 mwa" : "pou mete"))}</small></td>
+          <td class="n">${k._libAtann ? gd(k._libAtann) : "—"}<small>${h(t(k._libSous === "fikse" ? "fikse" : k._libSous === "defo" ? "pa defo" : "pou mete"))}</small></td>
           <td class="n">${k._libAtann ? gd(k._mwaPrevu) : "—"}</td><td class="n">${gd(k._kolekMwa)}</td><td class="n dwe">${k._mwaDwe ? gd(k._mwaDwe) : "—"}</td><td class="n">${k._libAtann ? gd(Math.max(0, k._mwaPrevuTotal - k._kolekMwa)) : "—"}</td>
           <td><b style="color:${ec}">${h(t(et))}</b>${k._finiSik ? `<small class="tag">${h(t("sik fini"))}</small>` : ""}</td>
           <td>${dj ? `${h(datFr(dj))}<small>${nj === 0 ? h(t("jodi a")) : `${t("sa gen")} ${nj} ${t("jou")}`}</small>` : `<span class="mut">${h(t("okenn"))}</span>`}</td></tr>`; }).join("")}</tbody>
@@ -3763,8 +3763,8 @@ async function viewCycle(id) {
   ${freNot(k, freSevis(k, await db.meta("sevis_cfg")))}
   ${monnenKat(M, k)}
   ${k.tip_plan === "vip" || k.plan_lib ? `<p class="note info-note kont-tip">${k.tip_plan === "vip" ? `<b>VIP</b> · ${t("Retrè ak viman bezwen otorizasyon yon manadjè anvan responsab kès la.")}` : ""}${k.tip_plan === "vip" && k.plan_lib ? "<br>" : ""}${k.plan_lib ? `<b>${t("Plan Lib")}</b> · ${t("Kliyan an bay sa l vle, men pa mwens pase")} ${gd(k.montant_plan)}.
-    <br><span data-lib-atann>${t("Montan atann")}: <b>${k._libAtann ? `${gd(k._libAtann)} / ${t("jou peman")}` : t("pa gen")}</b> <small class="mut">(${t(k._libSous === "fikse" ? "fikse" : k._libSous === "estimasyon" ? "estimasyon: mwayèn 3 dènye mwa yo" : "pa ase istorik")})</small></span>
-    ${!k._pending && (man || (!k._libSous || k._libSous === "estimasyon") && mwenSe(k.created_by) && !Number(k.lib_atann)) ? ` <button type="button" class="btn sm" id="lib-atann">${t(k._libSous === "fikse" ? "Chanje montan atann" : "Mete montan atann")}</button>` : ""}` : ""}</p>` : ""}
+    <br><span data-lib-atann>${t("Montan atann")}: <b>${k._libAtann ? `${gd(k._libAtann)} / ${t("jou peman")}` : t("pa gen")}</b> <small class="mut">(${t(k._libSous === "fikse" ? "fikse" : k._libSous === "defo" ? "montan pa defo pou Plan Libre" : "pa ase istorik")})</small></span>
+    ${!k._pending && (man || (!k._libSous || k._libSous === "defo") && mwenSe(k.created_by) && !Number(k.lib_atann)) ? ` <button type="button" class="btn sm" id="lib-atann">${t(k._libSous === "fikse" ? "Chanje montan atann" : "Mete montan atann")}</button>` : ""}` : ""}</p>` : ""}
   ${man && !k._pending ? `<div class="card potfey-k"><div class="grow"><span class="mut sm">${t("Ajan pòtfèy")}</span><b data-brut>${h(nomAjan(k.created_by) || t("San ajan"))}</b></div>
     <button type="button" class="btn sm" id="chanje-ajan">${t("Chanje ajan")}</button></div>` : ""}
   ${seksyonSiyati(M, k)}
