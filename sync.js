@@ -599,6 +599,7 @@ export async function patchMeta(kle, idChan, ids, chan) {
 export const jouTx = (t) => (t._pending || t._local_date ? jouLokal(new Date(t.date_transaction)) : String(t.date_transaction).slice(0, 10));
 
 // Frais sèvis (sèvis Epargne): eta pou chak kont (alèt «Frais sèvis» lè kont lan elijib epi frais la poko pran).
+export const LIB_DEFO = 2500; // montan atann pa defo pou Plan Libre (goud pa jou peman)
 function freEta(k, cfg, today) {
   if (!cfg?.fre_sevis || k._pending) return null;
   const kreye = jouLokal(new Date(k.date_kreye || k.created_at || `${k.date_debut}T12:00:00Z`));
@@ -790,19 +791,10 @@ async function modelKalkile() {
       // Dwe = prevu jiska jodi a − kolekte (maks prevu a): li desann lè l peye, li monte lè l rate yon jou.
       const mwa1 = today.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
       const dMwa = k.date_debut > mwa1 ? k.date_debut : mwa1;
-      // Plan Libre: montan atann pa jou peman. Fikse (ajan an / manadjè a mete l), sinon estimasyon: mwayèn depo 3 dènye mwa konplè yo
-      // (oswa depi kòmansman sik la) pa jou peman.
+      // Plan Libre: montan atann pa jou peman. Fikse (ajan an / manadjè a mete l, omwen 50 G), sinon montan pa defo a: 2 500 G (v5.47).
       if (k.plan_lib === true) {
-        const fix = Number(k.lib_atann) > 0 ? Number(k.lib_atann) : null;
-        let est = null;
-        if (!fix) {
-          const d3 = new Date(mwa1 + "T12:00:00Z"); d3.setUTCMonth(d3.getUTCMonth() - 3);
-          const de = k.date_debut > d3.toISOString().slice(0, 10) ? k.date_debut : d3.toISOString().slice(0, 10), a = ajouteJou(mwa1, -1);
-          const nj = de <= a ? joursPeman(de, a, k.jours_paiement, M.feries) : 0;
-          const som = nj ? k._txs.filter((t) => txKind(t) === "depo" && t.validation_status !== "rejected" && jouTx(t) >= de && jouTx(t) <= a).reduce((x, t) => x + Number(t.montant || 0), 0) : 0;
-          est = nj >= 5 && som > 0 ? Math.max(50, Math.round(som / nj / 50) * 50) : null;
-        }
-        k._libAtann = fix ?? est; k._libSous = fix ? "fikse" : est ? "estimasyon" : null;
+        const fix = Number(k.lib_atann) >= 50 ? Number(k.lib_atann) : null;
+        k._libAtann = fix ?? LIB_DEFO; k._libSous = fix ? "fikse" : "defo";
       }
       k._swiv = !k._kraze && !k._fenmen; // kont lan pa fèmen: li nan swivi rekouvreman an
       k._finiSik = !!k.date_fin && k.date_fin < today; // sik la fini (enfòmasyon: kont lan rete nan swivi toutotan li pa fèmen)
