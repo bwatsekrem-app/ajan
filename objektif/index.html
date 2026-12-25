@@ -113,6 +113,115 @@
   th, td { text-align: left; padding: 7px 6px; border-bottom: 1px solid var(--liy); }
   .f2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
   @media (max-width: 520px) { .f2 { grid-template-columns: 1fr; } .ajan select { margin-left: 0; width: 100%; } }
+  /* ===================== Design v2 (modèn, corporate) ===================== */
+  body.v2 { --bg: #f4f6fb; --kat: #ffffff; --liy: #e3e8f0; --tx: #0f1b33; --mut: #64748b; --vet: #0e9f6e; --jon: #c98500; --wouj: #d94848; --ble: #2563eb;
+    --nav: #0b1f44; --mak: #22c38e; --om: 0 1px 2px rgba(16, 24, 40, .04), 0 2px 6px rgba(16, 24, 40, .05); font-feature-settings: "tnum" 1, "cv11" 1; }
+  .v2 .tet { background: var(--nav); border-bottom: 0; color: #fff; }
+  .v2 .tet .mut { color: #9fb0cc; }
+  .v2.lg .tet { display: none; }
+  .v2 .btn { background: #fff; border: 1px solid var(--liy); color: var(--tx); border-radius: 9px; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 24, 40, .05); }
+  .v2 .btn:hover { background: #f5f7fb; border-color: #cfd7e4; }
+  .v2 .tet .btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .16); color: #fff; box-shadow: none; }
+  .v2 .btn.pri { background: var(--nav); border-color: var(--nav); color: #fff; }
+  .v2 .btn.pri:hover { background: #13306a; }
+  .v2 input, .v2 select { background: #fff; border-color: #d5dce8; color: var(--tx); }
+  .v2 input:focus, .v2 select:focus { outline: 3px solid rgba(37, 99, 235, .18); border-color: var(--ble); outline-offset: 0; }
+  .v2 .kat { border-radius: 14px; border-color: var(--liy); box-shadow: var(--om); }
+  .v2 .kon { margin-top: 10vh; padding: 28px; } .v2 .kon h1 { font-size: 1.5rem; letter-spacing: -.01em; }
+  .v2 main#app { max-width: none; padding: 0; }
+  .v2:not(.lg) main#app { padding: 18px; max-width: 1040px; }
+  /* Kokiy: ba lateral fiks + kontni */
+  .v2 .shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; background: linear-gradient(90deg, #091833 248px, transparent 248px); }
+  .nw { white-space: nowrap; }
+  .v2 .sb { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; background: linear-gradient(180deg, #0b1f44 0%, #091833 100%); color: #dbe4f3; padding: 18px 14px; }
+  .v2 .sb-br { display: flex; align-items: center; gap: 10px; padding: 4px 8px 18px; border-bottom: 1px solid rgba(255, 255, 255, .08); margin-bottom: 14px; }
+  .v2 .sb-br img { height: 30px; } .v2 .sb-br b { display: block; color: #fff; font-size: 1.05rem; letter-spacing: -.01em; } .v2 .sb-br small { color: #8ea1c2; font-size: .78rem; }
+  .v2 .sb-t { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #7186a8; padding: 0 10px 8px; font-weight: 700; }
+  .v2 .side { position: static; gap: 2px; }
+  .v2 .side a { position: relative; color: #c3cfe3; padding: 10px 12px; border-radius: 9px; font-weight: 500; font-size: .93rem; }
+  .v2 .side a:hover { background: rgba(255, 255, 255, .06); color: #fff; }
+  .v2 .side a[aria-current="page"] { background: rgba(34, 195, 142, .14); color: #fff; font-weight: 600; }
+  .v2 .side a[aria-current="page"]::before { content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: var(--mak); }
+  .v2 .side a[aria-current="page"] svg { color: var(--mak); }
+  .v2 .sb-ft { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 12px 8px 0; border-top: 1px solid rgba(255, 255, 255, .08); }
+  .v2 .sb-ft b { display: block; color: #fff; font-size: .9rem; } .v2 .sb-ft small { color: #8ea1c2; font-size: .78rem; }
+  .v2 .sb-ft .ava { width: 36px; height: 36px; font-size: .9rem; }
+  .v2 .sb-ft button { margin-left: auto; background: none; border: 1px solid rgba(255, 255, 255, .16); color: #c3cfe3; border-radius: 8px; padding: 6px 9px; cursor: pointer; font-size: .8rem; }
+  .v2 .sb-ft button:hover { background: rgba(255, 255, 255, .08); color: #fff; }
+  .v2 .ct { min-width: 0; display: flex; flex-direction: column; }
+  .v2 .tb { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 28px; background: rgba(255, 255, 255, .92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--liy); }
+  .v2 .tb h1 { margin: 0; font-size: 1.2rem; letter-spacing: -.01em; } .v2 .tb .mut { font-size: .85rem; }
+  .v2 .tb-a { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .v2 .tb-a select { width: auto; min-width: 200px; margin: 0; padding: 8px 12px; border-radius: 9px; font-weight: 600; }
+  .v2 .tb-a .dwat { display: flex; gap: 8px; }
+  .v2 .tb-a #b-dek { display: none; }
+  .v2 .ava { background: linear-gradient(135deg, #22c38e, #0e8f6a); color: #fff; }
+  .v2 #pan { padding: 24px 28px 40px; max-width: 1240px; width: 100%; }
+  .v2 .tes-b { display: inline-block; margin-left: 6px; font-size: .68rem; font-weight: 700; letter-spacing: .08em; color: #f5b83d; border: 1px solid rgba(245, 184, 61, .5); padding: 1px 6px; border-radius: 6px; vertical-align: middle; }
+  /* Tit seksyon */
+  .v2 .sek-h { margin-bottom: 14px; align-items: center; }
+  .v2 .sek-h h2, .v2 .h3 { font-size: 1.02rem; letter-spacing: -.01em; text-transform: none; color: var(--tx); font-weight: 700; }
+  .v2 .h3 { margin: 30px 0 14px; }
+  /* Kat metrik */
+  .v2 .mg { gap: 16px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
+  .v2 .mg > .kat { position: relative; overflow: hidden; border-left: 1px solid var(--liy); padding: 20px; gap: 6px; }
+  .v2 .mg > .kat::before, .v2 .kpis .kat::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--k, var(--liy)); }
+  .v2 .metrik .n { opacity: 1; color: var(--mut); font-weight: 600; font-size: .78rem; letter-spacing: .06em; text-transform: uppercase; }
+  .v2 .metrik > b { font-size: 1.95rem; font-weight: 750; letter-spacing: -.025em; margin: 4px 0 2px; color: var(--tx); }
+  .v2 .metrik > b small { color: var(--mut); font-weight: 500; letter-spacing: 0; }
+  .v2 .metrik > small { color: var(--mut); font-size: .84rem; }
+  .v2 .bar { height: 8px; border-radius: 999px; background: #eef1f6; margin: 12px 0 10px; } .v2 .bar i { border-radius: 999px; }
+  .v2 .eta { font-size: .88rem; } .v2 .eta b { font-weight: 700; }
+  .v2 .blok { border-top: 1px solid #eef1f6; margin-top: 14px; padding-top: 14px; }
+  .v2 .blok > b, .v2 .blok > span > b:first-of-type { color: var(--tx); }
+  .v2 .kv { padding: 5px 0; } .v2 .kv span { color: var(--mut); } .v2 .kv b { font-weight: 650; color: var(--tx); }
+  .v2 .chips { background: #f5f7fb; border: 1px solid #edf0f5; }
+  .v2 .chips > b { color: var(--mut); }
+  .v2 .lis .kv { border-top-color: #eef1f6; }
+  .v2 .skel { background: linear-gradient(90deg, #eceff5 25%, #f6f8fb 50%, #eceff5 75%); background-size: 200% 100%; }
+  .v2 .not { color: var(--mut); font-size: .82rem; }
+  /* KPI */
+  .v2 .kpis { gap: 14px; margin-bottom: 18px; grid-template-columns: repeat(auto-fill, minmax(min(190px, 100%), 1fr)); }
+  .v2 .kpis .kat { position: relative; overflow: hidden; border-left: 1px solid var(--liy); padding: 16px 18px; }
+  .v2 .kpis .kat span { font-size: .78rem; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  .v2 .kpis .kat b { font-size: 1.6rem; font-weight: 750; letter-spacing: -.02em; margin-top: 6px; color: var(--tx); }
+  .v2 .kpis .kat b + span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+  /* Filt (segman) */
+  .v2 .tab-n { gap: 8px; margin-bottom: 14px; align-items: center; }
+  .v2 .tab-n button { background: #fff; border: 1px solid var(--liy); color: #334155; padding: 7px 14px; font-weight: 600; font-size: .86rem; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+  .v2 .tab-n button:hover { border-color: #cfd7e4; }
+  .v2 .tab-n button[aria-pressed="true"] { background: var(--nav); border-color: var(--nav); color: #fff; }
+  .v2 .ba input { padding: 10px 14px; }
+  /* Tablo */
+  .v2 .kat.wrapt { padding: 0; }
+  .v2 .lt { font-size: .9rem; }
+  .v2 .lt th { background: #f8fafc; color: #64748b; font-size: .72rem; letter-spacing: .07em; padding: 12px 14px; border-bottom: 1px solid var(--liy); }
+  .v2 .lt td { padding: 11px 14px; border-bottom: 1px solid #eef1f6; }
+  .v2 .lt tbody tr:not(.kl):hover td { background: #f8fafc; }
+  .v2 .lt tr.kl td { background: #f1f5fb; color: var(--tx); border-top: 1px solid var(--liy); }
+  .v2 .lt tr.kt td:first-child { padding-left: 30px; }
+  .v2 .lt tfoot td { background: #f8fafc; border-bottom: 0; }
+  .v2 .lt tbody tr:last-child td { border-bottom: 0; }
+  .v2 .chip { border: 0; font-weight: 600; padding: 3px 10px; background: color-mix(in srgb, currentColor 12%, transparent); }
+  .v2 .gwoup h3 { font-size: .95rem; }
+  .v2 dialog { box-shadow: 0 20px 50px rgba(15, 27, 51, .25); }
+  .v2 dialog::backdrop { background: rgba(15, 27, 51, .45); }
+  @media (max-width: 900px) {
+    .v2 .shell { display: block; background: none; }
+    .v2 .sb { position: sticky; z-index: 6; height: auto; padding: 10px 12px; }
+    .v2 .sb-br { padding: 2px 4px 10px; margin-bottom: 8px; } .v2 .sb-t, .v2 .sb-ft { display: none; }
+    .v2 .side { flex-direction: row; overflow-x: auto; gap: 6px; padding-bottom: 2px; }
+    .v2 .side a { background: rgba(255, 255, 255, .06); border: 0; white-space: nowrap; padding: 8px 12px; }
+    .v2 .side a[aria-current="page"]::before { display: none; }
+    .v2 .tb { position: static; padding: 12px 16px; } .v2 .tb-a { margin-left: 0; width: 100%; } .v2 .tb-a select { flex: 1 1 100%; min-width: 0; }
+    .v2 .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .v2 .kpis .kat b { font-size: 1.25rem; } .v2 .kpis .kat { padding: 14px; }
+    .v2 .tb-a #b-dek { display: inline-block; }
+    .v2 #pan { padding: 16px; }
+  }
+  @media print {
+    .v2 .sb, .v2 .tb-a { display: none !important; } .v2 .shell { display: block; } .v2 .tb { position: static; padding: 0 0 10px; }
+    .v2 #pan { padding: 0; max-width: none; } .v2 .kat { box-shadow: none; } body.v2 { --bg: #fff; }
+  }
 </style>
 </head>
 <body>
@@ -127,6 +236,12 @@ const API = "https://fdsuyqbscrnityotpmbc.supabase.co/functions/v1/" + (TES ? "o
 const KLE = "objektif-sesyon" + (TES ? "-tes" : "");
 const $app = document.getElementById("app"), $dwat = document.getElementById("tet-dwat"), $dlg = document.getElementById("dlg");
 if (TES) document.getElementById("anv").textContent = "· TÈS";
+const DESIGN_PWOD = false; // nouvo design (v2): tès sèlman jiskaske li pase an prod
+const V2 = TES || DESIGN_PWOD;
+if (V2) document.body.classList.add("v2");
+const $tet = document.querySelector(".tet");
+// Bouton tèt yo ($dwat) ale nan ba anwo kokiy la; remete yo nan tèt la anvan chak nouvo rann
+const dwatLakay = () => { if ($dwat.parentElement !== $tet) $tet.appendChild($dwat); document.body.classList.remove("lg"); };
 let sesyon = localStorage.getItem(KLE) || "", mwen = null, lis = null, sib = null;
 try { mwen = JSON.parse(localStorage.getItem(KLE + "-mwen") || "null"); } catch { mwen = null; }
 
@@ -150,6 +265,7 @@ function dekonekte() { sesyon = ""; mwen = null; lis = null; sib = null; localSt
 
 // ---------- Koneksyon ----------
 function pajKonekte(mesaj = "") {
+  dwatLakay();
   $dwat.innerHTML = "";
   $app.innerHTML = `<form class="kat kon" id="f">
     <h1>Objektif mwa a</h1><p class="mut sm" style="margin:0">Konekte pou w wè kote w ye sou objektif ou yo.</p>
@@ -252,7 +368,7 @@ function katPotfey(P, x) {
   const mw = (P.mwa || []).filter((m, i, a) => Number(m.solde_fen) > 0 || a.slice(i).some((y) => Number(y.solde_fen) > 0)), m0 = mw[0];
   const kMwa = mw.length ? `<div class="kat metrik m-info"><span class="n">Balans pòtfèy fen chak mwa</span><b>${gd(m0.solde_fen)}</b><small>balans fen ${mwaNon(m0.mwa)} (jiska jodi a)</small>
     <div class="blok"><div class="lis">${mw.map((m, i) => { const pre = mw[i + 1], v = pre ? m.solde_fen - pre.solde_fen : null;
-      return `<span class="kv"><span>${mwaNon(m.mwa)}<small>D ${gd(m.depo)} · R ${gd(m.retre)}</small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div>
+      return `<span class="kv"><span>${mwaNon(m.mwa)}<small><span class="nw">D ${gd(m.depo)}</span> · <span class="nw">R ${gd(m.retre)}</span></small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div>
       <small class="mut">Balans dènye tranzaksyon konfime chak kont anvan fen mwa a. D: depo · R: retrè.</small></div></div>` : "";
   // Menm lòd ak paj Ekip app la: TAF, Frais sèvis, Pòtfèy & finansman, Anvlòp kredi, Balans fen chak mwa
   return `<div class="mg">${kTaf + kFre + kFin + kAnv + kMwa}</div>`;
@@ -421,7 +537,9 @@ async function paj() {
     if (mwen?.admin) document.getElementById("b-adm").onclick = admin;
   };
   tet();
-  $app.innerHTML = `<div class="gri"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><p class="mut sm not" role="status">Ap chaje chif yo…</p>`;
+  const skel = `<div class="gri"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><p class="mut sm not" role="status">Ap chaje chif yo…</p>`;
+  const pan0 = V2 && document.getElementById("pan");
+  if (pan0) pan0.innerHTML = skel; else { dwatLakay(); $app.innerHTML = skel; }
   let d;
   try {
     d = await apel("done", sib ? { sib } : {});
@@ -429,6 +547,7 @@ async function paj() {
     if (mwen.admin && !lis) lis = await apel("lis");
   } catch (e) {
     if (!sesyon) return pajKonekte(e.message);
+    dwatLakay();
     $app.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p><button class="btn" onclick="paj()">Eseye ankò</button></div>`;
     return;
   }
@@ -447,7 +566,18 @@ async function paj() {
     <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
       Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
   const tabs = TABS.filter(([k]) => k === "metrik" || (!at && (TES || ONGLE_PWOD)));
-  $app.innerHTML = `${tetAjan}<div class="lay"><nav class="side" id="side" aria-label="Onglè">${tabs.map(([k, t]) => `<a href="#${k}" data-t="${k}">${ikon(k)}${t}</a>`).join("")}</nav><section id="pan"></section></div>`;
+  const nav = `<nav class="side" id="side" aria-label="Onglè">${tabs.map(([k, t]) => `<a href="#${k}" data-t="${k}">${ikon(k)}${t}</a>`).join("")}</nav>`;
+  dwatLakay();
+  if (V2) {
+    const ini = (n) => h((n || "?").trim()[0]?.toUpperCase() || "?");
+    $app.innerHTML = `<div class="shell"><aside class="sb"><div class="sb-br"><img src="../ikon-blan.png" alt=""><div><b>Bwat Sekrèm</b><small>Pèfòmans ajan${TES ? '<span class="tes-b">TÈS</span>' : ""}</small></div></div>
+        <div class="sb-t">Meni</div>${nav}
+        <div class="sb-ft"><span class="ava" aria-hidden="true">${ini(mwen?.non)}</span><div><b>${h(mwen?.non || "")}</b><small>${mwen?.admin ? "Administratè" : "Ajan"}</small></div><button id="b-dek2" title="Dekonekte">Sòti</button></div></aside>
+      <div class="ct"><header class="tb"><span class="ava" aria-hidden="true">${ini(ajan.non)}</span><div><h1>${h(ajan.non)}</h1><span class="mut">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>
+        <div class="tb-a" id="tb-a">${chwa}</div></header><section id="pan"></section></div></div>`;
+    document.getElementById("tb-a").appendChild($dwat); document.body.classList.add("lg");
+    document.getElementById("b-dek2").onclick = dekonekte;
+  } else $app.innerHTML = `${tetAjan}<div class="lay">${nav}<section id="pan"></section></div>`;
   if (!tabs.some(([k]) => k === tabAktif())) history.replaceState(null, "", "#metrik");
   rannTab();
   const c = document.getElementById("chwa");
