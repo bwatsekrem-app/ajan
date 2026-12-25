@@ -399,7 +399,7 @@ const IK = {
   taf: '<path d="M3 10.5 12 4l9 6.5M5 10v9h14v-9M9.5 19v-5h5v5"/>',
   fich: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6"/>' };
 const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["taf", "TAF"]];
-const FICH_PWOD = false; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
+const FICH_PWOD = true; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
 const FICH = () => TES || FICH_PWOD;
 let FK = { k: null, d: null, p: null }; // kach fich kliyan an
 const fichPers = () => { const m = location.hash.match(/^#fich\/([0-9a-f-]{36})$/i); return m ? m[1] : null; };
