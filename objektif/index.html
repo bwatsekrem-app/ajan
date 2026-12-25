@@ -425,16 +425,14 @@ function panKliyan(D) {
       || `<tr><td colspan="5" class="mut">Okenn kliyan pa koresponn.</td></tr>`}</tbody></table></div>`;
 }
 
+// Regilarite: klasman PA KONT (chak kont gen pwòp pousantaj li)
 function regKlase(D) {
   const { non } = idx(D);
-  const pa = new Map();
-  for (const k of D.kont) if (k.jou_dwe > 0) (pa.get(k.pers) || pa.set(k.pers, []).get(k.pers)).push(k);
-  const kl = [...pa].map(([p, l]) => {
-    const dwe = l.reduce((a, k) => a + k.jou_dwe, 0), peye = l.reduce((a, k) => a + Math.min(k.jou_peye, k.jou_dwe), 0), kolek = l.reduce((a, k) => a + k.kolek, 0);
-    const r = pct(peye, dwe), kat = !(kolek > 0) ? "zewo" : r >= SEY_REG ? "regilye" : "iregilye";
-    return { p, non: non(p), l, dwe, peye, r, kolek, kat };
-  }).sort((a, b) => a.r - b.r || a.non.localeCompare(b.non, "fr"));
-  const pasKons = new Set(D.kont.filter((k) => !k.fenmen).map((k) => k.pers)).size - kl.length;
+  const kl = D.kont.filter((k) => k.jou_dwe > 0).map((k) => {
+    const peye = Math.min(k.jou_peye, k.jou_dwe), r = pct(peye, k.jou_dwe), kat = !(k.kolek > 0) ? "zewo" : peye * 100 >= SEY_REG * k.jou_dwe ? "regilye" : "iregilye"; // konpare san awondi
+    return { k, non: non(k.pers), dwe: k.jou_dwe, peye, r, kolek: k.kolek, kat };
+  }).sort((a, b) => a.r - b.r || a.non.localeCompare(b.non, "fr") || String(a.k.no).localeCompare(String(b.k.no)));
+  const pasKons = D.kont.filter((k) => !k.fenmen).length - kl.length;
   return { kl, pasKons };
 }
 function panReg(D) {
@@ -443,17 +441,17 @@ function panReg(D) {
   const f = DET.fr || "tout", vi = f === "tout" ? kl : G[f];
   const L = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fr="${k}" style="--k:var(--${c})">${t} (${n}${k === "tout" ? "" : ` · ${pct(n, kl.length)}%`})</button>`;
-  return `${tetPan("Regilarite", `jou peman ${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
-    <div class="kpis"><div class="kat" style="--k:var(--vet)"><span>Regilye (≥ ${SEY_REG}% jou yo)</span><b>${G.regilye.length}</b><span>${pct(G.regilye.length, kl.length)}% pòtfèy la</span></div>
-      <div class="kat" style="--k:var(--jon)"><span>Iregilye (&lt; ${SEY_REG}%)</span><b>${G.iregilye.length}</b><span>${pct(G.iregilye.length, kl.length)}% pòtfèy la</span></div>
-      <div class="kat" style="--k:var(--wouj)"><span>Zewo depo mwa a</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span></div>
-      <div class="kat" style="--k:var(--ble)"><span>Kliyan ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span></div></div>
+  return `${tetPan("Regilarite pa kont", `jou peman ${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
+    <div class="kpis"><div class="kat" style="--k:var(--vet)"><span>Kont regilye (≥ ${SEY_REG}%)</span><b>${G.regilye.length}</b><span>${pct(G.regilye.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--jon)"><span>Kont iregilye (&lt; ${SEY_REG}%)</span><b>${G.iregilye.length}</b><span>${pct(G.iregilye.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--wouj)"><span>Kont zewo depo</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--ble)"><span>Kont ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span></div></div>
     <div class="tab-n">${b("tout", "Tout", kl.length, "ble")}${b("regilye", "Regilye", G.regilye.length, "vet")}${b("iregilye", "Iregilye", G.iregilye.length, "jon")}${b("zewo", "Zewo depo", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
-    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan</th><th>Kont</th><th class="n">Jou peye / jou dwe</th><th class="n">%</th><th class="n">Depo mwa a</th><th class="n">Kategori</th></tr></thead><tbody>
-    ${vi.map((c) => `<tr><td>${h(c.non)}</td><td>${c.l.map((k) => h(k.no || "—")).join("<br>")}</td><td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
-      <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="6" class="mut">Okenn kliyan.</td></tr>`}</tbody></table></div>
-    <p class="mut sm not">Regilye: kliyan an peye omwen ${SEY_REG}% jou peman li te dwe fè depi 1ye mwa a (egzanp: 20 jou sou 26). Iregilye: anba ${SEY_REG}%. Zewo depo: okenn depo nan mwa a.
-      Yon jou peman konte lè gen omwen yon depo jou sa a. Jou travay: lendi–samdi, san jou ferye.${pasKons > 0 ? ` ${pasKons} kliyan pa konsène (poko gen jou peman mwa a oswa san plan).` : ""}</p>`;
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kont</th><th>Kliyan</th><th class="n">Plan / jou</th><th class="n">Jou peye / jou dwe</th><th class="n">%</th><th class="n">Depo mwa a</th><th class="n">Kategori</th></tr></thead><tbody>
+    ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${h(c.non)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td><td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
+      <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="7" class="mut">Okenn kont.</td></tr>`}</tbody></table></div>
+    <p class="mut sm not">Chak kont klase apa. Regilye: kont lan resevwa depo omwen ${SEY_REG}% jou peman li te dwe fè depi 1ye mwa a (oswa depi debi kont lan), egzanp 20 jou sou 26. Iregilye: anba ${SEY_REG}%. Zewo depo: okenn depo sou kont lan nan mwa a.
+      Yon jou konte lè gen omwen yon depo sou kont lan jou sa a. Jou travay: lendi–samdi, san jou ferye.${pasKons > 0 ? ` ${pasKons} kont ouvè pa konsène (poko gen jou peman mwa a oswa san plan).` : ""}</p>`;
 }
 
 function panRek(D) {
