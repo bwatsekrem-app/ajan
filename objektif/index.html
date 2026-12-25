@@ -39,6 +39,15 @@
   .sek-h { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
   .sek-h h2 { margin: 0; font-size: .82rem; letter-spacing: .09em; text-transform: uppercase; color: var(--mut); }
   .gri { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  /* Ranje fiks: kat yo menm wotè sou chak ranje, menm lajè kolòn (pa gen twou) */
+  .gri3, .gri2 { display: grid; gap: 14px; align-items: stretch; }
+  .gri3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gri2 { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 14px; }
+  .gri3 > .kat, .gri2 > .kat { display: flex; flex-direction: column; }
+  .gri2 > .kat.plen { grid-column: 1 / -1; }
+  .lis { max-height: 330px; overflow-y: auto; padding-right: 6px; margin-top: 4px; scrollbar-width: thin; }
+  .lis .kv { border-bottom: 1px solid rgba(36, 54, 92, .6); padding: 7px 0; } .lis .kv:last-child { border-bottom: 0; }
+  .lis .kv > span small { display: block; color: var(--mut); font-size: .8rem; white-space: nowrap; }
+  @media (max-width: 920px) { .gri3, .gri2 { grid-template-columns: 1fr; } .lis { max-height: none; } }
   .metrik .n { color: var(--mut); font-size: .92rem; }
   .metrik > b { display: block; font-size: 1.75rem; line-height: 1.2; margin: 2px 0; }
   .metrik > b small { font-size: .95rem; font-weight: 600; }
@@ -188,8 +197,7 @@ function katPotfey(P, x) {
   const kFre = P.gen_fre ? `<div class="kat metrik ${fre.length ? "m-jon" : "m-vet"}"><span class="n">Frais sèvis</span><b>${fre.length}</b>
     <small>kont elijib ki poko peye frais sèvis la</small>
     <div class="blok"><span class="kv"><span>Total pou pran</span><b>${gd(fSom)}</b></span>
-      ${fre.slice(0, 15).map((k) => `<span class="kv"><span>${h(k.non)}<small style="display:block" class="mut">${h(k.no || "")}</small></span><b>${gd(k.m)}</b></span>`).join("")}
-      ${fre.length > 15 ? `<small>+${fre.length - 15} lòt</small>` : ""}</div></div>` : "";
+      ${fre.length ? `<div class="lis">${fre.map((k) => `<span class="kv"><span>${h(k.non)}<small>${h(k.no || "")}</small></span><b>${gd(k.m)}</b></span>`).join("")}</div>` : `<small>Okenn kont pa gen frais sèvis pou pran.</small>`}</div></div>` : "";
   const pP = Math.round((P.prete / KAPASITE) * 100);
   const kFin = `<div class="kat metrik"><span class="n">Pòtfèy &amp; kapasite finansman</span><b>${gd(P.sol)}</b><small>balans total kont epay pòtfèy la</small>
     <span class="bar" style="--k:var(--ble)"><i style="width:${Math.min(100, pP)}%"></i></span>
@@ -205,10 +213,11 @@ function katPotfey(P, x) {
       <span class="kv"><span>Kapital ki deyò</span><b>${gd(P.kap_rete)}<small>${P.n_aktif_kr} kredi</small></b></span>
       <span class="kv"><span>Disponib</span><b>${gd(dispo)}<small>${pD}%</small></b></span></div></div>`;
   const mw = P.mwa || [], m0 = mw[0];
-  const kMwa = mw.length ? `<div class="kat metrik"><span class="n">Balans pòtfèy fen chak mwa</span><b>${gd(m0.solde_fen)}</b><small>balans fen ${mwaNon(m0.mwa)} (jiska jodi a)</small>
-    <div class="blok">${mw.map((m, i) => { const pre = mw[i + 1], v = pre ? m.solde_fen - pre.solde_fen : null;
-      return `<span class="kv"><span>${mwaNon(m.mwa)}<small style="display:block" class="mut">D ${gd(m.depo)} · R ${gd(m.retre)} · F ${gd(m.fre)}</small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small>${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div></div>` : "";
-  return kTaf + kFre + kFin + kAnv + kMwa;
+  const kMwa = mw.length ? `<div class="kat metrik${P.gen_fre ? "" : " plen"}"><span class="n">Balans pòtfèy fen chak mwa</span><b>${gd(m0.solde_fen)}</b><small>balans fen ${mwaNon(m0.mwa)} (jiska jodi a)</small>
+    <div class="blok"><div class="lis">${mw.map((m, i) => { const pre = mw[i + 1], v = pre ? m.solde_fen - pre.solde_fen : null;
+      return `<span class="kv"><span>${mwaNon(m.mwa)}<small>D ${gd(m.depo)} · R ${gd(m.retre)} · F ${gd(m.fre)}</small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small>${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div></div></div>` : "";
+  // Ranje 1: 3 kat chif (menm wotè) · Ranje 2: 2 kat ak lis (menm wotè, lis la defile)
+  return `<div class="gri3">${kTaf + kFin + kAnv}</div><div class="gri2">${kFre + kMwa}</div>`;
 }
 
 // ---------- Paj prensipal ----------
@@ -241,9 +250,9 @@ async function paj() {
   $app.innerHTML = `<div class="ajan"><span class="ava" aria-hidden="true">${h((ajan.non || "?")[0].toUpperCase())}</span>
       <div><h1>${h(ajan.non)}</h1><span class="mut sm">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>${chwa}</div>
     <div class="sek-h"><h2>Objektif mwa a</h2><span class="mut sm">${x.jPase}/${x.jTotal} jou travay</span></div>
-    <div class="gri">${x.aktif.map((k) => kat[k]()).join("")}</div>
+    <div class="gri3">${x.aktif.map((k) => kat[k]()).join("")}</div>
     ${d.potfey ? `<div class="sek-h" style="margin-top:26px"><h2>Pòtfèy la</h2><span class="mut sm">kont pòtfèy ou · ${datFr(d.potfey.jodi)}</span></div>
-    <div class="gri">${katPotfey(d.potfey, x)}</div>` : ""}
+    ${katPotfey(d.potfey, x)}` : ""}
     <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
       Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
   const c = document.getElementById("chwa");
