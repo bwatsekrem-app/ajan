@@ -69,6 +69,8 @@
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   th.tri { cursor: pointer; user-select: none; }
+  .chip.nb { min-width: 26px; text-align: center; padding-left: 6px; padding-right: 6px; }
+  .v2 .lt.reg td, .v2 .lt.reg th { padding-left: 8px; padding-right: 8px; }
   .kpis .kat .kpi-d, .v2 .kpis .kat span.kpi-d { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--liy); font-size: .78rem; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--mut); }
   .kpis .kat .kpi-d i { font-style: normal; font-weight: 700; color: var(--tx); }
   .kpis .kat[role="button"] { cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
@@ -467,6 +469,13 @@ function regKlase(D) {
   const nKont = new Map(); for (const k of D.kont) nKont.set(k.pers, (nKont.get(k.pers) || 0) + 1); // tout kont kliyan an nan pòtfèy la
   return { kl, pasKons, nKont, genSol: D.kont.some((k) => k.sol != null) };
 }
+// Dat kout: «24 déc.» (ane a sèlman si se pa ane sa a); koulè dapre konbyen jou li genyen
+function datKout(d, jodi) {
+  if (!d) return `<span class="mut">—</span>`;
+  const j = Math.round((Date.parse(jodi + "T12:00:00Z") - Date.parse(d + "T12:00:00Z")) / 864e5);
+  const t = d.slice(0, 4) === jodi.slice(0, 4) ? datFr(d, { day: "numeric", month: "short" }) : datFr(d, { day: "numeric", month: "short", year: "2-digit" });
+  return `<span class="${j > 30 ? "err-t" : j > 7 ? "c-jon" : ""}" title="${h(datFr(d))} · gen ${j} jou">${h(t)}</span>`;
+}
 // Kliyan ki gen yon kredi aktif (rete pou ranbouse > 0) sou nenpòt nan kont li yo
 function krKliyan(D) {
   const m = new Map();
@@ -479,7 +488,7 @@ function panReg(D) {
   const akKr = new Set((D.kredi || []).map((x) => x.pers));
   const det = (l) => { const sk = new Set(l.filter((c) => !akKr.has(c.k.pers)).map((c) => c.k.pers)).size, s0 = l.filter((c) => c.k.sol != null && Number(c.k.sol) <= 0).length;
     return `<span class="kpi-d"><i>${sk}</i> kliyan san kredi${genSol ? `<br><i>${s0}</i> kont ak balans 0` : ""}</span>`; };
-  const nk = (p) => { const n = nKont.get(p) || 1; return n > 1 ? `<span class="chip c-ble" title="Kliyan sa a gen ${n} kont nan pòtfèy la">${n} kont</span>` : `<span class="chip c-mut" title="Sèl kont kliyan sa a">Sèl kont</span>`; };
+  const nk = (p) => { const n = nKont.get(p) || 1; return n > 1 ? `<span class="chip c-ble nb" title="Kliyan sa a gen ${n} kont nan pòtfèy la">${n}</span>` : `<span class="chip c-mut nb" title="Sèl kont kliyan sa a">1</span>`; };
   const G = { regilye: kl.filter((c) => c.kat === "regilye"), iregilye: kl.filter((c) => c.kat === "iregilye"), zewo: kl.filter((c) => c.kat === "zewo") };
   const f = DET.fr || "tout", vi = f === "tout" ? kl : G[f];
   const L = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
@@ -490,9 +499,9 @@ function panReg(D) {
       <div class="kat" style="--k:var(--wouj)" data-fr="zewo" role="button" tabindex="0" title="Klike pou wè lis la"${f === "zewo" ? " data-akt" : ""}><span>Kont zewo depo</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span>${det(G.zewo)}</div>
       <div class="kat" style="--k:var(--ble)" data-fr="tout" role="button" tabindex="0" title="Klike pou wè lis la"${f === "tout" ? " data-akt" : ""}><span>Kont ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span>${det(kl)}</div></div>
     <div class="tab-n">${b("tout", "Tout", kl.length, "ble")}${b("regilye", "Regilye", G.regilye.length, "vet")}${b("iregilye", "Iregilye", G.iregilye.length, "jon")}${b("zewo", "Zewo depo", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
-    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kont</th><th>Kliyan</th><th>Nb kont</th><th>Kredi</th><th class="n">Plan</th>${genSol ? `<th class="n">Sou kanè</th>` : ""}<th class="n">Jou peye</th><th class="n">%</th><th class="n">Depo mwa</th><th class="n">Kategori</th></tr></thead><tbody>
-    ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${lk(c.k.pers, c.non)}</td><td>${nk(c.k.pers)}</td><td>${kr(c.k.pers)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td>${genSol ? `<td class="n"><b>${c.k.sol == null ? "—" : gd(c.k.sol)}</b></td>` : ""}<td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
-      <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="10" class="mut">Okenn kont.</td></tr>`}</tbody></table></div>
+    <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kont</th><th>Kliyan</th><th class="n" title="Kantite kont kliyan an genyen nan pòtfèy la">Nb kont</th><th>Kredi</th><th class="n">Plan</th>${genSol ? `<th class="n">Sou kanè</th>` : ""}<th class="n">Jou peye</th><th class="n">%</th><th class="n">Depo mwa</th><th title="Dènye tranzaksyon sou kont lan">Dènye</th><th class="n">Kategori</th></tr></thead><tbody>
+    ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${lk(c.k.pers, c.non)}</td><td class="n">${nk(c.k.pers)}</td><td>${kr(c.k.pers)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td>${genSol ? `<td class="n"><b>${c.k.sol == null ? "—" : gd(c.k.sol)}</b></td>` : ""}<td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td><td data-v="${h(c.k.denye || "")}">${datKout(c.k.denye, D.jodi)}</td>
+      <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="11" class="mut">Okenn kont.</td></tr>`}</tbody></table></div>
     <p class="mut sm not">Chak kont klase apa. Regilye: kont lan resevwa depo omwen ${SEY_REG}% jou peman li te dwe fè depi 1ye mwa a (oswa depi debi kont lan), egzanp 20 jou sou 26. Iregilye: anba ${SEY_REG}%. Zewo depo: okenn depo sou kont lan nan mwa a.
       Yon jou konte lè gen omwen yon depo sou kont lan jou sa a. Jou travay: lendi–samdi, san jou ferye.${pasKons > 0 ? ` ${pasKons} kont ouvè pa konsène (poko gen jou peman mwa a oswa san plan).` : ""}</p>`;
 }
