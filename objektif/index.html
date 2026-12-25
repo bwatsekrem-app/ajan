@@ -442,12 +442,12 @@ function panReg(D) {
   const G = { regilye: kl.filter((c) => c.kat === "regilye"), iregilye: kl.filter((c) => c.kat === "iregilye"), zewo: kl.filter((c) => c.kat === "zewo") };
   const f = DET.fr || "tout", vi = f === "tout" ? kl : G[f];
   const L = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
-  const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fr="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
+  const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fr="${k}" style="--k:var(--${c})">${t} (${n}${k === "tout" ? "" : ` · ${pct(n, kl.length)}%`})</button>`;
   return `${tetPan("Regilarite", `jou peman ${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
-    <div class="kpis"><div class="kat" style="--k:var(--vet)"><span>Regilye (≥ ${SEY_REG}% jou yo)</span><b>${G.regilye.length}</b></div>
-      <div class="kat" style="--k:var(--jon)"><span>Iregilye (&lt; ${SEY_REG}%)</span><b>${G.iregilye.length}</b></div>
-      <div class="kat" style="--k:var(--wouj)"><span>Zewo depo mwa a</span><b>${G.zewo.length}</b></div>
-      <div class="kat" style="--k:var(--ble)"><span>Kliyan ki te dwe peye</span><b>${kl.length}</b></div></div>
+    <div class="kpis"><div class="kat" style="--k:var(--vet)"><span>Regilye (≥ ${SEY_REG}% jou yo)</span><b>${G.regilye.length}</b><span>${pct(G.regilye.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--jon)"><span>Iregilye (&lt; ${SEY_REG}%)</span><b>${G.iregilye.length}</b><span>${pct(G.iregilye.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--wouj)"><span>Zewo depo mwa a</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--ble)"><span>Kliyan ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span></div></div>
     <div class="tab-n">${b("tout", "Tout", kl.length, "ble")}${b("regilye", "Regilye", G.regilye.length, "vet")}${b("iregilye", "Iregilye", G.iregilye.length, "jon")}${b("zewo", "Zewo depo", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
     <div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan</th><th>Kont</th><th class="n">Jou peye / jou dwe</th><th class="n">%</th><th class="n">Depo mwa a</th><th class="n">Kategori</th></tr></thead><tbody>
     ${vi.map((c) => `<tr><td>${h(c.non)}</td><td>${c.l.map((k) => h(k.no || "—")).join("<br>")}</td><td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
