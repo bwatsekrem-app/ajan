@@ -69,6 +69,11 @@
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   th.tri { cursor: pointer; user-select: none; }
+  .seg { display: inline-flex; gap: 4px; padding: 4px; background: #eef1f6; border-radius: 12px; margin: 0 0 16px; }
+  .seg button { border: 0; background: none; padding: 8px 16px; border-radius: 9px; font-weight: 600; cursor: pointer; color: #475569; display: inline-flex; gap: 8px; align-items: center; }
+  .seg button[aria-selected="true"] { background: #fff; color: var(--tx); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
+  .badj2 { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #d94848; color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
+  @media print { .seg { display: none; } }
   .side .badj { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #d94848; color: #fff; font-size: .74rem; font-weight: 700; text-align: center; }
   .chip.nb { min-width: 26px; text-align: center; padding-left: 6px; padding-right: 6px; }
   .v2 .lt.reg td, .v2 .lt.reg th { padding-left: 8px; padding-right: 8px; }
@@ -647,14 +652,50 @@ async function retabli(id, btn) {
   try { await apel("renouvel_retabli", { id, ...(sib ? { sib } : {}) }); DET = { k: null, d: null, p: null }; rannTab(); }
   catch (er) { btn.disabled = false; alert(er.message); }
 }
+// Kredi pre pou renouvle: rete 10 peman oswa mwens, oswa omwen 80% ranbouse
+const KR_PEMAN = 10, KR_PCT = 80;
+function kreditRenouvel(D) {
+  return (D.kredi || []).map((x) => {
+    const tot = Number(x.tot) || 0, peye = Number(x.peye) || 0, jou = Number(x.jou) || 0, rete = Number(x.rete) || 0;
+    const p = tot > 0 ? (peye / tot) * 100 : 0, nr = jou > 0 ? Math.ceil(rete / jou) : null;
+    return { ...x, p, nr, r10: nr != null && nr <= KR_PEMAN, r80: p >= KR_PCT };
+  }).filter((x) => x.r10 || x.r80);
+}
 function badjRenouvel(D) {
   const a = document.querySelector('#side a[data-t="renouvel"]'); if (!a || !D || D.san) return;
-  const n = kontRenouvel(D).length; let b = a.querySelector(".badj");
+  const ne = kontRenouvel(D).length, nk = kreditRenouvel(D).length, n = ne + nk; let b = a.querySelector(".badj");
   if (!n) { if (b) b.remove(); return; }
   if (!b) { b = document.createElement("span"); b.className = "badj"; a.appendChild(b); }
-  b.textContent = n; b.title = `${n} kont ak balans 0`;
+  b.textContent = n; b.title = `${ne} kont epay ak balans 0 · ${nk} kredi pre pou fini`;
+}
+function panRenouvelKredi(D) {
+  const { non, moun } = idx(D), ls = kreditRenouvel(D).sort((a, b) => (a.nr ?? 1e9) - (b.nr ?? 1e9) || b.p - a.p);
+  const G = { r10: ls.filter((x) => x.r10), r80: ls.filter((x) => x.r80), de: ls.filter((x) => x.r10 && x.r80) };
+  const f = G[DET.fkr] ? DET.fkr : "tout", vi = f === "tout" ? ls : G[f];
+  const katN = (k, t, n, c, sou) => `<div class="kat" style="--k:var(--${c})" data-fkr="${k}" role="button" tabindex="0" title="Klike pou wè lis la"${f === k ? " data-akt" : ""}><span>${t}</span><b>${n}</b><span>${sou}</span></div>`;
+  const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fkr="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
+  const s = (l, g) => l.reduce((a, x) => a + (Number(g(x)) || 0), 0);
+  return `<div class="kpis">${katN("tout", "Kredi pre pou renouvle", ls.length, "wouj", `${new Set(ls.map((x) => x.pers)).size} kliyan · ${gd(s(ls, (x) => x.rete))} rete`)}
+      ${katN("r10", `≤ ${KR_PEMAN} peman ki rete`, G.r10.length, "jon", "dapre peman pa jou a")}
+      ${katN("r80", `≥ ${KR_PCT}% ranbouse`, G.r80.length, "ble", "sou montan total la")}
+      ${katN("de", "Toude kondisyon yo", G.de.length, "vet", `≤ ${KR_PEMAN} peman e ≥ ${KR_PCT}%`)}</div>
+    <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("r10", `≤ ${KR_PEMAN} peman`, G.r10.length, "jon")}${b("r80", `≥ ${KR_PCT}%`, G.r80.length, "ble")}${b("de", "Toude", G.de.length, "vet")}<span style="margin-left:auto">${btnPr}</span></div>
+    <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kredi</th><th>Kliyan</th><th>Telefòn</th><th class="n">Prete</th><th class="n">Peye</th><th class="n">Rete</th><th class="n">Peman / jou</th><th class="n" title="Rete ÷ peman pa jou">Peman rete</th><th>Fen</th><th class="n">Eta</th></tr></thead><tbody>
+    ${vi.map((x) => `<tr><td>${h(x.no || "—")}</td><td>${lk(x.pers, non(x.pers))}</td><td>${h(moun.get(x.pers)?.tel || "—")}</td><td class="n">${gd(x.pr)}</td>
+      <td class="n" data-v="${x.p.toFixed(2)}"><b class="${x.r80 ? "ok-t" : ""}" title="${h(gd(x.peye))} sou ${h(gd(x.tot))}">${Math.floor(x.p)}%</b><span class="mbar"><i style="width:${Math.min(100, x.p).toFixed(0)}%"></i></span></td>
+      <td class="n"><b>${gd(x.rete)}</b></td><td class="n">${x.jou ? gd(x.jou) : "—"}</td><td class="n" data-v="${x.nr ?? ""}">${x.nr == null ? "—" : `<b class="${x.r10 ? "c-jon" : ""}">${x.nr}</b>`}</td>
+      <td data-v="${h(x.fin || "")}">${x.fin ? datKout(x.fin, D.jodi).replace(/class="[^"]*"/, "") : "—"}</td>
+      <td class="n">${x.eta === "doute" ? '<span class="chip c-wouj">Kreyans dout</span>' : '<span class="chip c-vet">An kou</span>'}</td></tr>`).join("") || `<tr><td colspan="10" class="mut">Okenn kredi pa pre pou fini kounye a.</td></tr>`}</tbody></table></div>
+    <p class="mut sm not">Yon kredi parèt isit la depi li rete <b>${KR_PEMAN} peman oswa mwens</b> pou li fini (rete ÷ peman pa jou), oswa depi kliyan an ranbouse <b>${KR_PCT}%</b> montan total la (kapital + enterè).
+      Li soti nan lis la lè kredi a fin peye. Sèvi ak lis sa a pou prepare renouvèlman kredi a avèk kliyan an.</p>`;
 }
 function panRenouvel(D) {
+  const rv = DET.rv === "kredi" ? "kredi" : "epay", nE = kontRenouvel(D).length, nK = kreditRenouvel(D).length;
+  const sw = `<div class="seg" role="tablist"><button role="tab" aria-selected="${rv === "epay"}" data-rv="epay">Kont epay <span class="badj2">${nE}</span></button><button role="tab" aria-selected="${rv === "kredi"}" data-rv="kredi">Kredi <span class="badj2">${nK}</span></button></div>`;
+  if (rv === "kredi") return `${tetPan("Renouvèlman · Kredi", "kredi ki pre pou fini")}${sw}${panRenouvelKredi(D)}`;
+  return panRenouvelEpay(D).replace("<!--SW-->", sw);
+}
+function panRenouvelEpay(D) {
   const { non, moun } = idx(D), kr = krKliyan(D);
   const nOuv = new Map(); for (const k of D.kont) if (!k.fenmen) nOuv.set(k.pers, (nOuv.get(k.pers) || 0) + 1);
   const ls = kontRenouvel(D).sort((a, b) => String(b.denye || "").localeCompare(String(a.denye || "")) || non(a.pers).localeCompare(non(b.pers), "fr"));
@@ -665,7 +706,7 @@ function panRenouvel(D) {
   const kl = new Set(ls.map((k) => k.pers)).size;
   const katN = (k, t, n, c, sou) => `<div class="kat" style="--k:var(--${c})" data-fn="${k}" role="button" tabindex="0" title="Klike pou wè lis la"${f === k ? " data-akt" : ""}><span>${t}</span><b>${n}</b><span>${sou}</span></div>`;
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fn="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
-  return `${tetPan("Renouvèlman", "kont ouvè ki gen balans 0 sou kanè a")}
+  return `${tetPan("Renouvèlman · Kont epay", "kont ouvè ki gen balans 0 sou kanè a")}<!--SW-->
     <div class="kpis">${katN("tout", "Kont ak balans 0", ls.length, "wouj", `${kl} kliyan`)}
       ${katN("nouvo", "Resan: 7 dènye jou", G.nouvo.length, "jon", "dènye tranzaksyon ≤ 7 jou")}
       ${katN("mwa", "8 a 30 jou", G.mwa.length, "ble", "dènye tranzaksyon")}
@@ -722,6 +763,8 @@ async function rannTab() {
   pan.querySelectorAll("[data-ft]").forEach((x) => (x.onclick = () => { DET.ft = x.dataset.ft; rannTab(); }));
   pan.querySelectorAll("[data-fo]").forEach((x) => (x.onclick = () => { DET.fo = x.dataset.fo; rannTab(); }));
   pan.querySelectorAll("[data-fn]").forEach((x) => (x.onclick = () => { DET.fn = x.dataset.fn; rannTab(); }));
+  pan.querySelectorAll("[data-fkr]").forEach((x) => (x.onclick = () => { DET.fkr = x.dataset.fkr; rannTab(); }));
+  pan.querySelectorAll("[data-rv]").forEach((x) => (x.onclick = () => { DET.rv = x.dataset.rv; rannTab(); }));
   if (t === "renouvel") {
     const nonP = (p) => D.moun.find((m) => m.pers === p)?.non || "";
     pan.querySelectorAll("[data-ekate]").forEach((x) => (x.onclick = () => { const k = D.kont.find((y) => y.id === x.dataset.ekate); if (k) dlgEkate(k, nonP(k.pers)); }));
