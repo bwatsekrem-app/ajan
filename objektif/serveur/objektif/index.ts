@@ -298,7 +298,7 @@ Deno.serve(async (req) => {
         const i = info.get(k.id) || {}, dMwa = k.deb > mwa1 ? k.deb : mwa1, dwe = k.swiv && k.pj > 0 && dMwa <= jodi;
         const jouDwe = dwe ? joursPeman(dMwa, jodi, k.jp, feries) : 0, prevu = jouDwe * k.pj;
         const total = k.swiv && k.pj > 0 && dMwa <= mwaFen ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
-        return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
+        return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, sol: i.sol ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
           fenmen: !k.swiv, denye: i.denye ?? null, jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
       });
       return rep(200, { jodi, mwa1, mwaFen, kont, moun: X.data.moun, kredi: X.data.kredi });

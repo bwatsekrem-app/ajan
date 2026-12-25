@@ -68,7 +68,7 @@
   .lt td.n, .lt th.n { text-align: right; white-space: nowrap; } .lt td small { display: block; color: var(--mut); font-size: .8rem; }
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
-  .c-vet { color: var(--vet); } .c-jon { color: var(--jon); } .c-wouj { color: var(--wouj); } .c-mut { color: var(--mut); }
+  .c-ble { color: var(--ble); } .c-vet { color: var(--vet); } .c-jon { color: var(--jon); } .c-wouj { color: var(--wouj); } .c-mut { color: var(--mut); }
   .wrapt { overflow-x: auto; }
   .gwoup { margin-top: 18px; } .gwoup h3 { margin: 0 0 8px; font-size: 1rem; display: flex; gap: 8px; align-items: baseline; }
   @media (max-width: 860px) {
@@ -433,10 +433,12 @@ function regKlase(D) {
     return { k, non: non(k.pers), dwe: k.jou_dwe, peye, r, kolek: k.kolek, kat };
   }).sort((a, b) => a.r - b.r || a.non.localeCompare(b.non, "fr") || String(a.k.no).localeCompare(String(b.k.no)));
   const pasKons = D.kont.filter((k) => !k.fenmen).length - kl.length;
-  return { kl, pasKons };
+  const nKont = new Map(); for (const k of D.kont) nKont.set(k.pers, (nKont.get(k.pers) || 0) + 1); // tout kont kliyan an nan pòtfèy la
+  return { kl, pasKons, nKont, genSol: D.kont.some((k) => k.sol != null) };
 }
 function panReg(D) {
-  const { kl, pasKons } = regKlase(D);
+  const { kl, pasKons, nKont, genSol } = regKlase(D);
+  const nk = (p) => { const n = nKont.get(p) || 1; return n > 1 ? `<span class="chip c-ble" title="Kliyan sa a gen ${n} kont nan pòtfèy la">${n} kont</span>` : `<span class="chip c-mut" title="Sèl kont kliyan sa a">Sèl kont</span>`; };
   const G = { regilye: kl.filter((c) => c.kat === "regilye"), iregilye: kl.filter((c) => c.kat === "iregilye"), zewo: kl.filter((c) => c.kat === "zewo") };
   const f = DET.fr || "tout", vi = f === "tout" ? kl : G[f];
   const L = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
@@ -447,9 +449,9 @@ function panReg(D) {
       <div class="kat" style="--k:var(--wouj)"><span>Kont zewo depo</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span></div>
       <div class="kat" style="--k:var(--ble)"><span>Kont ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span></div></div>
     <div class="tab-n">${b("tout", "Tout", kl.length, "ble")}${b("regilye", "Regilye", G.regilye.length, "vet")}${b("iregilye", "Iregilye", G.iregilye.length, "jon")}${b("zewo", "Zewo depo", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
-    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kont</th><th>Kliyan</th><th class="n">Plan / jou</th><th class="n">Jou peye / jou dwe</th><th class="n">%</th><th class="n">Depo mwa a</th><th class="n">Kategori</th></tr></thead><tbody>
-    ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${h(c.non)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td><td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
-      <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="7" class="mut">Okenn kont.</td></tr>`}</tbody></table></div>
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kont</th><th>Kliyan</th><th>Kont kliyan</th><th class="n">Plan / jou</th>${genSol ? `<th class="n">Sou kanè a</th>` : ""}<th class="n">Jou peye / jou dwe</th><th class="n">%</th><th class="n">Depo mwa a</th><th class="n">Kategori</th></tr></thead><tbody>
+    ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${h(c.non)}</td><td>${nk(c.k.pers)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td>${genSol ? `<td class="n"><b>${c.k.sol == null ? "—" : gd(c.k.sol)}</b></td>` : ""}<td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
+      <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="9" class="mut">Okenn kont.</td></tr>`}</tbody></table></div>
     <p class="mut sm not">Chak kont klase apa. Regilye: kont lan resevwa depo omwen ${SEY_REG}% jou peman li te dwe fè depi 1ye mwa a (oswa depi debi kont lan), egzanp 20 jou sou 26. Iregilye: anba ${SEY_REG}%. Zewo depo: okenn depo sou kont lan nan mwa a.
       Yon jou konte lè gen omwen yon depo sou kont lan jou sa a. Jou travay: lendi–samdi, san jou ferye.${pasKons > 0 ? ` ${pasKons} kont ouvè pa konsène (poko gen jou peman mwa a oswa san plan).` : ""}</p>`;
 }
