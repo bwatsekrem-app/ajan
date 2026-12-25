@@ -475,7 +475,56 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     vRapo();
   }
   const pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "—");
+  // ===== Rapò « liy diferan » : chak liy ki konekte Airtable ↔ Supabase (rapo_liy_diferan, kalkile pa rapo-ajan aksyon liy_diferan) =====
+  const LD = { r: null, ch: false, f: "tout", msg: "", ap: false };
+  const TIP_LD = { efase_at: ["Efase sou Airtable", "er"], efase_sb: ["Efase sou Supabase", "er"], rejte_sb: ["Kès rejte l", "er"], montan: ["Montan diferan", "er"],
+    kont: ["Kont diferan", "er"], dat: ["Dat diferan", "av"], kolon_vid: ["Kolòn vid sou Airtable", "av"], korije_kontwol: ["Korije pa Kontwòl", "er"] };
+  const atLyen = (o) => `https://airtable.com/${o.base}/tblwxrKMZqdRZtJ2n/${o.rec}`;
+  async function chajeLD() {
+    const { data, error } = await sb.from("rapo_liy_diferan").select("id, kalkile_le, rezime, liy").order("id", { ascending: false }).limit(1).maybeSingle();
+    if (error) throw new Error(error.message);
+    LD.r = data || null;
+  }
+  async function kalkileLD() {
+    LD.ap = true; LD.msg = `<div class="note">Ap konpare chak liy ki konekte (li fich Airtable yo : 1-2 minit)…</div>`; vRapo();
+    try {
+      const { data: s } = await sb.auth.getSession();
+      if (!s.session) throw new Error("Sesyon an fini : konekte ankò");
+      const r = await fetch(ENV[envK].url + "/functions/v1/rapo-ajan", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.session.access_token, apikey: ENV[envK].key },
+        body: JSON.stringify({ aksyon: "liy_diferan" }),
+      });
+      const j = await r.json().catch(() => ({ error: "Repons envalid (" + r.status + ")" }));
+      if (!r.ok || j.error) throw new Error(j.error || "Erè " + r.status);
+      await chajeLD(); LD.f = "tout";
+      LD.msg = `<div class="note"><span class="chip ok">Fini</span> ${nf(j.rezime.n_lyen)} liy konpare, ${nf(j.rezime.n_dif)} diferan (${j.rezime.dire_s} s).</div>`;
+    } catch (e) { LD.msg = `<div class="err">${esc(e.message)}</div>`; }
+    LD.ap = false; vRapo();
+  }
+  function htmlLD() {
+    const r = LD.r, z = r?.rezime || {};
+    const lis = (r?.liy || []).filter((o) => LD.f === "tout" || o.dif.includes(LD.f));
+    const ks = Object.keys(TIP_LD).filter((t) => z.tip?.[t]);
+    let h = `<div class="kat" id="ldKat"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2>Liy diferan · Airtable ↔ Supabase</h2>
+      <div class="row noprint" style="gap:6px">${r?.liy?.length ? `<button id="ldCsv">⤓ CSV</button>` : ""}<button class="pri" id="ldGo" ${LD.ap ? "disabled" : ""}>Konpare liy yo kounye a</button></div></div>
+      <div class="note">Pou chak tranzaksyon ki konekte ant de baz yo (voye pa sync la oswa enpòte soti nan Airtable), rapò a konpare <b>montan</b>, <b>kont</b>, <b>dat</b>, epi si liy lan
+      <b>efase</b> yon bò, <b>rejte</b> pa Kès, oswa <b>korije pa Kontwòl</b> san Airtable pa swiv. Li sèlman : li pa chanje anyen.</div><div id="ldMsg">${LD.msg}</div>`;
+    if (!r) return h + `<div class="note"><b>Poko gen konparezon.</b> Klike « Konpare liy yo kounye a ».</div></div>`;
+    h += `<div class="note">Dènye konparezon : ${esc(new Date(r.kalkile_le).toLocaleString("fr-FR"))} · ${nf(z.n_lyen)} liy konekte · <span class="okc">${nf(z.n_ok)} menm</span> · <span class="ekar">${nf(z.n_dif)} diferan</span>${z.limite ? " (lis la limite a 3 000)" : ""}</div>`;
+    if (!z.n_dif) return h + `<div class="ok">Tout liy yo menm bò kote yo.</div></div>`;
+    h += `<div class="chips noprint" style="margin:8px 0"><button data-ldf="tout" ${LD.f === "tout" ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>Tout (${nf((r.liy || []).length)})</button>${ks.map((t) => `<button data-ldf="${t}" ${LD.f === t ? 'style="background:var(--kat);color:var(--tx);box-shadow:var(--om)"' : ""}>${TIP_LD[t][0]} (${nf(z.tip[t])})</button>`).join("")}</div>
+      <div class="wrap"><table><tr><th style="text-align:left">Kont (Supabase / Airtable)</th><th style="text-align:left">Kliyan</th><th>Kolòn</th><th>Dat SB / AT</th><th>Montan SB</th><th>Montan AT</th><th style="text-align:left">Diferans</th><th style="text-align:left">Kontwòl</th><th style="text-align:left">Kolektè</th><th>Sans</th><th class="noprint">Airtable</th></tr>
+      ${lis.slice(0, 600).map((o) => `<tr><td style="text-align:left">${esc(o.kod_sb || "—")}${o.kod_at && o.kod_at !== o.kod_sb ? ` / <b>${esc(o.kod_at)}</b>` : ""}</td><td style="text-align:left">${esc(o.non || "")}</td>
+        <td>${esc(o.kolon)}${o.kat === "kr" ? " (kredi)" : ""}</td><td>${o.jou_sb ? fd(o.jou_sb) : "—"}${o.jou_at && o.jou_at !== o.jou_sb ? ` / <b>${fd(o.jou_at)}</b>` : ""}</td>
+        <td>${o.m_sb == null ? "—" : nf(o.m_sb)}</td><td${o.dif.includes("montan") ? ' class="ekar"' : ""}>${o.m_at == null ? "—" : nf(o.m_at)}</td>
+        <td style="text-align:left">${o.dif.map((t) => `<span class="chip ${TIP_LD[t]?.[1] || "av"}">${esc(TIP_LD[t]?.[0] || t)}</span>`).join(" ")}${o.vs && o.vs !== "confirmed" ? ` <span class="mut">${esc(o.vs)}</span>` : ""}</td>
+        <td style="text-align:left">${o.kor ? `${esc(o.kor)} · ${esc(o.kor_tip || "")}${o.kor_kont ? " → " + esc(o.kor_kont) : ""}` : ""}</td><td style="text-align:left">${esc(o.kolekte || "")}</td>
+        <td>${o.dir === "sb_at" ? "SB → AT" : "AT → SB"}</td><td class="noprint"><a href="${atLyen(o)}" target="_blank" rel="noopener">Louvri</a></td></tr>`).join("")}</table></div>
+      ${lis.length > 600 ? `<div class="note">${nf(lis.length)} liy : 600 premye yo parèt, CSV a gen tout.</div>` : ""}</div>`;
+    return h;
+  }
   function vRapo() {
+    if (!LD.ch) { LD.ch = true; chajeLD().then(() => vRapo(), (e) => { LD.msg = `<div class="err">${esc(e.message)}</div>`; }); }
     if (!RA.lis) {
       $("vi").innerHTML = `<div class="kat"><div class="note">Ap chaje…</div></div>`;
       chajeRapo().then(vRapo, (e) => ($("vi").innerHTML = `<div class="kat"><div class="err">${esc(e.message)}</div></div>`));
@@ -493,7 +542,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       <b>Lajan Supabase</b> = balans Supabase korije pou tranzaksyon Kès valide ki poko rive nan Airtable. Kont Airtable ki pa sou Supabase ak balans 0 (ansyen kont vid) pa konte kòm iregilarite.
       Nan lis detay yo, kolòn <b>Kont Supabase</b> bay nimewo kont lan sou Supabase (« = » si se menm nimewo ak Airtable).</div>
       <div id="raMsg">${RA.msg}</div></div>`;
-    if (!RA.jou) { $("vi").innerHTML = h + `<div class="kat vid"><div><b>Poko gen rapò.</b> Klike « Kalkile kounye a ».</div></div>`; bRapo(); return; }
+    if (!RA.jou) { $("vi").innerHTML = h + `<div class="kat vid"><div><b>Poko gen rapò.</b> Klike « Kalkile kounye a ».</div></div>` + htmlLD(); bRapo(); return; }
     const jou = RA.lis.filter((x) => x.jou === RA.jou);
     const pre = jj[jj.indexOf(RA.jou) + 1];
     const P = {}; for (const x of RA.lis.filter((x) => x.jou === pre)) P[x.kat + "|" + x.ajan] = x.rezime;
@@ -556,7 +605,7 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
       }
       h += `<tr style="font-weight:650"><td style="text-align:left">Total</td><td></td>${jv.map((j) => `<td>${nf(RA.lis.filter((y) => y.jou === j).reduce((a, y) => a + y.rezime.n_iregilye, 0))}</td>`).join("")}</tr></table></div></div>`;
     }
-    $("vi").innerHTML = h;
+    $("vi").innerHTML = h + htmlLD();
     bRapo();
   }
   // ---- Enprime (rapò jeneral, fich pa ajan, lis detay) : dokiman apa nan yon iframe, A4 peyizaj
@@ -664,6 +713,16 @@ dialog .ko{padding:16px 18px;max-height:75vh;overflow:auto}
     }
   }
   function bRapo() {
+    if ($("ldGo")) $("ldGo").onclick = kalkileLD;
+    document.querySelectorAll("[data-ldf]").forEach((b) => (b.onclick = () => { LD.f = b.dataset.ldf; vRapo(); $("ldKat")?.scrollIntoView(); }));
+    if ($("ldCsv")) $("ldCsv").onclick = () => {
+      const rows = [["Kont Supabase", "Kont Airtable", "Kliyan", "Kategori", "Kolon", "Dat Supabase", "Dat Airtable", "Montan Supabase", "Montan Airtable", "Diferans", "Statut Supabase", "Koreksyon Kontwol", "Kolekte", "Sans", "Fich Airtable", "Tranzaksyon Supabase"],
+        ...(LD.r?.liy || []).map((o) => [o.kod_sb || "", o.kod_at || "", o.non || "", o.kat === "kr" ? "Kredi" : "Epay", o.kolon, o.jou_sb || "", o.jou_at || "", o.m_sb ?? "", o.m_at ?? "",
+          o.dif.map((t) => TIP_LD[t]?.[0] || t).join(" + "), o.vs || "", o.kor ? `${o.kor} ${o.kor_tip || ""} ${o.kor_kont || ""}`.trim() : "", o.kolekte || "", o.dir, o.rec, o.tx || ""])];
+      const csv = rows.map((r) => r.map((c) => `"${String(c).replace(/"/g, '""')}"`).join(";")).join("\n");
+      const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv" }));
+      a.download = `liy-diferan-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    };
     if ($("raGo")) $("raGo").onclick = kalkileRapo;
     if ($("raPr")) $("raPr").onclick = enprimeRapo;
     if ($("raFich")) $("raFich").onclick = () => enprimeFich($("raFichA").value);
