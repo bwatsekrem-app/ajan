@@ -545,7 +545,7 @@ function valSel(td) {
 function analize(t) { // → { k: "n" | "d" | "t" | "", v }
   if (!t || t === "—") return { k: "", v: null };
   const s = t.replace(/^Libre\s*/, "").replace(/−/g, "-");
-  let m = s.match(/^(-?[\d ]+(?:,\d+)?)\s*(?:G|%)?(?:\s*\/\s*[\d ]+)?$/);
+  let m = s.match(/^(-?[\d ]+(?:,\d+)?)\s*(?:G|%)?(?:\s*\/\s*(?:[\d ]+|jou))?$/);
   if (m) return { k: "n", v: Number(m[1].replace(/ /g, "").replace(",", ".")) };
   m = s.match(/^(\d{1,2}) (\S+) (\d{4})$/);
   if (m && MWA_FR[m[2]]) return { k: "d", v: Number(m[3]) * 10000 + MWA_FR[m[2]] * 100 + Number(m[1]) };
