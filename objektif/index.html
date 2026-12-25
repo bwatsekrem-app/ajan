@@ -68,6 +68,11 @@
   .lt td.n, .lt th.n { text-align: right; white-space: nowrap; } .lt td small { display: block; color: var(--mut); font-size: .8rem; }
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
+  th.tri { cursor: pointer; user-select: none; } th.tri:hover { color: var(--tx); }
+  th.tri::after { content: "↕"; margin-left: 5px; opacity: .35; font-size: .9em; }
+  th.tri[aria-sort="ascending"]::after { content: "▲"; opacity: .9; } th.tri[aria-sort="descending"]::after { content: "▼"; opacity: .9; }
+  th.tri:focus-visible { outline: 2px solid var(--ble); outline-offset: -2px; }
+  @media print { th.tri::after { content: none !important; } }
   .c-ble { color: var(--ble); } .c-vet { color: var(--vet); } .c-jon { color: var(--jon); } .c-wouj { color: var(--wouj); } .c-mut { color: var(--mut); }
   .wrapt { overflow-x: auto; }
   .gwoup { margin-top: 18px; } .gwoup h3 { margin: 0 0 8px; font-size: 1rem; display: flex; gap: 8px; align-items: baseline; }
@@ -524,8 +529,60 @@ async function rannTab() {
   pan.querySelectorAll("[data-fr]").forEach((x) => (x.onclick = () => { DET.fr = x.dataset.fr; rannTab(); }));
   pan.querySelectorAll("[data-fk]").forEach((x) => (x.onclick = () => { DET.fk = x.dataset.fk; rannTab(); }));
   pan.querySelectorAll("[data-ft]").forEach((x) => (x.onclick = () => { DET.ft = x.dataset.ft; rannTab(); }));
+  aplikeTri(pan, t);
 }
 window.addEventListener("hashchange", rannTab);
+
+// ---------- Tri sou tout kolòn tablo yo (klike sou antèt la) ----------
+const TRI = {}; // kle tablo → { i: kolòn, d: 1 | -1 }
+const MWA_FR = { "janv.": 1, "févr.": 2, mars: 3, "avr.": 4, mai: 5, juin: 6, "juil.": 7, "août": 8, "sept.": 9, "oct.": 10, "nov.": 11, "déc.": 12 };
+function valSel(td) {
+  if (!td) return "";
+  if (td.dataset.v != null) return td.dataset.v;
+  const n = td.childNodes[0];
+  return (n ? n.textContent : td.textContent).replace(/[\u202f\u00a0]/g, " ").trim();
+}
+function analize(t) { // → { k: "n" | "d" | "t" | "", v }
+  if (!t || t === "—") return { k: "", v: null };
+  const s = t.replace(/^Libre\s*/, "").replace(/−/g, "-");
+  let m = s.match(/^(-?[\d ]+(?:,\d+)?)\s*(?:G|%)?(?:\s*\/\s*[\d ]+)?$/);
+  if (m) return { k: "n", v: Number(m[1].replace(/ /g, "").replace(",", ".")) };
+  m = s.match(/^(\d{1,2}) (\S+) (\d{4})$/);
+  if (m && MWA_FR[m[2]]) return { k: "d", v: Number(m[3]) * 10000 + MWA_FR[m[2]] * 100 + Number(m[1]) };
+  return { k: "t", v: t };
+}
+function triye(tab, i, d) {
+  const tb = tab.tBodies[0]; if (!tb) return;
+  const rows = [...tb.rows];
+  const grp = rows.some((r) => r.classList.contains("kl")); // Lis kliyan: blòk kliyan + kont li yo
+  const kmp = (a, b) => { // vid toujou anba
+    if (!a.k && !b.k) return 0; if (!a.k) return 1; if (!b.k) return -1;
+    if (a.k === b.k && a.k !== "t") return (a.v - b.v) * d;
+    return String(a.v).localeCompare(String(b.v), "fr", { numeric: true, sensitivity: "base" }) * d;
+  };
+  const kle = (r) => analize(valSel(r.cells[r.cells.length === 1 ? 0 : i]));
+  if (!grp) { rows.map((r) => [r, kle(r)]).sort((a, b) => kmp(a[1], b[1])).forEach(([r]) => tb.appendChild(r)); return; }
+  const blk = []; for (const r of rows) { if (r.classList.contains("kl") || !blk.length) blk.push([r]); else blk[blk.length - 1].push(r); }
+  for (const b of blk) { const [tet, ...ko] = b; ko.sort((x, y) => kmp(kle(x), kle(y))); b.splice(0, b.length, tet, ...ko); }
+  if (i === 0) blk.sort((a, b) => kmp(kle(a[0]), kle(b[0])));
+  else blk.sort((a, b) => kmp(kle(a[1] || a[0]), kle(b[1] || b[0])));
+  blk.flat().forEach((r) => tb.appendChild(r));
+}
+function aplikeTri(rasin, pre) {
+  rasin.querySelectorAll("table").forEach((tab, n) => {
+    const ths = tab.tHead ? [...tab.tHead.rows[0].cells] : []; if (!ths.length) return;
+    const kle = `${pre}:${n}`, e = TRI[kle];
+    ths.forEach((th, i) => {
+      if (!th.textContent.trim()) return;
+      th.classList.add("tri"); th.tabIndex = 0;
+      th.setAttribute("aria-sort", e && e.i === i ? (e.d > 0 ? "ascending" : "descending") : "none");
+      th.title = "Klike pou triye";
+      const fe = () => { const v = TRI[kle]; TRI[kle] = { i, d: v && v.i === i ? -v.d : 1 }; aplikeTri(rasin, pre); };
+      th.onclick = fe; th.onkeydown = (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fe(); } };
+    });
+    if (e) triye(tab, e.i, e.d);
+  });
+}
 
 // ---------- Paj prensipal ----------
 async function paj() {
@@ -609,6 +666,7 @@ async function admin() {
     catch (x) { err.textContent = x.message; }
   };
   if (!$dlg.open) $dlg.showModal();
+  aplikeTri($dlg, "dlg");
 }
 paj();
 </script>
