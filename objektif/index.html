@@ -69,6 +69,11 @@
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   th.tri { cursor: pointer; user-select: none; }
+  .kpis .kat[role="button"] { cursor: pointer; transition: transform .12s, box-shadow .12s, border-color .12s; }
+  .kpis .kat[role="button"]:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(16, 24, 40, .1); }
+  .kpis .kat[role="button"]:focus-visible { outline: 2px solid var(--ble); outline-offset: 2px; }
+  .kpis .kat[data-akt] { border-color: var(--k); box-shadow: 0 0 0 2px color-mix(in srgb, var(--k) 35%, transparent); }
+  .tab-n, .ba { scroll-margin-top: 90px; }
   .lt.flt td, .lt.flt th { white-space: nowrap; } .lt.flt td small { white-space: normal; } a.btn { text-decoration: none; display: inline-block; }
   .fich-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) !important; } @media (max-width: 1100px) { .fich-2 { grid-template-columns: minmax(0, 1fr) !important; } }
   a.lk { color: inherit; text-decoration: none; font-weight: 600; } a.lk:hover { color: var(--ble); text-decoration: underline; }
@@ -432,14 +437,15 @@ function panKliyan(D) {
   for (const k of D.kont) (pa.get(k.pers) || pa.set(k.pers, []).get(k.pers)).push(k);
   const kl = [...pa].map(([p, l]) => ({ p, non: non(p), tel: moun.get(p)?.tel || "", l: l.sort((a, b) => String(a.no).localeCompare(String(b.no))) }))
     .sort((a, b) => a.non.localeCompare(b.non, "fr"));
-  const aktif = D.kont.filter((k) => !k.fenmen).length;
+  const aktif = D.kont.filter((k) => !k.fenmen).length, fo = DET.fo || "";
   const q = (DET.q || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const vi = q ? kl.filter((c) => (c.non + " " + c.tel + " " + c.l.map((k) => k.no).join(" ")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)) : kl;
+  const vi = (q ? kl.filter((c) => (c.non + " " + c.tel + " " + c.l.map((k) => k.no).join(" ")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)) : kl)
+    .map((c) => (fo ? { ...c, l: c.l.filter((k) => (fo === "fem") === !!k.fenmen) } : c)).filter((c) => c.l.length);
   return `${tetPan("Lis kliyan", `${datFr(D.jodi)}`)}
-    <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Kliyan nan pòtfèy la</span><b>${nb(kl.length)}</b></div>
-      <div class="kat" style="--k:var(--ble)"><span>Kont ki fòme pòtfèy la</span><b>${nb(D.kont.length)}</b></div>
-      <div class="kat" style="--k:var(--vet)"><span>Kont ouvè</span><b>${nb(aktif)}</b></div>
-      <div class="kat" style="--k:var(--mut)"><span>Kont fèmen</span><b>${nb(D.kont.length - aktif)}</b></div></div>
+    <div class="kpis"><div class="kat" style="--k:var(--ble)" data-fo="" role="button" tabindex="0" title="Klike pou wè lis la"${!fo ? " data-akt" : ""}><span>Kliyan nan pòtfèy la</span><b>${nb(kl.length)}</b></div>
+      <div class="kat" style="--k:var(--ble)" data-fo="" role="button" tabindex="0" title="Klike pou wè lis la"${false ? " data-akt" : ""}><span>Kont ki fòme pòtfèy la</span><b>${nb(D.kont.length)}</b></div>
+      <div class="kat" style="--k:var(--vet)" data-fo="ouv" role="button" tabindex="0" title="Klike pou wè lis la"${fo === "ouv" ? " data-akt" : ""}><span>Kont ouvè</span><b>${nb(aktif)}</b></div>
+      <div class="kat" style="--k:var(--mut)" data-fo="fem" role="button" tabindex="0" title="Klike pou wè lis la"${fo === "fem" ? " data-akt" : ""}><span>Kont fèmen</span><b>${nb(D.kont.length - aktif)}</b></div></div>
     <div class="ba"><input id="q" type="search" placeholder="Chèche yon kliyan, telefòn oswa nimewo kont" value="${h(DET.q || "")}" aria-label="Chèche">${btnPr}</div>
     <div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan / kont</th><th>Plan</th><th>Depi</th><th>Dènye tranzaksyon</th><th class="n">Eta</th></tr></thead><tbody>
     ${vi.map((c) => `<tr class="kl"><td colspan="5">${lk(c.p, c.non)} <span class="mut sm" style="font-weight:400">· ${c.l.length} kont${c.tel ? " · " + h(c.tel) : ""}</span></td></tr>
@@ -467,10 +473,10 @@ function panReg(D) {
   const L = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fr="${k}" style="--k:var(--${c})">${t} (${n}${k === "tout" ? "" : ` · ${pct(n, kl.length)}%`})</button>`;
   return `${tetPan("Regilarite pa kont", `jou peman ${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
-    <div class="kpis"><div class="kat" style="--k:var(--vet)"><span>Kont regilye (≥ ${SEY_REG}%)</span><b>${G.regilye.length}</b><span>${pct(G.regilye.length, kl.length)}% pòtfèy la</span></div>
-      <div class="kat" style="--k:var(--jon)"><span>Kont iregilye (&lt; ${SEY_REG}%)</span><b>${G.iregilye.length}</b><span>${pct(G.iregilye.length, kl.length)}% pòtfèy la</span></div>
-      <div class="kat" style="--k:var(--wouj)"><span>Kont zewo depo</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span></div>
-      <div class="kat" style="--k:var(--ble)"><span>Kont ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span></div></div>
+    <div class="kpis"><div class="kat" style="--k:var(--vet)" data-fr="regilye" role="button" tabindex="0" title="Klike pou wè lis la"${f === "regilye" ? " data-akt" : ""}><span>Kont regilye (≥ ${SEY_REG}%)</span><b>${G.regilye.length}</b><span>${pct(G.regilye.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--jon)" data-fr="iregilye" role="button" tabindex="0" title="Klike pou wè lis la"${f === "iregilye" ? " data-akt" : ""}><span>Kont iregilye (&lt; ${SEY_REG}%)</span><b>${G.iregilye.length}</b><span>${pct(G.iregilye.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--wouj)" data-fr="zewo" role="button" tabindex="0" title="Klike pou wè lis la"${f === "zewo" ? " data-akt" : ""}><span>Kont zewo depo</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span></div>
+      <div class="kat" style="--k:var(--ble)" data-fr="tout" role="button" tabindex="0" title="Klike pou wè lis la"${f === "tout" ? " data-akt" : ""}><span>Kont ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span></div></div>
     <div class="tab-n">${b("tout", "Tout", kl.length, "ble")}${b("regilye", "Regilye", G.regilye.length, "vet")}${b("iregilye", "Iregilye", G.iregilye.length, "jon")}${b("zewo", "Zewo depo", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
     <div class="kat wrapt"><table class="lt"><thead><tr><th>Kont</th><th>Kliyan</th><th>Kont kliyan</th><th class="n">Plan / jou</th>${genSol ? `<th class="n">Sou kanè a</th>` : ""}<th class="n">Jou peye / jou dwe</th><th class="n">%</th><th class="n">Depo mwa a</th><th class="n">Kategori</th></tr></thead><tbody>
     ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${lk(c.k.pers, c.non)}</td><td>${nk(c.k.pers)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td>${genSol ? `<td class="n"><b>${c.k.sol == null ? "—" : gd(c.k.sol)}</b></td>` : ""}<td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td>
@@ -495,12 +501,12 @@ function panRek(D) {
   const gw = (k) => `<div class="gwoup"><h3><span class="chip c-${L[k][1]}">${L[k][0]}</span> ${G[k].length} kont</h3>${tab(G[k])}</div>`;
   return `${tetPan("Rekouvreman", `${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
     <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Dwe pou tout mwa a</span><b>${gd(total)}</b></div>
-      <div class="kat" style="--k:var(--ble)"><span>Dwe jiska jodi a</span><b>${gd(prevu)}</b></div>
-      <div class="kat" style="--k:var(--vet)"><span>Deja bay (sou plan)</span><b>${gd(peye)}</b><span>${pct(peye, prevu)}%</span></div>
-      <div class="kat" style="--k:var(--wouj)"><span>Poko bay jiska jodi a</span><b>${gd(Math.max(0, prevu - peye))}</b></div>
+      <div class="kat" style="--k:var(--ble)" data-fk="tout" role="button" tabindex="0" title="Klike pou wè lis la"${f === "tout" ? " data-akt" : ""}><span>Dwe jiska jodi a</span><b>${gd(prevu)}</b></div>
+      <div class="kat" style="--k:var(--vet)" data-fk="ajou" role="button" tabindex="0" title="Klike pou wè lis la"${f === "ajou" ? " data-akt" : ""}><span>Deja bay (sou plan)</span><b>${gd(peye)}</b><span>${pct(peye, prevu)}%</span></div>
+      <div class="kat" style="--k:var(--wouj)" data-fk="poko" role="button" tabindex="0" title="Klike pou wè lis la"${f === "poko" ? " data-akt" : ""}><span>Poko bay jiska jodi a</span><b>${gd(Math.max(0, prevu - peye))}</b></div>
       <div class="kat" style="--k:var(--jon)"><span>Rete pou kolekte mwa a</span><b>${gd(rete)}</b></div></div>
     <div class="tab-n">${b("tout", "Tout", ks.length, "ble")}${b("ajou", "Ajou", G.ajou.length, "vet")}${b("pasyel", "Pa ajou", G.pasyel.length, "jon")}${b("zewo", "Pa bay menm", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
-    ${f === "tout" ? gw("ajou") + gw("pasyel") + gw("zewo") : gw(f)}
+    ${f === "tout" ? gw("ajou") + gw("pasyel") + gw("zewo") : f === "poko" ? gw("pasyel") + gw("zewo") : gw(f)}
     <p class="mut sm not">Dwe jiska jodi a = plan kont lan × jou peman depi 1ye mwa a (oswa depi debi kont lan). Peye mwa a = tout depo mwa a. Ajou: li peye tout sa l te dwe. Pa ajou: li peye yon pati. Pa bay menm: okenn depo mwa a.</p>`;
 }
 
@@ -517,9 +523,9 @@ function panTaf(D) {
   const lkr = [...kou, ...doute].sort((a, b) => non(a.pers).localeCompare(non(b.pers), "fr"));
   return `${tetPan("TAF · Taux d'Accès au Financement", datFr(D.jodi))}
     <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>TAF</span><b>${pct(ak.size, baz.size)}%</b><span>${ak.size} / ${baz.size} kliyan aktif</span></div>
-      <div class="kat" style="--k:var(--vet)"><span>Kliyan ki gen kredi an kou</span><b>${ak.size}</b></div>
-      <div class="kat" style="--k:var(--jon)"><span>Kliyan aktif ki poko gen kredi</span><b>${san.length}</b></div>
-      ${doute.length ? `<div class="kat" style="--k:var(--wouj)"><span>Kreyans dout</span><b>${doute.length}</b></div>` : ""}</div>
+      <div class="kat" style="--k:var(--vet)" data-ft="ak" role="button" tabindex="0" title="Klike pou wè lis la"${f === "ak" ? " data-akt" : ""}><span>Kliyan ki gen kredi an kou</span><b>${ak.size}</b></div>
+      <div class="kat" style="--k:var(--jon)" data-ft="san" role="button" tabindex="0" title="Klike pou wè lis la"${f === "san" ? " data-akt" : ""}><span>Kliyan aktif ki poko gen kredi</span><b>${san.length}</b></div>
+      ${doute.length ? `<div class="kat" style="--k:var(--wouj)" data-ft="ak" role="button" tabindex="0" title="Klike pou wè lis la"${false ? " data-akt" : ""}><span>Kreyans dout</span><b>${doute.length}</b></div>` : ""}</div>
     <div class="tab-n">${b("ak", "Gen kredi", lkr.length, "vet")}${b("san", "Poko gen kredi", san.length, "jon")}<span style="margin-left:auto">${btnPr}</span></div>
     ${f === "ak" ? `<div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan</th><th>Kredi</th><th class="n">Montan prete</th><th class="n">Rete pou ranbouse</th><th>Fen</th><th class="n">Eta</th></tr></thead><tbody>
       ${lkr.map((x) => `<tr><td>${lk(x.pers, non(x.pers))}<small>${h(moun.get(x.pers)?.tel || "")}</small></td><td>${h(x.no || "—")}</td><td class="n">${gd(x.pr)}</td><td class="n">${gd(x.rete)}</td><td>${x.fin ? datFr(x.fin) : "—"}</td>
@@ -627,6 +633,13 @@ async function rannTab() {
   pan.querySelectorAll("[data-fr]").forEach((x) => (x.onclick = () => { DET.fr = x.dataset.fr; rannTab(); }));
   pan.querySelectorAll("[data-fk]").forEach((x) => (x.onclick = () => { DET.fk = x.dataset.fk; rannTab(); }));
   pan.querySelectorAll("[data-ft]").forEach((x) => (x.onclick = () => { DET.ft = x.dataset.ft; rannTab(); }));
+  pan.querySelectorAll("[data-fo]").forEach((x) => (x.onclick = () => { DET.fo = x.dataset.fo; rannTab(); }));
+  // Kat KPI yo: klike → lis la (desann jiska tablo a)
+  pan.querySelectorAll('.kpis [role="button"]').forEach((x) => {
+    const go = x.onclick; x.onclick = () => { DET.desann = true; go(); };
+    x.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); x.onclick(); } };
+  });
+  if (DET.desann) { DET.desann = false; const c = pan.querySelector(".tab-n, .ba, .kat.wrapt"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   aplikeTri(pan, t);
 }
 window.addEventListener("hashchange", rannTab);
