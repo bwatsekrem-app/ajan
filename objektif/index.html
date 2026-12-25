@@ -69,6 +69,7 @@
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   th.tri { cursor: pointer; user-select: none; }
+  .side .badj { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #d94848; color: #fff; font-size: .74rem; font-weight: 700; text-align: center; }
   .chip.nb { min-width: 26px; text-align: center; padding-left: 6px; padding-right: 6px; }
   .v2 .lt.reg td, .v2 .lt.reg th { padding-left: 8px; padding-right: 8px; }
   .kpis .kat .kpi-d, .v2 .kpis .kat span.kpi-d { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--liy); font-size: .78rem; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--mut); }
@@ -406,8 +407,9 @@ const IK = {
   regilarite: '<rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M7.5 14l2.2 2.2 4.5-4.5"/>',
   rekouvreman: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.2c-.6-1-1.7-1.5-3-1.5-1.8 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.3-3 2.3-1.4 0-2.6-.6-3.2-1.7"/>',
   taf: '<path d="M3 10.5 12 4l9 6.5M5 10v9h14v-9M9.5 19v-5h5v5"/>',
+  renouvel: '<path d="M20 11a8 8 0 0 0-14.5-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.6L20 16M20 20v-4h-4"/>',
   fich: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6"/>' };
-const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["taf", "TAF"]];
+const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"]];
 const FICH_PWOD = true; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
 const FICH = () => TES || FICH_PWOD;
 let FK = { k: null, d: null, p: null }; // kach fich kliyan an
@@ -619,12 +621,47 @@ function panFich(D, pers, F) {
       <td class="n">${t.apre == null ? "—" : gd(t.apre)}</td><td class="n">${ETA_TX[t.eta] ?? h(t.eta || "")}</td></tr>`; }).join("") || `<tr><td colspan="6" class="mut">Pa gen tranzaksyon.</td></tr>`}</tbody></table></div>`;
 }
 
+// ---------- Renouvèlman: kont ouvè ki gen balans 0 sou kanè a ----------
+const kontRenouvel = (D) => D.kont.filter((k) => !k.fenmen && k.sol != null && Number(k.sol) <= 0);
+function badjRenouvel(D) {
+  const a = document.querySelector('#side a[data-t="renouvel"]'); if (!a || !D || D.san) return;
+  const n = kontRenouvel(D).length; let b = a.querySelector(".badj");
+  if (!n) { if (b) b.remove(); return; }
+  if (!b) { b = document.createElement("span"); b.className = "badj"; a.appendChild(b); }
+  b.textContent = n; b.title = `${n} kont ak balans 0`;
+}
+function panRenouvel(D) {
+  const { non, moun } = idx(D), kr = krKliyan(D), akKr = new Set((D.kredi || []).map((x) => x.pers));
+  const nOuv = new Map(); for (const k of D.kont) if (!k.fenmen) nOuv.set(k.pers, (nOuv.get(k.pers) || 0) + 1);
+  const ls = kontRenouvel(D).sort((a, b) => String(b.denye || "").localeCompare(String(a.denye || "")) || non(a.pers).localeCompare(non(b.pers), "fr"));
+  const j = (d) => (d ? Math.round((Date.parse(D.jodi + "T12:00:00Z") - Date.parse(d + "T12:00:00Z")) / 864e5) : null);
+  const G = { nouvo: ls.filter((k) => j(k.denye) != null && j(k.denye) <= 7), mwa: ls.filter((k) => j(k.denye) != null && j(k.denye) > 7 && j(k.denye) <= 30), vye: ls.filter((k) => j(k.denye) == null || j(k.denye) > 30) };
+  const f = DET.fn || "tout", vi = f === "tout" ? ls : f === "sankr" ? ls.filter((k) => !akKr.has(k.pers)) : G[f];
+  const kl = new Set(ls.map((k) => k.pers)).size, sankr = ls.filter((k) => !akKr.has(k.pers));
+  const katN = (k, t, n, c, sou) => `<div class="kat" style="--k:var(--${c})" data-fn="${k}" role="button" tabindex="0" title="Klike pou wè lis la"${f === k ? " data-akt" : ""}><span>${t}</span><b>${n}</b><span>${sou}</span></div>`;
+  const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fn="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
+  return `${tetPan("Renouvèlman", "kont ouvè ki gen balans 0 sou kanè a")}
+    <div class="kpis">${katN("tout", "Kont ak balans 0", ls.length, "wouj", `${kl} kliyan`)}
+      ${katN("nouvo", "Resan: 7 dènye jou", G.nouvo.length, "jon", "dènye tranzaksyon ≤ 7 jou")}
+      ${katN("mwa", "8 a 30 jou", G.mwa.length, "ble", "dènye tranzaksyon")}
+      ${katN("vye", "Plis pase 30 jou", G.vye.length, "mut", "san tranzaksyon depi lè sa a")}
+      ${katN("sankr", "Kliyan san kredi", new Set(sankr.map((k) => k.pers)).size, "vet", `${sankr.length} kont`)}</div>
+    <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("nouvo", "≤ 7 jou", G.nouvo.length, "jon")}${b("mwa", "8–30 jou", G.mwa.length, "ble")}${b("vye", "> 30 jou", G.vye.length, "mut")}${b("sankr", "San kredi", sankr.length, "vet")}<span style="margin-left:auto">${btnPr}</span></div>
+    <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kont</th><th>Kliyan</th><th>Telefòn</th><th class="n" title="Kantite kont OUVÈ kliyan an genyen">Nb kont</th><th>Kredi</th><th class="n">Plan</th><th>Sik</th><th class="n">Sou kanè</th><th class="n">Depo mwa</th><th title="Dènye tranzaksyon sou kont lan">Dènye</th></tr></thead><tbody>
+    ${vi.map((k) => { const n = nOuv.get(k.pers) || 1; return `<tr><td>${h(k.no || "—")}</td><td>${lk(k.pers, non(k.pers))}</td><td>${h(moun.get(k.pers)?.tel || "—")}</td>
+      <td class="n"><span class="chip ${n > 1 ? "c-ble" : "c-mut"} nb">${n}</span></td><td>${kr(k.pers)}</td><td class="n">${k.lib ? "Libre " : ""}${gd(k.plan)}</td>
+      <td data-v="${h(k.dfin || k.deb || "")}">${k.deb ? datKout(k.deb, D.jodi).replace(/class="[^"]*"/, "") : "—"}${k.dfin ? ` → ${datKout(k.dfin, D.jodi).replace(/class="[^"]*"/, "")}` : ""}</td>
+      <td class="n"><b class="err-t">${gd(k.sol)}</b></td><td class="n">${gd(k.kolek)}</td><td data-v="${h(k.denye || "")}">${datKout(k.denye, D.jodi)}</td></tr>`; }).join("") || `<tr><td colspan="10" class="mut">Okenn kont ouvè pa gen balans 0. 👍</td></tr>`}</tbody></table></div>
+    <p class="mut sm not">Yon kont parèt isit la depi li ouvè e balans li sou kanè a rive 0 G. Li soti nan lis la lè kliyan an fè yon nouvo depo, oswa lè kont lan fèmen.
+      Sèvi ak lis sa a pou rele kliyan yo epi pwopoze yo renouvle (nouvo sik, nouvo plan). «Dènye» = dat dènye tranzaksyon an (souvan retrè ki te mete l a 0).</p>`;
+}
+
 let METRIK_H = "", AJAN_SOUS = "app";
 async function rannTab() {
   const t = tabAktif(), pan = document.getElementById("pan");
   document.querySelectorAll("#side a").forEach((a) => a.setAttribute("aria-current", a.dataset.t === t ? "page" : "false"));
   if (!pan) return;
-  if (t === "metrik") { pan.innerHTML = METRIK_H; return; }
+  if (t === "metrik") { pan.innerHTML = METRIK_H; if (AJAN_SOUS === "app" && document.querySelector('#side a[data-t="renouvel"]')) chajeDet().then(badjRenouvel, () => {}); return; }
   if (AJAN_SOUS !== "app") { pan.innerHTML = `<div class="kat"><p>Onglè sa a disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
   pan.innerHTML = `<div class="skel"></div><p class="mut sm not" role="status">Ap chaje lis yo…</p>`;
   let D;
@@ -648,13 +685,15 @@ async function rannTab() {
     aplikeTri(pan, t + (pers ? ":" + pers : ""));
     return;
   }
-  pan.innerHTML = t === "kliyan" ? panKliyan(D) : t === "regilarite" ? panReg(D) : t === "rekouvreman" ? panRek(D) : panTaf(D);
+  badjRenouvel(D);
+  pan.innerHTML = t === "kliyan" ? panKliyan(D) : t === "regilarite" ? panReg(D) : t === "rekouvreman" ? panRek(D) : t === "renouvel" ? panRenouvel(D) : panTaf(D);
   const q = document.getElementById("q");
   if (q) q.oninput = () => { DET.q = q.value; const p = q.selectionStart; rannTab().then(() => { const n = document.getElementById("q"); if (n) { n.focus(); n.setSelectionRange(p, p); } }); };
   pan.querySelectorAll("[data-fr]").forEach((x) => (x.onclick = () => { DET.fr = x.dataset.fr; rannTab(); }));
   pan.querySelectorAll("[data-fk]").forEach((x) => (x.onclick = () => { DET.fk = x.dataset.fk; rannTab(); }));
   pan.querySelectorAll("[data-ft]").forEach((x) => (x.onclick = () => { DET.ft = x.dataset.ft; rannTab(); }));
   pan.querySelectorAll("[data-fo]").forEach((x) => (x.onclick = () => { DET.fo = x.dataset.fo; rannTab(); }));
+  pan.querySelectorAll("[data-fn]").forEach((x) => (x.onclick = () => { DET.fn = x.dataset.fn; rannTab(); }));
   // Kat KPI yo: klike → lis la (desann jiska tablo a)
   pan.querySelectorAll('.kpis [role="button"]').forEach((x) => {
     const go = x.onclick; x.onclick = () => { DET.desann = true; go(); };
