@@ -303,6 +303,21 @@ Deno.serve(async (req) => {
       });
       return rep(200, { jodi, mwa1, mwaFen, kont, moun: X.data.moun, kredi: X.data.kredi });
     }
+    // Fich yon kliyan: enfo, kont, istorik tranzaksyon, kredi (kliyan an dwe nan pòtfèy ajan an)
+    if (b.aksyon === "kliyan") {
+      let sib: Mwen | null = mwen;
+      if (b.sib) {
+        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
+      }
+      if (!sib || sib.t !== "sb") return rep(200, { san: true });
+      const pers = String(b.pers || "");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(pers)) return rep(400, { ere: "Kliyan an pa valab." });
+      const { data, error } = await db.rpc("objektif_kliyan_sb", { p_uid: sib.uid, p_sevis: sib.sevis, p_pers: pers });
+      if (error) throw new Error(error.message);
+      if (!data) return rep(404, { ere: "Kliyan sa a pa nan pòtfèy la." });
+      return rep(200, data);
+    }
     if (b.aksyon === "done") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
