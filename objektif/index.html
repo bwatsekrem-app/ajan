@@ -622,7 +622,7 @@ function panFich(D, pers, F) {
 }
 
 // ---------- Renouvèlman: kont ouvè ki gen balans 0 sou kanè a ----------
-const EKATE_PWOD = false; // ekate fo alèt Renouvèlman: tès sèlman jiskaske li pase an prod
+const EKATE_PWOD = true; // ekate fo alèt Renouvèlman: tès sèlman jiskaske li pase an prod
 const EKATE = () => TES || EKATE_PWOD;
 const kont0 = (D) => D.kont.filter((k) => !k.fenmen && k.sol != null && Number(k.sol) <= 0);
 const kontRenouvel = (D) => kont0(D).filter((k) => !(EKATE() && k.ek)); // alèt aktif yo (san sa ki ekate yo)
