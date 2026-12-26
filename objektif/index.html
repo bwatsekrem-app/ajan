@@ -681,7 +681,7 @@ const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès 
 const EKIP_PWOD = true; // ekip + responsab (assistant manager): tès sèlman
 const EKIP = () => TES || EKIP_PWOD;
 const TEKIP_PWOD = true;
-const KOFI_PWOD = false; // Konesans Kofi + 👍/👎 sou repons yo: tès sèlman
+const KOFI_PWOD = true; // Konesans Kofi + 👍/👎 sou repons yo: tès sèlman
 const KOFI = () => TES || KOFI_PWOD; // onglè «Tablo ekip» pou responsab yo: tès sèlman
 const TEKIP = () => EKIP() && (TES || TEKIP_PWOD) && !!(mwen?.admin || mwen?.manadje);
 const JN_PWOD = true; // onglè Pòtfèy (lis kliyan + jounal balans): tès sèlman
