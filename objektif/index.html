@@ -487,7 +487,7 @@ const IK = {
 const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Asistan · admin"]];
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
-const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = false; // etap 2 (kredi): tès sèlman
+const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
 const AT_OK = (t) => ((TES || AT_PWOD) && AT_ONGLE.includes(t)) || ((TES || AT2_PWOD) && AT_ONGLE2.includes(t));
 let DONE_AT = false; // done onglè a soti nan Airtable (pa gen ekate, pa gen fich)
 const FICH_PWOD = true; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
