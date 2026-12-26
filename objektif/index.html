@@ -74,6 +74,25 @@
   .seg button[aria-selected="true"] { background: #fff; color: var(--tx); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
   .badj2 { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #d94848; color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
   @media print { .seg { display: none; } }
+  .as-b { position: fixed; right: 22px; bottom: 22px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #0b1f44, #1d4ed8); color: #fff; font-weight: 700; box-shadow: 0 10px 24px rgba(11, 31, 68, .35); cursor: pointer; }
+  .as-b svg { width: 20px; height: 20px; } .as-b:hover { filter: brightness(1.1); }
+  .as-p { position: fixed; right: 22px; bottom: 82px; z-index: 31; width: min(420px, calc(100vw - 24px)); height: min(620px, calc(100vh - 110px)); display: flex; flex-direction: column; background: #fff; color: #0f1b33; border: 1px solid #e3e8f0; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 27, 51, .25); overflow: hidden; }
+  .as-p[hidden] { display: none; }
+  .as-p header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0b1f44; color: #fff; }
+  .as-p header small { display: block; color: #9fb0cc; font-size: .75rem; } .as-x { background: none; border: 0; color: #fff; font-size: 1.5rem; cursor: pointer; line-height: 1; }
+  .as-l { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #f6f8fb; }
+  .as-m { max-width: 88%; padding: 10px 12px; border-radius: 12px; font-size: .9rem; line-height: 1.45; }
+  .as-m p { margin: 0 0 6px; } .as-m p:last-child { margin: 0; } .as-m ul { margin: 4px 0; padding-left: 18px; }
+  .as-m.a { align-self: flex-start; background: #fff; border: 1px solid #e3e8f0; } .as-m.u { align-self: flex-end; background: #1d4ed8; color: #fff; white-space: pre-wrap; }
+  .as-m.e { background: #fdecec; border-color: #f5c2c2; color: #b42318; }
+  .as-s { display: flex; flex-wrap: wrap; gap: 6px; } .as-s button { border: 1px solid #cfd7e4; background: #fff; border-radius: 999px; padding: 6px 10px; font-size: .8rem; cursor: pointer; color: #0f1b33; text-align: left; }
+  .as-s button:hover { border-color: #1d4ed8; color: #1d4ed8; }
+  .as-ap { display: flex; gap: 4px; } .as-ap i { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; animation: asp 1s infinite; } .as-ap i:nth-child(2) { animation-delay: .15s; } .as-ap i:nth-child(3) { animation-delay: .3s; }
+  @keyframes asp { 50% { opacity: .3; transform: translateY(-3px); } }
+  .as-p form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e3e8f0; } .as-p textarea { flex: 1; resize: none; margin: 0; padding: 10px; border-radius: 10px; border: 1px solid #cfd7e4; font: inherit; background: #fff; color: #0f1b33; }
+  .as-p form .btn { padding: 0 16px; }
+  .as-p footer { padding: 6px 12px 10px; font-size: .72rem; color: #64748b; }
+  @media (max-width: 560px) { .as-b span { display: none; } .as-b { padding: 14px; } .as-p { right: 12px; bottom: 76px; } }
   .side .badj { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #d94848; color: #fff; font-size: .74rem; font-weight: 700; text-align: center; }
   .chip.nb { min-width: 26px; text-align: center; padding-left: 6px; padding-right: 6px; }
   .v2 .lt.reg td, .v2 .lt.reg th { padding-left: 8px; padding-right: 8px; }
@@ -314,7 +333,7 @@ async function apel(aksyon, ko = {}) {
   if (!r.ok) throw new Error(j.ere || `Erè ${r.status}`);
   return j;
 }
-function dekonekte() { sesyon = ""; mwen = null; lis = null; sib = null; localStorage.removeItem(KLE); localStorage.removeItem(KLE + "-mwen"); paj(); }
+function dekonekte() { document.getElementById("as-b")?.remove(); document.getElementById("as-p")?.remove(); AS = { k: null, msg: [], rete: null, ap: false }; sesyon = ""; mwen = null; lis = null; sib = null; localStorage.removeItem(KLE); localStorage.removeItem(KLE + "-mwen"); paj(); }
 
 // ---------- Koneksyon ----------
 function pajKonekte(mesaj = "") {
@@ -854,6 +873,50 @@ function eksplike(pan, t) {
   });
 }
 
+// ---------- Asistan AI ----------
+const ASISTAN_PWOD = false; // asistan an: tès sèlman jiskaske li pase an prod
+let AS = { k: null, msg: [], rete: null, ap: false };
+const SIJ = ["Ki kliyan m dwe rele jodi a?", "Poukisa rekouvreman m ba konsa?", "Ki kredi ki gen plis vèsman rate?", "Ki kliyan ki pre pou renouvle?", "Kijan m ka rive sou objektif mobilizasyon an?"];
+function mdLeje(t) { // ti markdown: **gra**, lis «- », liy
+  return h(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split("\n").map((l) => /^\s*[-•*]\s+/.test(l) ? `<li>${l.replace(/^\s*[-•*]\s+/, "")}</li>` : l ? `<p>${l}</p>` : "").join("").replace(/(<li>.*?<\/li>)+/g, (m) => `<ul>${m}</ul>`);
+}
+function asistanMonte() {
+  if (!(TES || ASISTAN_PWOD) || AJAN_SOUS !== "app") { document.getElementById("as-b")?.remove(); document.getElementById("as-p")?.remove(); return; }
+  const k = JSON.stringify(sib || null); if (AS.k !== k) AS = { k, msg: [], rete: null, ap: false };
+  if (!document.getElementById("as-b")) {
+    const b = document.createElement("button"); b.id = "as-b"; b.className = "as-b noprint"; b.type = "button"; b.setAttribute("aria-label", "Louvri asistan an");
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg><span>Asistan</span>`;
+    b.onclick = () => { const p = document.getElementById("as-p"); p.hidden = !p.hidden; if (!p.hidden) document.getElementById("as-q").focus(); };
+    document.body.appendChild(b);
+    const p = document.createElement("section"); p.id = "as-p"; p.className = "as-p noprint"; p.hidden = true; p.setAttribute("aria-label", "Asistan");
+    document.body.appendChild(p);
+  }
+  asistanRann();
+}
+function asistanRann() {
+  const p = document.getElementById("as-p"); if (!p) return;
+  const nonA = document.querySelector(".tb h1")?.textContent || "";
+  p.innerHTML = `<header><div><b>Asistan</b><small>Pòtfèy ${h(nonA)} · AI</small></div><button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></header>
+    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
+      ${AS.ap ? `<div class="as-m a as-ap"><i></i><i></i><i></i></div>` : ""}</div>
+    <form id="as-f"><textarea id="as-q" rows="2" maxlength="1000" placeholder="Ekri kesyon ou…" ${AS.ap ? "disabled" : ""}></textarea><button class="btn pri" ${AS.ap ? "disabled" : ""} aria-label="Voye">➤</button></form>
+    <footer>${AS.rete != null ? `${AS.rete} kesyon rete jodi a · ` : ""}Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>`;
+  const l = document.getElementById("as-l"); l.scrollTop = l.scrollHeight;
+  document.getElementById("as-x").onclick = () => { p.hidden = true; };
+  p.querySelectorAll("[data-q]").forEach((x) => (x.onclick = () => voyeAsistan(x.dataset.q)));
+  const q = document.getElementById("as-q");
+  document.getElementById("as-f").onsubmit = (e) => { e.preventDefault(); voyeAsistan(q.value); };
+  q.onkeydown = (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); voyeAsistan(q.value); } };
+}
+async function voyeAsistan(t) {
+  t = String(t || "").trim(); if (!t || AS.ap) return;
+  const ist = AS.msg.filter((m) => !m.ere).slice(-6).map((m) => ({ role: m.role, text: m.text }));
+  AS.msg.push({ role: "user", text: t }); AS.ap = true; asistanRann();
+  try { const r = await apel("asistan", { kesyon: t, istorik: ist, ...(sib ? { sib } : {}) }); AS.msg.push({ role: "assistant", text: r.repons }); AS.rete = r.rete; }
+  catch (e) { AS.msg.push({ role: "assistant", text: e.message, ere: true }); if (/limit/.test(e.message)) AS.rete = 0; }
+  AS.ap = false; asistanRann(); document.getElementById("as-q")?.focus();
+}
+
 let METRIK_H = "", AJAN_SOUS = "app";
 async function rannTab() {
   const t = tabAktif(), pan = document.getElementById("pan");
@@ -1025,6 +1088,7 @@ async function paj() {
   } else $app.innerHTML = `${tetAjan}<div class="lay">${nav}<section id="pan"></section></div>`;
   if (!tabs.some(([k]) => k === tabAktif())) history.replaceState(null, "", "#metrik");
   rannTab();
+  asistanMonte();
   const c = document.getElementById("chwa");
   if (c) c.onchange = () => { const [t, v] = c.value.split(/:(.*)/); sib = !c.value ? null : t === "sb" ? { t, uid: v } : { t, non: v }; DET = { k: null, d: null, p: null }; FK = { k: null, d: null, p: null }; paj(); };
 }
