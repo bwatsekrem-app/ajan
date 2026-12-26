@@ -450,10 +450,7 @@ function katPotfey(P, x) {
       <span class="kv"><span>Kapasite balans lan jistifye</span><b>${gd(jis)}<small>60% × balans</small></b></span>
       <span class="kv"><span>Ekar pou konpanse</span><b>${ekar ? gd(ekar) : "0 G ✓"}<small>${manke ? `60% de ${gd(manke)} ki manke pou 5M` : "balans lan rive 5M"}</small></b></span>
       <span class="kv"><span>Kapital deyò / balans epay</span><b>${pK}%<small>sib: 60% oswa mwens</small></b></span></div>
-    <div class="blok"><span class="kv"><span>Kredi finanse</span><b>${P.n_aktif_kr}</b></span>
-      <span class="kv"><span>Kapital prete</span><b>${gd(P.prete)}<small>${pP}% sou ${gd(KAPASITE)}</small></b></span>
-      <span class="kv"><span>Ladan l kapital</span><b>${gd(P.kap_rete)}</b></span>
-      <span class="kv"><span>Kredi prete / balans epay</span><b>${P.sol ? Math.round((P.prete / P.sol) * 100) : 0}%</b></span></div></div>`;
+</div>`;
   const dispo = Math.max(0, KAPASITE - P.kap_rete), pD = Math.round((dispo / KAPASITE) * 100);
   const kAnv = `<div class="kat metrik ${dispo > 0 ? "m-vet" : "m-info"}"><span class="n">Anvlòp kredi</span><b>${gd(dispo)}</b><small>disponib pou refinanse mache a</small>
     <span class="bar"><i style="width:${Math.min(100, pD)}%"></i></span>
