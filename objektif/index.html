@@ -621,13 +621,13 @@ const TIP_TX = { D: ["Depo", "vet"], R: ["Retrè", "wouj"], FL: ["Frè", "jon"],
 const ETA_TX = { confirmed: "", pending: '<span class="chip c-jon">An atant</span>', rejected: '<span class="chip c-wouj">Rejte</span>' };
 function panFichChwa(D) { // pa gen kliyan chwazi: chèche youn
   const { non, moun } = idx(D);
-  const ps = [...new Set(D.kont.map((k) => k.pers))].map((p) => ({ p, non: non(p), tel: moun.get(p)?.tel || "", n: D.kont.filter((k) => k.pers === p).length })).sort((a, b) => a.non.localeCompare(b.non, "fr"));
+  const ps = [...new Set(D.kont.map((k) => k.pers))].map((p) => ({ p, non: non(p), tel: moun.get(p)?.tel || "", travay: moun.get(p)?.travay || "", okip: moun.get(p)?.okip || "", n: D.kont.filter((k) => k.pers === p).length })).sort((a, b) => a.non.localeCompare(b.non, "fr"));
   const q = (DET.qf || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const vi = q ? ps.filter((c) => (c.non + " " + c.tel).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)) : ps;
+  const vi = q ? ps.filter((c) => (c.non + " " + c.tel + " " + c.travay + " " + c.okip).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)) : ps;
   return `${tetPan("Fich kliyan", `${ps.length} kliyan nan pòtfèy la`)}
-    <div class="ba"><input id="qf" type="search" placeholder="Chèche yon kliyan pa non oswa telefòn" value="${h(DET.qf || "")}" aria-label="Chèche yon kliyan"></div>
-    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan</th><th>Telefòn</th><th class="n">Kont</th></tr></thead><tbody>
-    ${vi.slice(0, 300).map((c) => `<tr><td>${lk(c.p, c.non)}</td><td>${h(c.tel || "—")}</td><td class="n">${c.n}</td></tr>`).join("") || `<tr><td colspan="3" class="mut">Okenn kliyan pa koresponn.</td></tr>`}</tbody></table></div>
+    <div class="ba"><input id="qf" type="search" placeholder="Chèche yon kliyan pa non, telefòn, kote li travay oswa okipasyon" value="${h(DET.qf || "")}" aria-label="Chèche yon kliyan"></div>
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan</th><th>Telefòn</th><th>Kote li travay</th><th>Okipasyon</th><th class="n">Kont</th></tr></thead><tbody>
+    ${vi.slice(0, 300).map((c) => `<tr><td>${lk(c.p, c.non)}</td><td>${h(c.tel || "—")}</td><td>${c.travay ? h(c.travay) : '<span class="mut">—</span>'}</td><td>${c.okip ? h(c.okip) : '<span class="mut">—</span>'}</td><td class="n">${c.n}</td></tr>`).join("") || `<tr><td colspan="5" class="mut">Okenn kliyan pa koresponn.</td></tr>`}</tbody></table></div>
     <p class="mut sm not">Klike sou non yon kliyan (isit la oswa nan nenpòt lis) pou w louvri fich li.</p>`;
 }
 function panFich(D, pers, F) {
