@@ -141,7 +141,7 @@ Règ kalkil yo (menm ak paj la):
   Ajan an dwe travay pou konpanse eka a: fè balans pòtfèy la monte (nouvo kliyan, depo regilye, mwens retrè, renouvle kont ki gen balans 0). Kapital kredi ki deyò pa ta dwe depase 60% balans lan.
   Ekri toujou «eka» (pa «ekar»).
 Montan yo an goud (G).`;
-function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k: ReturnType<typeof kalk>) {
+function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k: ReturnType<typeof kalk>, P: any) {
   const moun = new Map<string, any>((d.moun as any[]).map((m) => [m.pers, m]));
   const nonP = (p: string) => moun.get(p)?.non || "?";
   const akKr = new Set((d.kredi as any[]).map((x) => x.pers));
@@ -150,8 +150,10 @@ function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k:
   const ln = [`Jodi a: ${d.jodi} (jou travay ${x.jPase}/${x.jTotal} nan mwa a). Ajan: ${non}.`,
     `Objektif mwa a: mobilizasyon ${r.mobilizasyon?.val ?? "?"} G/jou (objektif ${r.mobilizasyon?.obj ?? "?"}, ${r.mobilizasyon?.p ?? "?"}%); nouvo kliyan ${r.kliyan_nouvo?.val ?? "?"} (objektif mwa ${r.kliyan_nouvo?.objMwa ?? "?"}); rekouvreman ${r.rekouvreman?.val ?? "?"}% (objektif ${r.rekouvreman?.obj ?? "?"}%).`,
     `Kont ouvè: ${ouv.length} · kont fèmen: ${d.kont.length - ouv.length} · kliyan: ${new Set(d.kont.map((x) => x.pers)).size}.`,
-    (() => { const sol = d.kont.reduce((a, x) => a + (Number(x.sol) || 0), 0), jis = Math.round(sol * 0.6), eka = Math.max(0, 3000000 - jis);
-      return `Balans pòtfèy la (sòm balans kont epay yo): ${sol} G · objektif 5000000 G (${Math.round((sol / 5000000) * 100)}%) · kapasite finansman 3000000 G · kapasite balans lan jistifye: ${jis} G · eka pou konpanse: ${eka} G (manke ${Math.max(0, 5000000 - sol)} G pou 5M).`; })(),
+    (() => { // menm chif ak kat «Pòtfèy & kapasite finansman» sou paj la (objektif_potfey_sb)
+      const sol = Number(P?.sol ?? d.kont.reduce((a, x) => a + (Number(x.sol) || 0), 0)) || 0, jis = Math.round(sol * 0.6), eka = Math.max(0, 3000000 - jis);
+      const kap = Number(P?.kap_rete) || 0, pK = sol ? Math.round((kap / sol) * 100) : 0;
+      return `Balans epay pòtfèy la: ${sol} G · objektif 5000000 G (${Math.round((sol / 5000000) * 100)}%) · kapasite finansman 3000000 G · kapasite balans lan jistifye: ${jis} G (${Math.round((Math.min(jis, 3000000) / 3000000) * 100)}%) · eka pou konpanse: ${eka} G (manke ${Math.max(0, 5000000 - sol)} G pou 5M) · kapital kredi deyò: ${kap} G = ${pK}% balans lan (sib ≤ 60%).`; })(),
     "", "KONT OUVÈ (kont;kliyan;plan_pa_jou;libre;balans_kane;jou_peye/jou_dwe_mwa_a;depo_mwa_a;dwe_jiska_jodi;dwe_tout_mwa;denye_tranzaksyon;kliyan_gen_kredi_aktif)"];
   for (const c of ouv) ln.push([c.no, nonP(c.pers as string), c.plan, c.lib ? "L" : "", c.sol ?? "", `${Math.min(c.jou_peye, c.jou_dwe)}/${c.jou_dwe}`, c.kolek, c.prevu, c.total, c.denye ?? "", akKr.has(c.pers) ? "wi" : ""].join(";"));
   ln.push("", "KREDI AN KOU (kredi;kliyan;prete;total;peye;rete;peman_pa_jou;vesman_rate_G;jou_rate;debi;fen;eta;peye_mwa_a;denye_peman)");
@@ -404,7 +406,8 @@ Deno.serve(async (req) => {
         .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m.text === "string")
         .map((m: any) => ({ role: m.role, content: String(m.text).slice(0, 4000) }));
       while (ist.length && ist[0].role !== "user") ist.shift();
-      const d = await detaySb(sib), ktx = kontekstAsistan(sib.non, d, kalk(d.D));
+      const [d, PF] = await Promise.all([detaySb(sib), db.rpc("objektif_potfey_sb", { p_uid: sib.uid, p_sevis: sib.sevis })]);
+      const ktx = kontekstAsistan(sib.non, d, kalk(d.D), PF.error ? null : PF.data);
       // Repons lan an «streaming» (SSE): navigatè a wè tèks la parèt pandan l ap ekri
       const client = new Anthropic({ apiKey: kle });
       const rete = Math.max(0, limit - (count ?? 0) - 1), enk = new TextEncoder();
