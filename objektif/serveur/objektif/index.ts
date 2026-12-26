@@ -347,6 +347,21 @@ Deno.serve(async (req) => {
       const { D: _D, ...r } = await detaySb(sib);
       return rep(200, r);
     }
+    // Admin: tout kesyon asistan an (tout ajan yo), ak depans apeprè
+    if (b.aksyon === "asistan_admin") {
+      if (!mwen.admin) return rep(403, { ere: "Paj sa a pou administratè sèlman." });
+      const jou = Math.min(Math.max(Number(b.jou) || 7, 1), 90);
+      const { data, error } = await db.from("objektif_asistan_log").select("id, created_at, kiyes, kiyes_non, sib_uid, kesyon, repons, model, tok_antre, tok_sòti, tok_kach, ere")
+        .gte("created_at", new Date(Date.now() - jou * 864e5).toISOString()).order("created_at", { ascending: false }).limit(1000);
+      if (error) throw new Error(error.message);
+      const uids = [...new Set((data || []).map((x: any) => x.sib_uid).filter(Boolean))];
+      const non = new Map<string, string>();
+      if (uids.length) {
+        const { data: pr } = await db.from("profiles").select("user_id, firstname, name, username").in("user_id", uids);
+        for (const p of pr || []) non.set(p.user_id, `${p.firstname || ""} ${p.name || ""}`.trim() || p.username || "?");
+      }
+      return rep(200, { jou, lis: (data || []).map((x: any) => ({ ...x, sib_non: non.get(x.sib_uid) || null })) });
+    }
     // Istorik asistan an: kesyon + repons moun ki konekte a sou pòtfèy sa a (30 dènye jou)
     if (b.aksyon === "asistan_istorik") {
       let sib: Mwen | null = mwen;
