@@ -522,10 +522,12 @@ function panRek(D) {
   const f = DET.fk || "tout";
   const L = { ajou: ["Ajou", "vet"], pasyel: ["Pa ajou", "jon"], zewo: ["Pa bay menm", "wouj"] };
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fk="${k}" style="--k:var(--${c})">${t} (${n})</button>`;
-  const tab = (l) => `<div class="kat wrapt"><table class="lt"><thead><tr><th>Kliyan</th><th>Kont</th><th>Kredi</th><th class="n">Plan / jou</th><th class="n">Dwe jiska jodi</th><th class="n">Peye mwa a</th><th class="n">Rete pou peye</th></tr></thead><tbody>
-    ${l.sort((a, b) => (b.prevu - b.peye_plan) - (a.prevu - a.peye_plan) || non(a.pers).localeCompare(non(b.pers), "fr")).map((k) => `<tr><td>${lk(k.pers, non(k.pers))}</td><td>${h(k.no || "—")}</td><td>${kr(k.pers)}</td><td class="n">${k.lib ? "Libre " : ""}${gd(k.plan)}</td><td class="n">${gd(k.prevu)}</td>
-      <td class="n">${gd(k.kolek)}</td><td class="n">${k.prevu > k.kolek ? gd(k.prevu - k.kolek) : "—"}</td></tr>`).join("") || `<tr><td colspan="7" class="mut">Okenn kont.</td></tr>`}</tbody>
-    <tfoot><tr><td colspan="4"><b>Total (${l.length} kont)</b></td><td class="n"><b>${gd(s(l, (k) => k.prevu))}</b></td><td class="n"><b>${gd(s(l, (k) => k.kolek))}</b></td><td class="n"><b>${gd(s(l, (k) => Math.max(0, k.prevu - k.kolek)))}</b></td></tr></tfoot></table></div>`;
+  const nOuv = new Map(); for (const k of D.kont) if (!k.fenmen) nOuv.set(k.pers, (nOuv.get(k.pers) || 0) + 1);
+  const nb = (p) => { const n = nOuv.get(p) || 1; return `<span class="chip ${n > 1 ? "c-ble" : "c-mut"} nb" title="${n > 1 ? `Kliyan sa a gen ${n} kont ouvè` : "Sèl kont ouvè kliyan sa a"}">${n}</span>`; };
+  const tab = (l) => `<div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kliyan</th><th>Kont</th><th class="n" title="Kantite kont OUVÈ kliyan an genyen">Nb kont</th><th>Kredi</th><th class="n">Plan</th><th class="n">Sou kanè</th><th class="n">Dwe jiska jodi</th><th class="n">Peye mwa a</th><th class="n">Rete pou peye</th></tr></thead><tbody>
+    ${l.sort((a, b) => (b.prevu - b.peye_plan) - (a.prevu - a.peye_plan) || non(a.pers).localeCompare(non(b.pers), "fr")).map((k) => `<tr><td>${lk(k.pers, non(k.pers))}</td><td>${h(k.no || "—")}</td><td class="n">${nb(k.pers)}</td><td>${kr(k.pers)}</td><td class="n">${k.lib ? "Libre " : ""}${gd(k.plan)}</td><td class="n"><b class="${k.sol != null && Number(k.sol) <= 0 ? "err-t" : ""}">${k.sol == null ? "—" : gd(k.sol)}</b></td><td class="n">${gd(k.prevu)}</td>
+      <td class="n">${gd(k.kolek)}</td><td class="n">${k.prevu > k.kolek ? gd(k.prevu - k.kolek) : "—"}</td></tr>`).join("") || `<tr><td colspan="9" class="mut">Okenn kont.</td></tr>`}</tbody>
+    <tfoot><tr><td colspan="5"><b>Total (${l.length} kont)</b></td><td class="n"><b>${gd(s(l, (k) => k.sol))}</b></td><td class="n"><b>${gd(s(l, (k) => k.prevu))}</b></td><td class="n"><b>${gd(s(l, (k) => k.kolek))}</b></td><td class="n"><b>${gd(s(l, (k) => Math.max(0, k.prevu - k.kolek)))}</b></td></tr></tfoot></table></div>`;
   const gw = (k) => `<div class="gwoup"><h3><span class="chip c-${L[k][1]}">${L[k][0]}</span> ${G[k].length} kont</h3>${tab(G[k])}</div>`;
   return `${tetPan("Rekouvreman", `${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
     <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Dwe pou tout mwa a</span><b>${gd(total)}</b></div>
