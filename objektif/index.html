@@ -420,7 +420,7 @@ function katRek(r) {
 
 // ---------- Seksyon «Pòtfèy la» (menm kat ak paj Ekip app la ; done: objektif_potfey_sb) ----------
 const KAPASITE = 3000000; // anvlòp kredi pa pòtfèy (bay ajan an an antye)
-const OBJ_BALANS = 5000000; // balans epay pòtfèy la dwe rive 5 000 000 G: anvlòp 3M = 60% balans sa a. Ajan an travay pou konpanse ekar la.
+const OBJ_BALANS = 5000000; // balans epay pòtfèy la dwe rive 5 000 000 G: anvlòp 3M = 60% balans sa a. Ajan an travay pou konpanse eka a.
 const mwaNon = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("fr-FR", { month: "short", year: "numeric", timeZone: "UTC" });
 function katPotfey(P, x) {
   const o = Number(P.obj_taf) || 60, taf = P.n_baz_taf ? Math.round((P.n_moun_kr / P.n_baz_taf) * 100) : 0, pT = o ? Math.round((taf / o) * 100) : 0;
@@ -439,16 +439,16 @@ function katPotfey(P, x) {
       ${fre.length ? `<div class="lis">${fre.slice(0, 15).map((k) => `<span class="kv"><span>${h(k.non)}<small>${h(k.no || "")}</small></span><b>${gd(k.m)}</b></span>`).join("")}</div>${fre.length > 15 ? `<small class="mut">+${fre.length - 15} lòt</small>` : ""}` : ""}</div></div>` : "";
   const pP = Math.round((P.prete / KAPASITE) * 100);
   // Kapasite finansman: ajan an resevwa 3 000 000 G (60% objektif balans 5M). Balans lan «jistifye» 60% de li menm;
-  // ekar pou konpanse = 3M − 60% × balans = 60% de sa ki manke pou balans lan rive 5M.
+  // eka pou konpanse = 3M − 60% × balans = 60% de sa ki manke pou balans lan rive 5M.
   const jis = Math.round(P.sol * 0.6), ekar = Math.max(0, KAPASITE - jis), manke = Math.max(0, OBJ_BALANS - P.sol);
   const pB = Math.round((Math.min(jis, KAPASITE) / KAPASITE) * 100), eB = pB >= 100 ? "vet" : pB >= 80 ? "jon" : "wouj";
   const pK = P.sol ? Math.round((P.kap_rete / P.sol) * 100) : 0;
   const kFin = `<div class="kat metrik m-${eB}"><span class="n">Pòtfèy &amp; kapasite finansman</span><b>${gd(KAPASITE)}</b><small>kapasite finansman ajan an · 60% de ${gd(OBJ_BALANS)} balans</small>
     <span class="bar"><i style="width:${pB}%"></i></span>
-    <span class="eta">${pt(eB)}<b>${pB}% jistifye pa balans lan</b>${ekar ? ` <span class="mut">· ekar pou konpanse: <b style="color:var(--wouj)">${gd(ekar)}</b></span>` : ` <span class="mut">· kapasite a konplètman jistifye ✓</span>`}</span>
+    <span class="eta">${pt(eB)}<b>${pB}% jistifye pa balans lan</b>${ekar ? ` <span class="mut">· eka pou konpanse: <b style="color:var(--wouj)">${gd(ekar)}</b></span>` : ` <span class="mut">· kapasite a konplètman jistifye ✓</span>`}</span>
     <div class="blok"><span class="kv"><span>Balans epay pòtfèy la</span><b>${gd(P.sol)}<small>objektif ${gd(OBJ_BALANS)}</small></b></span>
       <span class="kv"><span>Kapasite balans lan jistifye</span><b>${gd(jis)}<small>60% × balans</small></b></span>
-      <span class="kv"><span>Ekar pou konpanse</span><b>${ekar ? gd(ekar) : "0 G ✓"}<small>${manke ? `60% de ${gd(manke)} ki manke pou 5M` : "balans lan rive 5M"}</small></b></span>
+      <span class="kv"><span>Eka pou konpanse</span><b>${ekar ? gd(ekar) : "0 G ✓"}<small>${manke ? `60% de ${gd(manke)} ki manke pou 5M` : "balans lan rive 5M"}</small></b></span>
       <span class="kv"><span>Kapital deyò / balans epay</span><b>${pK}%<small>sib: 60% oswa mwens</small></b></span></div>
 </div>`;
   const dispo = Math.max(0, KAPASITE - P.kap_rete), pD = Math.round((dispo / KAPASITE) * 100);
