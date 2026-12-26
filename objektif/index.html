@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1830">
 <meta name="robots" content="noindex">
-<title>Objektif mwa a · Bwat Sekrèm</title>
+<title>Système de pilotage · Bwat Sekrèm</title>
 <link rel="icon" href="../ikon-koule.png">
 <style>
   :root { --bg: #0b1830; --kat: #13213f; --liy: #24365c; --tx: #eef3fb; --mut: #9fb0cc; --vet: #4fd1a5; --jon: #f2c14e; --wouj: #f28b8b; --ble: #7cc4ff; }
@@ -353,7 +353,7 @@ function pajKonekte(mesaj = "") {
   dwatLakay();
   $dwat.innerHTML = "";
   $app.innerHTML = `<form class="kat kon" id="f">
-    <h1>Objektif mwa a</h1><p class="mut sm" style="margin:0">Konekte pou w wè kote w ye sou objektif ou yo.</p>
+    <h1>Système de pilotage</h1><p class="mut sm" style="margin:0">Konekte pou w wè kote w ye sou objektif ou yo.</p>
     <label for="idan">Telefòn (8 chif)</label><input id="idan" name="idan" inputmode="numeric" autocomplete="username" required>
     <label for="modpas">Modpas app la, oswa PIN ou</label><input id="modpas" name="modpas" type="password" autocomplete="current-password" required>
     <p class="ere" role="alert">${h(mesaj)}</p>
@@ -1216,7 +1216,7 @@ async function paj() {
   dwatLakay();
   if (V2) {
     const ini = (n) => h((n || "?").trim()[0]?.toUpperCase() || "?");
-    $app.innerHTML = `<div class="shell"><aside class="sb"><div class="sb-br"><img src="../ikon-blan.png" alt=""><div><b>Bwat Sekrèm</b><small>Pèfòmans ajan${TES ? '<span class="tes-b">TÈS</span>' : ""}</small></div></div>
+    $app.innerHTML = `<div class="shell"><aside class="sb"><div class="sb-br"><img src="../ikon-blan.png" alt=""><div><b>Bwat Sekrèm</b><small>Système de pilotage${TES ? '<span class="tes-b">TÈS</span>' : ""}</small></div></div>
         <div class="sb-t">Meni</div>${nav}
         <div class="sb-ft"><span class="ava" aria-hidden="true">${ini(mwen?.non)}</span><div><b>${h(mwen?.non || "")}</b><small>${mwen?.admin ? "Administratè" : "Ajan"}</small></div><button id="b-dek2" title="Dekonekte">Sòti</button></div></aside>
       <div class="ct"><header class="tb"><span class="ava" aria-hidden="true">${ini(ajan.non)}</span><div><h1>${h(ajan.non)}</h1><span class="mut">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>
