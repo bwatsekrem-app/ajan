@@ -423,6 +423,12 @@ Object.assign(FR_PIL, {
   "Chak responsab (assistant manager) wè enfòmasyon ajan ki nan ekip li yo sèlman. Administratè yo (Ron Steve, Stevela Joseph) wè tout moun.": "Chaque responsable (assistant manager) voit uniquement les informations des agents de son équipe. Les administrateurs (Ron Steve, Stevela Joseph) voient tout le monde.",
   "Yon responsab ki pa gen kont app (egz.: Naika, Emmanuel) konekte ak telefòn + PIN: mete yo nan «Ajan Airtable».": "Un responsable sans compte app (ex. : Naika, Emmanuel) se connecte avec téléphone + PIN : configurez-le dans « Agents Airtable ».",
   "Fokis «Kredi»: responsab la louvri paj la sou TAF (regilarite, TAF, anvlòp kredi). Yon responsab ki gen pòtfèy (egz.: Vierge-Lyne) ka manm ekip la tou.": "Focus « Crédit » : le responsable ouvre la page sur le TAF (régularité, TAF, enveloppe de crédit). Un responsable qui a un portefeuille (ex. : Vierge-Lyne) peut aussi être membre de l'équipe.",
+  "Tablo ekip": "Tableau d'équipe", "Moyenne mobilisation ekip la": "Moyenne de mobilisation de l'équipe", "Nouvo kliyan ekip la": "Nouveaux clients de l'équipe", "Rekouvreman ekip la": "Recouvrement de l'équipe",
+  "TAF ekip la": "TAF de l'équipe", "Balans epay ekip la": "Solde épargne de l'équipe", "Frais sèvis pou pran": "Frais de service à percevoir", "Objektif ekip la · pa ajan": "Objectifs de l'équipe · par agent",
+  "Anvlòp disponib": "Enveloppe disponible", "Ajan ki bezwen atansyon": "Agents nécessitant une attention", "ajan app la sèlman": "agents de l'app uniquement", "Pa gen ajan nan ekip sa a.": "Aucun agent dans cette équipe.",
+  "Ap kalkile chif ajan ekip la… (ajan Airtable yo ka pran kèk segonn)": "Calcul des chiffres des agents de l'équipe… (les agents Airtable peuvent prendre quelques secondes)",
+  "kapasite jistifye ✓": "capacité justifiée ✓", "wouj sou": "rouge sur", "pa peye anyen": "aucun paiement", "Chif pa disponib pou:": "Chiffres indisponibles pour :",
+  "Vèt ≥": "Vert ≥", "Jòn ≥": "Jaune ≥",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
   "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
@@ -649,13 +655,16 @@ const IK = {
   taf: '<path d="M3 10.5 12 4l9 6.5M5 10v9h14v-9M9.5 19v-5h5v5"/>',
   asadmin: '<path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M4 20h16"/>',
   renouvel: '<path d="M20 11a8 8 0 0 0-14.5-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.6L20 16M20 20v-4h-4"/>',
+  ekip: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8M14 14.6c.8-.4 1.6-.6 2.5-.6 2.3 0 4.1 1.5 4.6 4"/>',
   fich: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6"/>' };
-const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Asistan · admin"]];
+const TABS = [["metrik", "Metrik"], ["ekip", "Tablo ekip"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Asistan · admin"]];
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
 const EKIP_PWOD = true; // ekip + responsab (assistant manager): tès sèlman
 const EKIP = () => TES || EKIP_PWOD;
+const TEKIP_PWOD = false; // onglè «Tablo ekip» pou responsab yo: tès sèlman
+const TEKIP = () => EKIP() && (TES || TEKIP_PWOD) && !!(mwen?.admin || mwen?.manadje);
 const JN_PWOD = true; // onglè Pòtfèy (lis kliyan + jounal balans): tès sèlman
 const JN = () => TES || JN_PWOD;
 const ATF_PWOD = true; // fich kliyan pou ajan Airtable: tès sèlman
@@ -1392,6 +1401,7 @@ async function rannTab() {
   if (!pan) return;
   if (t === "metrik") { pan.innerHTML = METRIK_H; if (AJAN_SOUS === "app" && document.querySelector('#side a[data-t="renouvel"]')) chajeDet().then(badjRenouvel, () => {}); return; }
   if (t === "asadmin") return rannAsAdmin(pan);
+  if (t === "ekip") return rannEkip(pan);
   if (AJAN_SOUS !== "app" && !AT_OK(t)) { pan.innerHTML = `<div class="kat"><p>Onglè sa a disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
   // Menm paj la (yon filt, yon tri, yon kont chwazi): kenbe pozisyon an sou paj la, pa montre squelette
   const menm = DET.vi === location.hash && DET.k === JSON.stringify(sib || null) && !!DET.d, y = window.scrollY;
@@ -1562,7 +1572,7 @@ async function paj() {
     ${d.potfey ? `<h3 class="h3">Pòtfèy la</h3>${katPotfey(d.potfey, x)}` : ""}
     <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
       Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
-  const tabs = TABS.filter(([k]) => k === "metrik" || (k === "asadmin" ? !!mwen?.admin : at ? AT_OK(k) : (TES || ONGLE_PWOD) && (k !== "fich" || FICH())));
+  const tabs = TABS.filter(([k]) => k === "metrik" || (k === "ekip" ? TEKIP() : k === "asadmin" ? !!mwen?.admin : at ? AT_OK(k) : (TES || ONGLE_PWOD) && (k !== "fich" || FICH())));
   const nav = `<nav class="side" id="side" aria-label="Onglè">${tabs.map(([k, t]) => `<a href="#${k}" data-t="${k}">${ikon(k)}${k === "kliyan" && JN() ? "Pòtfèy" : t}</a>`).join("")}</nav>`;
   dwatLakay();
   if (V2) {
@@ -1580,6 +1590,71 @@ async function paj() {
   asistanMonte();
   const c = document.getElementById("chwa");
   if (c) c.onchange = () => { const [t, v] = c.value.split(/:(.*)/); sib = !c.value ? null : t === "sb" ? { t, uid: v } : { t, non: v }; DET = { k: null, d: null, p: null }; FK = { k: null, d: null, p: null }; paj(); };
+}
+
+// ---------- Tablo ekip (responsab + admin): chif chak ajan ekip la ----------
+let EKT = { t: 0, d: null, p: null };
+function chajeEkip(fos) {
+  if (!fos && EKT.d && Date.now() - EKT.t < 5 * 60e3) return Promise.resolve(EKT.d);
+  if (!fos && EKT.p) return EKT.p;
+  EKT.p = apel("ekip_tablo").then((d) => { EKT = { t: Date.now(), d, p: null }; return d; }, (e) => { EKT.p = null; throw e; });
+  return EKT.p;
+}
+const KAPA = 3000000;
+async function rannEkip(pan, fos) {
+  if (!EKT.d || fos) pan.innerHTML = `<div class="skel"></div><p class="mut sm not" role="status">Ap kalkile chif ajan ekip la… (ajan Airtable yo ka pran kèk segonn)</p>`;
+  let E;
+  try { E = await chajeEkip(fos); } catch (e) { pan.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p><button class="btn" id="b-re">Eseye ankò</button></div>`; document.getElementById("b-re").onclick = () => rannEkip(pan, true); return; }
+  if (tabAktif() !== "ekip") return;
+  const ek = E.ekip || [], id = ek.some((e) => e.id === DET.ekip) ? DET.ekip : ek[0]?.id, e = ek.find((x) => x.id === id);
+  if (!e) { pan.innerHTML = `<div class="kat"><p>Pa gen ekip.</p></div>`; return; }
+  const sw = ek.length > 1 ? `<div class="seg" role="tablist">${ek.map((x) => `<button role="tab" aria-selected="${x.id === id}" data-ek="${x.id}">${h(x.non)} <span class="badj2">${x.ajan.length}</span></button>`).join("")}</div>` : "";
+  const ok = e.ajan.filter((a) => !a.ere), ere = e.ajan.filter((a) => a.ere), sb = ok.filter((a) => a.pot);
+  const som = (l, f) => l.reduce((s, a) => s + (Number(f(a)) || 0), 0);
+  const depo = som(ok, (a) => a.res.mobilizasyon?.depo), objMob = som(ok, (a) => a.res.mobilizasyon?.obj);
+  const mob = som(ok, (a) => a.res.mobilizasyon?.val), pMob = objMob ? Math.round((mob / objMob) * 100) : 0;
+  const nv = som(ok, (a) => a.res.kliyan_nouvo?.val), nvObj = som(ok, (a) => a.res.kliyan_nouvo?.obj), nvMwa = som(ok, (a) => a.res.kliyan_nouvo?.objMwa);
+  const rPlan = som(ok, (a) => a.res.rekouvreman?.fen?.plan), rPrev = som(ok, (a) => a.res.rekouvreman?.fen?.prevu), rek = rPrev ? Math.round((rPlan / rPrev) * 100) : 0;
+  const kr = som(sb, (a) => a.pot.n_moun_kr), baz = som(sb, (a) => a.pot.n_baz_taf), taf = baz ? Math.round((kr / baz) * 100) : 0;
+  const sol = som(sb, (a) => a.pot.sol), kap = som(sb, (a) => a.pot.kap_rete), nFre = som(sb, (a) => a.pot.n_fre), fSom = som(sb, (a) => a.pot.fre_som);
+  const x0 = ok[0]?.x || { vet: 100, jon: 80 }, eta = (p) => (p >= x0.vet ? "vet" : p >= x0.jon ? "jon" : "wouj");
+  const kat = (lab, val, sou, e2) => `<div class="kat metrik m-${e2 || "info"}"><span class="n">${lab}</span><b>${val}</b><small>${sou}</small></div>`;
+  const katH = `<div class="mg">
+    ${kat("Moyenne mobilisation ekip la", gd(mob) + '<small style="font-size:.5em;font-weight:500"> / jou</small>', `${pMob}% objektif ${gd(objMob)} / jou · depo mwa a ${gd(depo)}`, eta(pMob))}
+    ${kat("Nouvo kliyan ekip la", nb(nv), `objektif jiska jodi a ${nb(nvObj)} · mwa a ${nb(nvMwa)}`, eta(nvObj ? Math.round((nv / nvObj) * 100) : 0))}
+    ${kat("Rekouvreman ekip la", rek + "%", `${gd(rPlan)} / ${gd(rPrev)} jiska jodi a`, eta(rek && ok[0] ? Math.round((rek / (ok[0].res.rekouvreman?.obj || 90)) * 100) : 0))}
+    ${sb.length ? kat("TAF ekip la", taf + "%", `${nb(kr)} kliyan ak kredi / ${nb(baz)} kliyan aktif · ajan app la sèlman`, eta(Math.round((taf / (sb[0].pot.obj_taf || 60)) * 100))) : ""}
+    ${sb.length ? kat("Balans epay ekip la", gd(sol), `kapital deyò ${gd(kap)} · ${sol ? Math.round((kap / sol) * 100) : 0}% · ajan app la sèlman`) : ""}
+    ${sb.length ? kat("Frais sèvis pou pran", nb(nFre), `${gd(fSom)} · ajan app la sèlman`, nFre ? "jon" : "vet") : ""}</div>`;
+  const c = (r, txt, sou) => `<td data-v="${r?.val ?? ""}">${r ? `${pt(r.eta)}<b>${txt}</b><br><span class="mut sm">${sou}</span>` : "—"}</td>`;
+  const lin = ok.map((a) => { const m = a.res.mobilizasyon, n = a.res.kliyan_nouvo, r = a.res.rekouvreman, P = a.pot;
+    const jis = P ? Math.round(P.sol * 0.6) : 0, ekar = P ? Math.max(0, KAPA - jis) : null, dispo = P ? Math.max(0, KAPA - P.kap_rete) : null;
+    return `<tr><td><a class="lk no-tr" href="javascript:void 0" data-aj="${h(a.kle)}">${h(a.non)}</a><br><span class="mut sm">${a.sous === "app" ? "app" : "Airtable"}</span></td>
+      ${c(m, gd(m?.val), `${m?.p ?? 0}% · Mwa ${m?.nMwa ?? "?"} · sem. ${m?.sem?.p ?? 0}%`)}
+      ${c(n, nb(n?.val), `${n?.p ?? 0}% · obj. ${n?.obj ?? 0} · sem. ${n?.sem?.fe ?? 0}/${n?.sem?.obj ?? 0}`)}
+      ${r?.san ? "<td>—</td>" : c(r, (r?.val ?? 0) + "%", `${r?.p ?? 0}% objektif · ${r?.fen?.eta?.zewo ?? 0} pa peye anyen`)}
+      <td data-v="${P?.taf ?? ""}">${P ? `${pt(eta(Math.round((P.taf / (P.obj_taf || 60)) * 100)))}<b>${P.taf}%</b><br><span class="mut sm">${P.n_moun_kr} / ${P.n_baz_taf} kliyan aktif</span>` : '<span class="mut">—</span>'}</td>
+      <td class="n" data-v="${P?.sol ?? ""}">${P ? `<b>${gd(P.sol)}</b><br><span class="mut sm">${ekar ? `eka ${gd(ekar)}` : "kapasite jistifye ✓"}</span>` : "—"}</td>
+      <td class="n" data-v="${dispo ?? ""}">${P ? `<b>${gd(dispo)}</b><br><span class="mut sm">deyò ${gd(P.kap_rete)}</span>` : "—"}</td>
+      <td class="n" data-v="${P?.n_fre ?? ""}">${P ? `<b>${P.n_fre}</b><br><span class="mut sm">${gd(P.fre_som)}</span>` : "—"}</td></tr>`; }).join("");
+  // Ajan ki bezwen atansyon: wouj sou youn nan objektif yo
+  const atn = ok.map((a) => ({ a, w: [["mobilizasyon", "mobilizasyon"], ["kliyan_nouvo", "nouvo kliyan"], ["rekouvreman", "rekouvreman"]].filter(([k]) => a.res[k]?.eta === "wouj" && !a.res[k]?.san).map(([, l]) => l)
+    .concat(a.pot && Math.round((a.pot.taf / (a.pot.obj_taf || 60)) * 100) < x0.jon ? ["TAF"] : []) })).filter((z) => z.w.length).sort((p, q) => q.w.length - p.w.length);
+  pan.innerHTML = `${tetPan("Tablo ekip · " + e.non, `${ok.length} ajan · ${datFr(E.jodi)}`)}${sw}
+    <div class="ba" style="justify-content:flex-end"><button class="btn sm" id="ek-rf">↻ Rafrechi</button>${btnPr}</div>
+    ${katH}
+    <h3 class="h3">Objektif ekip la · pa ajan</h3>
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Ajan</th><th>Moyenne mobilisation</th><th>Nouvo kliyan</th><th>Rekouvreman</th><th>TAF</th><th class="n">Balans pòtfèy</th><th class="n">Anvlòp disponib</th><th class="n">Frais sèvis</th></tr></thead>
+    <tbody>${lin || `<tr><td colspan="8" class="mut">Pa gen ajan nan ekip sa a.</td></tr>`}</tbody></table></div>
+    ${atn.length ? `<h3 class="h3">Ajan ki bezwen atansyon</h3><div class="kat"><ul style="margin:0;padding-left:18px">${atn.map((z) => `<li><a class="lk no-tr" href="javascript:void 0" data-aj="${h(z.a.kle)}">${h(z.a.non)}</a> · <span class="err-t">wouj sou ${h(z.w.join(", "))}</span></li>`).join("")}</ul></div>` : ""}
+    ${ere.length ? `<p class="ere sm">Chif pa disponib pou: ${ere.map((a) => h(a.kle.replace(/^(sb|at):/, "")) + " (" + h(a.ere) + ")").join(" · ")}</p>` : ""}
+    <p class="mut sm not">${pt("vet")}Vèt ≥ ${x0.vet}% · ${pt("jon")}Jòn ≥ ${x0.jon}% · ${pt("wouj")}Wouj &lt; ${x0.jon}% objektif la jiska jodi a. Kat ekip yo: mobilizasyon = sòm mwayèn ajan yo; rekouvreman = sòm peye sou plan ÷ sòm dwe jiska jodi a.
+      TAF, balans, anvlòp ak frais sèvis: ajan ki sou app la sèlman (pou ajan Airtable yo, done sa yo poko disponib). Klike sou non yon ajan pou w louvri paj li.</p>`;
+  pan.querySelectorAll("[data-ek]").forEach((b) => (b.onclick = () => { DET.ekip = Number(b.dataset.ek); rannEkip(pan); }));
+  document.getElementById("ek-rf").onclick = () => rannEkip(pan, true);
+  pan.querySelectorAll("[data-aj]").forEach((l) => (l.onclick = () => { const [t2, v] = l.dataset.aj.split(/:(.*)/); sib = t2 === "sb" ? { t: t2, uid: v } : { t: t2, non: v };
+    DET = { k: null, d: null, p: null }; FK = { k: null, d: null, p: null }; history.replaceState(null, "", "#metrik"); paj(); }));
+  aplikeTri(pan, "ekip");
 }
 
 // ---------- Admin: ekip yo (responsab + manm) ----------

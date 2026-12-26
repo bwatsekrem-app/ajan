@@ -675,6 +675,37 @@ Deno.serve(async (req) => {
       }
       return rep(200, { sb: lSb, at: lAt, ekip, at_tab: atTab });
     }
+    // Tablo ekip: chif chak ajan nan ekip la (objektif mwa a + pòtfèy). Responsab: ekip li yo; admin: tout ekip yo.
+    if (b.aksyon === "ekip_tablo") {
+      let ek: Ekip[];
+      if (mwen.admin) {
+        const [{ data: e1 }, { data: m1 }] = await Promise.all([db.from("objektif_ekip").select("id, non").eq("aktif", true).order("non"), db.from("objektif_ekip_manm").select("ekip_id, kle")]);
+        ek = (e1 || []).map((e: any) => ({ id: e.id, non: e.non, fokis: "jeneral", manm: (m1 || []).filter((m: any) => m.ekip_id === e.id).map((m: any) => m.kle) }));
+      } else ek = await ekipMwen(mwen);
+      if (!ek.length) return rep(403, { ere: "Ou pa responsab okenn ekip." });
+      if (b.ekip_id) ek = ek.filter((e) => e.id === Number(b.ekip_id));
+      const kle = [...new Set(ek.flatMap((e) => e.manm))];
+      const ajanDe = async (k: string): Promise<Mwen | null> => k.startsWith("sb:") ? await ajanSb(k.slice(3)) : (await ajanAt(k.slice(3))) || { t: "at", non: k.slice(3), dat_debi: null, admin: false };
+      const yon = async (k: string) => {
+        try {
+          const a = await ajanDe(k);
+          if (!a) return { kle: k, ere: "Ajan an pa aktif." };
+          const D = a.t === "sb" ? await doneSb(a.uid, a.sevis) : await doneAt(a.non, a.dat_debi);
+          const { res, x } = kalk(D);
+          let P: any = null;
+          if (a.t === "sb") { const { data } = await db.rpc("objektif_potfey_sb", { p_uid: a.uid, p_sevis: a.sevis }); P = data; }
+          const pot = P ? { taf: P.n_baz_taf ? Math.round((P.n_moun_kr / P.n_baz_taf) * 100) : 0, obj_taf: Number(P.obj_taf) || 60, n_moun_kr: P.n_moun_kr, n_baz_taf: P.n_baz_taf,
+            n_fre: (P.fre || []).length, fre_som: (P.fre || []).reduce((s: number, f: any) => s + Number(f.m || 0), 0), sol: Number(P.sol) || 0, kap_rete: Number(P.kap_rete) || 0,
+            n_doute: P.n_doute || 0, n_kont: P.n_kont || 0 } : null;
+          return { kle: k, non: a.non, sous: a.t === "sb" ? "app" : "airtable", res, x: { jPase: x.jPase, jTotal: x.jTotal, jodi: x.jodi, vet: x.vet, jon: x.jon }, pot };
+        } catch (e) { return { kle: k, ere: String((e as Error)?.message || e) }; }
+      };
+      // 4 an menm tan (Airtable gen limit demann)
+      const rez: any[] = new Array(kle.length); let i = 0;
+      await Promise.all(Array.from({ length: Math.min(4, kle.length) }, async () => { while (i < kle.length) { const j = i++; rez[j] = await yon(kle[j]); } }));
+      const pa = new Map(rez.map((r) => [r.kle, r]));
+      return rep(200, { jodi: jouLokal(), ekip: ek.map((e) => ({ id: e.id, non: e.non, ajan: e.manm.map((k) => pa.get(k)).filter(Boolean) })) });
+    }
     if (!mwen.admin) return rep(403, { ere: "Admin sèlman." });
     // Admin: kreye / chanje yon ekip (non, responsab ak fokis yo, manm yo)
     if (b.aksyon === "ekip_sove") {
