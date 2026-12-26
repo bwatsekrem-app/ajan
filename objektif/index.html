@@ -77,6 +77,11 @@
   .side .badj { margin-left: auto; min-width: 22px; padding: 1px 7px; border-radius: 999px; background: #d94848; color: #fff; font-size: .74rem; font-weight: 700; text-align: center; }
   .chip.nb { min-width: 26px; text-align: center; padding-left: 6px; padding-right: 6px; }
   .v2 .lt.reg td, .v2 .lt.reg th { padding-left: 8px; padding-right: 8px; }
+  .kpi-q { position: absolute; top: 9px; right: 8px; width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--liy); background: var(--kat); color: var(--mut); font-size: .75rem; font-weight: 700; cursor: pointer; line-height: 1; padding: 0; }
+  .kpi-q:hover, .kpi-q[aria-expanded="true"] { color: #fff; background: var(--ble); border-color: var(--ble); }
+  .kpis .kat .kpi-x, .v2 .kpis .kat span.kpi-x { display: block; margin-top: 8px; padding: 8px 10px; border-radius: 8px; background: #f1f5fb; color: #334155; font-size: .78rem; line-height: 1.4; text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .kpis .kat .kpi-x[hidden], .v2 .kpis .kat span.kpi-x[hidden] { display: none; }
+  .kpis .kat > span:first-child { padding-right: 16px; }
   .kpis .kat > span:first-child { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kpis .kat .kpi-d, .v2 .kpis .kat span.kpi-d { display: block; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--liy); font-size: .78rem; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--mut); }
   .kpis .kat .kpi-d i { font-style: normal; font-weight: 700; color: var(--tx); }
@@ -536,7 +541,7 @@ function panRekKredi(D, sw) {
   return `${tetPan("Rekouvreman · Kredi", `vèsman rate jiska ${datFr(D.jodi)}`)}${sw}
     <div class="kpis">${katN("tout", "Kredi an kou", ls.length, "ble", `${gd(s(ls, (x) => x.rete))} rete pou ranbouse`)}
       ${katN("", "Dwe jiska jodi a", gd(dwe), "ble", "vèsman ki te dwe fèt jiska yè")}
-      ${katN("ajou", "Deja peye (sou vèsman yo)", gd(peye), "vet", `${pct(peye, dwe)}% · ${G.ajou.length} kredi ajou`)}
+      ${katN("ajou", "Deja peye", gd(peye), "vet", `${pct(peye, dwe)}% · ${G.ajou.length} kredi ajou`)}
       ${katN("reta", "Vèsman rate", gd(reta), "wouj", `${aR.length} kredi an reta · ${s(aR, (x) => x.jou_reta)} vèsman`)}
       ${katN("", "Peye mwa a", gd(s(ls, (x) => x.pmwa)), "jon", `depi ${datFr(D.mwa1, { day: "numeric", month: "short" })}`)}</div>
     <div class="tab-n">${b("tout", "Tout", ls.length, "ble")}${b("ajou", "Ajou", G.ajou.length, "vet")}${b("r13", "1–3 vèsman rate", G.r13.length, "jon")}${b("r4", "4+ vèsman rate", G.r4.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
@@ -570,10 +575,10 @@ function panRekEpay(D) {
     <tfoot><tr><td colspan="5"><b>Total (${l.length} kont)</b></td><td class="n"><b>${gd(s(l, (k) => k.sol))}</b></td><td class="n"><b>${gd(s(l, (k) => k.prevu))}</b></td><td class="n"><b>${gd(s(l, (k) => k.kolek))}</b></td><td class="n"><b>${gd(s(l, (k) => Math.max(0, k.prevu - k.kolek)))}</b></td></tr></tfoot></table></div>`;
   const gw = (k) => `<div class="gwoup"><h3><span class="chip c-${L[k][1]}">${L[k][0]}</span> ${G[k].length} kont</h3>${tab(G[k])}</div>`;
   return `${tetPan("Rekouvreman", `${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}<!--SW-->
-    <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Dwe pou tout mwa a</span><b>${gd(total)}</b>${d0(D.kont.filter((k) => k.total > 0))}</div>
+    <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Dwe pou mwa a</span><b>${gd(total)}</b>${d0(D.kont.filter((k) => k.total > 0))}</div>
       <div class="kat" style="--k:var(--ble)" data-fk="tout" role="button" tabindex="0" title="Klike pou wè lis la"${f === "tout" ? " data-akt" : ""}><span>Dwe jiska jodi a</span><b>${gd(prevu)}</b>${d0(ks)}</div>
-      <div class="kat" style="--k:var(--vet)" data-fk="ajou" role="button" tabindex="0" title="Klike pou wè lis la"${f === "ajou" ? " data-akt" : ""}><span>Deja bay (sou plan)</span><b>${gd(peye)}</b><span>${pct(peye, prevu)}%</span>${d0(ks.filter((k) => k.kolek > 0))}</div>
-      <div class="kat" style="--k:var(--wouj)" data-fk="poko" role="button" tabindex="0" title="Klike pou wè lis la"${f === "poko" ? " data-akt" : ""}><span>Poko bay jiska jodi a</span><b>${gd(Math.max(0, prevu - peye))}</b>${d0(ks.filter((k) => k.kolek < k.prevu))}</div>
+      <div class="kat" style="--k:var(--vet)" data-fk="ajou" role="button" tabindex="0" title="Klike pou wè lis la"${f === "ajou" ? " data-akt" : ""}><span>Deja bay</span><b>${gd(peye)}</b><span>${pct(peye, prevu)}%</span>${d0(ks.filter((k) => k.kolek > 0))}</div>
+      <div class="kat" style="--k:var(--wouj)" data-fk="poko" role="button" tabindex="0" title="Klike pou wè lis la"${f === "poko" ? " data-akt" : ""}><span>Poko bay</span><b>${gd(Math.max(0, prevu - peye))}</b>${d0(ks.filter((k) => k.kolek < k.prevu))}</div>
       <div class="kat" style="--k:var(--jon)"><span>Rete pou kolekte</span><b>${gd(rete)}</b>${d0(D.kont.filter((k) => k.total > k.kolek))}</div></div>
     <div class="tab-n">${b("tout", "Tout", ks.length, "ble")}${b("ajou", "Ajou", G.ajou.length, "vet")}${b("pasyel", "Pa ajou", G.pasyel.length, "jon")}${b("zewo", "Pa bay menm", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
     ${f === "tout" ? gw("ajou") + gw("pasyel") + gw("zewo") : f === "poko" ? gw("pasyel") + gw("zewo") : gw(f)}
@@ -767,6 +772,68 @@ function panRenouvelEpay(D) {
       <b>Ekate</b> yon fo alèt retire l nan lis la; li remonte otomatikman si kliyan an pa fè depo nan 3 jou, oswa si li fè depo epi kont lan retounen a 0.` : ""}</p>`;
 }
 
+// ---------- Eksplikasyon kat yo (bouton «?») ----------
+const EKS = {
+  "rekouvreman:epay": [
+    ["Dwe pou mwa a", "Sa tout kont ouvè yo ta dwe depoze pou TOUT mwa a: plan pa jou × jou peman yo (lendi–samdi, san jou ferye), depi 1ye mwa a (oswa depi debi kont lan) jiska dènye jou mwa a."],
+    ["Dwe jiska jodi a", "Menm kalkil la, men jiska JODI A sèlman: sa kliyan yo te dwe deja depoze depi 1ye mwa a."],
+    ["Deja bay", "Sa kliyan yo depoze mwa a. Pou chak kont, nou pa konte plis pase sa l te dwe jiska jodi a (sa l depoze anplis pa kouvri reta lòt kliyan). Pousantaj = Deja bay ÷ Dwe jiska jodi a."],
+    ["Poko bay", "Dwe jiska jodi a − Deja bay: kòb ki an reta jodi a. Kont yo se sa ki Pa ajou + Pa bay menm."],
+    ["Rete pou kolekte", "Pou chak kont: Dwe pou tout mwa a − tout sa l depoze mwa a. Se sa ki rete pou kolekte d isi fen mwa a pou tout kont yo fini mwa a ajou."]],
+  "rekouvreman:kredi": [
+    ["Kredi an kou", "Kredi ki poko fin peye (rete pou ranbouse > 0) sou kliyan pòtfèy la."],
+    ["Dwe jiska jodi a", "Peman pa jou × jou peman depi debi kredi a jiska YÈ (kalandriye kredi a, san jou ferye), san depase montan total la (kapital + enterè)."],
+    ["Deja peye", "Sa kliyan yo peye sou kredi yo (ak peman ki an atant validasyon), san depase sa yo te dwe jiska yè. Pousantaj = Deja peye ÷ Dwe jiska jodi a."],
+    ["Vèsman rate", "Dwe jiska jodi a − sa yo peye. Kantite vèsman = vèsman rate ÷ peman pa jou. Se menm «reta» ak app la."],
+    ["Peye mwa a", "Tout peman kredi ki fèt depi 1ye mwa a (san sa ki rejte)."]],
+  "regilarite": [
+    ["Kont regilye", "Kont ki resevwa depo omwen 76% jou peman li te dwe fè depi 1ye mwa a (egz.: 20 jou sou 26). Yon jou konte si gen omwen yon depo jou sa a."],
+    ["Kont iregilye", "Kont ki resevwa depo, men sou mwens pase 76% jou peman li yo."],
+    ["Kont zewo depo", "Kont ki te dwe peye, men ki pa resevwa okenn depo depi 1ye mwa a."],
+    ["Kont ki te dwe peye", "Tout kont ouvè ki gen omwen yon jou peman depi 1ye mwa a. «Kliyan san kredi» = kliyan diferan ki pa gen kredi aktif; «balans 0» = kont ki gen 0 G sou kanè a."]],
+  "renouvel:epay": [
+    ["Kont ak balans 0", "Kont ouvè ki gen 0 G sou kanè a: kliyan an ka bezwen renouvle (nouvo sik / nouvo plan)."],
+    ["Resan", "Kont ak balans 0 ki te gen yon tranzaksyon nan 7 dènye jou yo (souvan retrè ki mete l a 0)."],
+    ["8 a 30 jou", "Kont ak balans 0 kote dènye tranzaksyon an gen 8 a 30 jou."],
+    ["Plis pase 30 jou", "Kont ak balans 0 ki pa gen tranzaksyon depi plis pase 30 jou."],
+    ["Ekate", "Fo alèt ki retire nan lis la. Yo remonte otomatikman apre 3 jou san depo, oswa si kont lan retounen a 0 apre yon depo."]],
+  "renouvel:kredi": [
+    ["Kredi pre pou renouvle", "Kredi ki rete 10 peman oswa mwens pou fini, OSWA ki ranbouse omwen 80% montan total la."],
+    ["≤ 10 peman", "Rete pou ranbouse ÷ peman pa jou ≤ 10."],
+    ["≥ 80%", "Kliyan an peye omwen 80% montan total la (kapital + enterè)."],
+    ["Toude kondisyon", "Kredi ki respekte toude kondisyon yo an menm tan."]],
+  "taf": [
+    ["TAF", "Taux d'Accès au Financement = kliyan ki gen yon kredi an kou ÷ kliyan aktif (omwen yon tranzaksyon nan 42 dènye jou yo)."],
+    ["Kliyan ki gen kredi an kou", "Kliyan ki gen yon kredi ki poko fin peye e ki poko depase dat fen li."],
+    ["Kliyan aktif ki poko gen kredi", "Kliyan ki gen yon tranzaksyon nan 42 dènye jou yo, men ki pa gen kredi an kou: se potansyèl pou TAF la."],
+    ["Kreyans dout", "Kredi ki depase dat fen li epi kliyan an dwe toujou. Li pa konte nan TAF la."]],
+  "kliyan": [
+    ["Kliyan nan pòtfèy la", "Kantite moun diferan ki gen omwen yon kont (ouvè oswa fèmen) nan pòtfèy ajan an."],
+    ["Kont ki fòme pòtfèy la", "Tout kont epay pòtfèy la, ouvè kou fèmen."],
+    ["Kont ouvè", "Kont ki pa fèmen: yo nan swivi rekouvreman ak regilarite."],
+    ["Kont fèmen", "Kont ki fèmen: yo parèt nan istorik kliyan an sèlman."]],
+  "fich": [
+    ["Total sou kanè", "Sòm balans tout kont kliyan an nan pòtfèy la."],
+    ["Depo mwa a", "Tout depo kliyan an fè sou kont li yo depi 1ye mwa a."],
+    ["Regilarite mwa a", "Jou ki gen depo ÷ jou peman li te dwe fè, sou tout kont li yo ansanm."],
+    ["Kredi rete", "Sa ki rete pou ranbouse sou kredi an kou kliyan an."]],
+};
+function eksplike(pan, t) {
+  const kle = t === "rekouvreman" ? `rekouvreman:${DET.rk === "kredi" && pan.querySelector('[data-rk="kredi"][aria-selected="true"]') ? "kredi" : "epay"}`
+    : t === "renouvel" ? `renouvel:${DET.rv === "kredi" ? "kredi" : "epay"}` : t;
+  const l = EKS[kle]; if (!l) return;
+  pan.querySelectorAll(".kpis .kat").forEach((kat) => {
+    const tit = kat.querySelector(":scope > span"); if (!tit) return;
+    const tx = tit.textContent.trim(), e = l.find(([p]) => tx.toLowerCase().startsWith(p.toLowerCase()));
+    if (!e || kat.querySelector(".kpi-q")) return;
+    const q = document.createElement("button"); q.type = "button"; q.className = "kpi-q noprint"; q.textContent = "?"; q.title = "Kisa kat sa a vle di?"; q.setAttribute("aria-label", "Eksplikasyon: " + tx);
+    const x = document.createElement("span"); x.className = "kpi-x"; x.hidden = true; x.textContent = e[1];
+    q.onclick = (ev) => { ev.stopPropagation(); x.hidden = !x.hidden; q.setAttribute("aria-expanded", String(!x.hidden)); };
+    q.onkeydown = (ev) => ev.stopPropagation();
+    kat.style.position = "relative"; kat.appendChild(q); kat.appendChild(x);
+  });
+}
+
 let METRIK_H = "", AJAN_SOUS = "app";
 async function rannTab() {
   const t = tabAktif(), pan = document.getElementById("pan");
@@ -822,6 +889,7 @@ async function rannTab() {
   if (DET.desann) { DET.desann = false; const c = pan.querySelector(".tab-n, .ba, .kat.wrapt"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   aplikeTri(pan, t);
   pan.querySelectorAll(".kpis .kat > span:first-child").forEach((x) => { if (!x.title) x.title = x.textContent; }); // tit konplè si li koupe
+  eksplike(pan, t);
 }
 window.addEventListener("hashchange", rannTab);
 
