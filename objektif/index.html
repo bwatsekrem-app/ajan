@@ -104,7 +104,9 @@
   .kr-p .bar { margin: 6px 0 4px; }
   .kr-d { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--liy); }
   .kr-d b { font-weight: 650; font-size: .95rem; white-space: nowrap; }
-  .kr-0 { padding: 14px 18px; } .kr-0::before { display: none; }
+  .kr-0 { display: flex; align-items: center; gap: 14px; padding: 14px 18px; background: #fdecec; border: 1px solid #f5c2c2; border-left: 5px solid var(--wouj); }
+  .kr-0 b { display: block; color: #b42318; font-size: 1.02rem; } .kr-0 small { display: block; color: #9a3a33; margin-top: 2px; }
+  .kr-0i { flex: none; width: 30px; height: 30px; border-radius: 50%; background: var(--wouj); color: #fff; font-weight: 800; display: grid; place-items: center; }
   @media (max-width: 560px) { .kr-d { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .ava.foto { padding: 0; border: 0; overflow: hidden; cursor: zoom-in; background: #e2e8f0; }
   .ava.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -668,7 +670,7 @@ function panFich(D, pers, F) {
         <div class="kr-m"><div><small>Rete pou ranbouse</small><b>${gd(x.rete)}</b></div><div class="kr-p"><small>${Math.floor(pp)}% ranbouse</small><span class="bar"><i style="width:${pp.toFixed(0)}%;background:var(--vet)"></i></span></div></div>
         <div class="kr-d"><div><small>Prete</small><b>${gd(x.pr)}</b></div><div><small>Montan total</small><b>${gd(tot)}</b></div><div><small>Deja peye</small><b>${gd(x.peye)}</b></div>
           <div><small>Peman pa jou</small><b>${x.jou ? gd(x.jou) : "—"}</b></div><div><small>Peman ki rete</small><b>${nr ?? "—"}</b></div><div><small>Peryòd</small><b>${x.deb ? datFr(x.deb, { day: "numeric", month: "short" }) : "?"} → ${x.fin ? datFr(x.fin) : "?"}</b></div></div></div>`; }).join("")}</div>`
-      : `<div class="kat kr-c kr-0"><span class="mut">Kliyan sa a pa gen kredi an kou${(F.kredi || []).length ? ` · ${(F.kredi || []).length} kredi nan istorik (gade tablo Kredi anba a)` : "."}</span></div>`}
+      : `<div class="kat kr-0" role="status"><span class="kr-0i" aria-hidden="true">!</span><div><b>Kliyan sa a pa gen kredi an kou</b><small>${(F.kredi || []).length ? `${(F.kredi || []).length} kredi nan istorik (gade tablo Kredi anba a)` : "Li poko janm pran kredi: se yon opòtinite pou TAF la."}</small></div></div>`}
     <h3 class="h3">Kont yo</h3>
     <div class="kat wrapt"><table class="lt flt"><thead><tr><th>Kont</th><th>Sik</th><th class="n">Sou kanè a</th><th class="n">Peye / dwe mwa a</th><th class="n">Regilarite</th><th>Frais sèvis</th><th>Dènye tranz.</th><th class="n">Eta</th></tr></thead><tbody>
     ${ks.map((k) => { const r = regK(k), fp = F.fre?.[k.id]; return `<tr><td><b>${h(k.no || "—")}</b><small>${k.lib ? "Plan Libre " : ""}${gd(k.plan)} / jou</small></td><td data-v="${h(k.deb || "")}">${k.deb ? datFr(k.deb) : "—"}<small>${k.dfin ? "→ " + datFr(k.dfin) : ""}</small></td>
