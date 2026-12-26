@@ -452,7 +452,6 @@ function katPotfey(P, x) {
       <span class="kv"><span>Kapital deyò / balans epay</span><b>${pK}%<small>sib: 60% oswa mwens</small></b></span></div>
     <div class="blok"><span class="kv"><span>Kredi finanse</span><b>${P.n_aktif_kr}</b></span>
       <span class="kv"><span>Kapital prete</span><b>${gd(P.prete)}<small>${pP}% sou ${gd(KAPASITE)}</small></b></span>
-      <span class="kv"><span>Rete pou ranbouse</span><b>${gd(P.rete)}</b></span>
       <span class="kv"><span>Ladan l kapital</span><b>${gd(P.kap_rete)}</b></span>
       <span class="kv"><span>Kredi prete / balans epay</span><b>${P.sol ? Math.round((P.prete / P.sol) * 100) : 0}%</b></span></div></div>`;
   const dispo = Math.max(0, KAPASITE - P.kap_rete), pD = Math.round((dispo / KAPASITE) * 100);
