@@ -390,7 +390,7 @@ async function siyen(p: Record<string, unknown>) {
   const kò = b64u(enc.encode(JSON.stringify({ ...p, exp: Date.now() + DIRE_SESYON })));
   return kò + "." + b64u(await crypto.subtle.sign("HMAC", await kle(), enc.encode(kò)));
 }
-type Mwen = { t: "sb"; uid: string; non: string; role: string; sevis: string; admin: boolean } | { t: "at"; non: string; dat_debi: string | null; admin: false };
+type Mwen = { t: "sb"; uid: string; non: string; role: string; sevis: string; admin: boolean } | { t: "at"; non: string; dat_debi: string | null; admin: false; san_potfey?: boolean };
 const sevisDe = (s: string[] | null) => (s?.includes("epargne") ? "epargne" : s?.[0] || "grandon");
 async function ajanSb(uid: string): Promise<Mwen | null> {
   const { data: a } = await db.from("grandon_ajan").select("user_id, nom, role, actif, sevis").eq("user_id", uid).maybeSingle();
@@ -398,10 +398,35 @@ async function ajanSb(uid: string): Promise<Mwen | null> {
   return { t: "sb", uid: a.user_id, non: a.nom, role: a.role, sevis: sevisDe(a.sevis), admin: ["admin", "manager"].includes(a.role) };
 }
 async function ajanAt(non: string, pv?: string): Promise<Mwen | null> {
-  const { data: a } = await db.from("objektif_ajan").select("non_airtable, dat_debi, aktif, pin_hash").eq("non_airtable", non).maybeSingle();
+  const { data: a } = await db.from("objektif_ajan").select("non_airtable, dat_debi, aktif, pin_hash, san_potfey").eq("non_airtable", non).maybeSingle();
   if (!a || !a.aktif) return null;
   if (pv !== undefined && (a.pin_hash || "").slice(-8) !== pv) return null; // PIN chanje → sesyon an tonbe
-  return { t: "at", non: a.non_airtable, dat_debi: a.dat_debi, admin: false };
+  return { t: "at", non: a.non_airtable, dat_debi: a.dat_debi, admin: false, san_potfey: !!a.san_potfey };
+}
+// ---------- Ekip: responsab (assistant manager) wè ajan ekip li yo; admin (ak head manager) wè tout moun ----------
+const kleDe = (x: any) => (x?.t === "sb" ? `sb:${x.uid}` : x?.t === "at" ? `at:${x.non}` : "");
+type Ekip = { id: number; non: string; fokis: string; manm: string[] };
+const KACH_EKIP = new WeakMap<object, Promise<Ekip[]>>();
+function ekipMwen(m: Mwen): Promise<Ekip[]> { // ekip kote moun nan se responsab
+  let p = KACH_EKIP.get(m);
+  if (!p) {
+    p = (async () => {
+      const { data: r, error } = await db.from("objektif_ekip_resp").select("ekip_id, fokis, objektif_ekip!inner(id, non, aktif)").eq("kle", kleDe(m)).eq("objektif_ekip.aktif", true);
+      if (error) throw new Error(error.message);
+      if (!r?.length) return [];
+      const { data: mm, error: e2 } = await db.from("objektif_ekip_manm").select("ekip_id, kle").in("ekip_id", r.map((x: any) => x.ekip_id));
+      if (e2) throw new Error(e2.message);
+      return r.map((x: any) => ({ id: x.ekip_id, non: x.objektif_ekip.non, fokis: x.fokis, manm: (mm || []).filter((y: any) => y.ekip_id === x.ekip_id).map((y: any) => y.kle) }));
+    })();
+    KACH_EKIP.set(m, p);
+  }
+  return p;
+}
+async function peWe(m: Mwen, s: any): Promise<boolean> {
+  if (m.admin) return true;
+  const k = kleDe(s);
+  if (!k || k === kleDe(m)) return !!k;
+  return (await ekipMwen(m)).some((e) => e.manm.includes(k));
 }
 async function sesyon(req: Request): Promise<Mwen | null> {
   const t = req.headers.get("x-objektif-sesyon") || "";
@@ -415,7 +440,11 @@ async function sesyon(req: Request): Promise<Mwen | null> {
   } catch { return null; }
 }
 const telefon8 = (t: unknown) => { let d = String(t || "").replace(/\D/g, ""); if (d.length === 11 && d.startsWith("509")) d = d.slice(3); return /^\d{8}$/.test(d) ? d : null; };
-const piblik = (m: Mwen) => (m.t === "sb" ? { t: m.t, non: m.non, admin: m.admin, sous: "app" } : { t: m.t, non: m.non, admin: false, sous: "airtable" });
+const piblik0 = (m: Mwen) => (m.t === "sb" ? { t: m.t, non: m.non, admin: m.admin, sous: "app" } : { t: m.t, non: m.non, admin: false, sous: "airtable", san_potfey: !!m.san_potfey });
+async function piblik(m: Mwen) {
+  const e = m.admin ? [] : await ekipMwen(m);
+  return { ...piblik0(m), manadje: e.length > 0, fokis: e.some((x) => x.fokis === "kredi") ? "kredi" : e.length ? "jeneral" : null, ekip: e.map((x) => x.non) };
+}
 
 async function konekte(idan: string, modpas: string) {
   const s = String(idan || "").trim(), t8 = telefon8(s);
@@ -426,14 +455,14 @@ async function konekte(idan: string, modpas: string) {
   if (r.ok) {
     const j = await r.json();
     const m = await ajanSb(j.user?.id);
-    if (m) return rep(200, { sesyon: await siyen({ t: "sb", uid: (m as any).uid }), mwen: piblik(m) });
+    if (m) return rep(200, { sesyon: await siyen({ t: "sb", uid: (m as any).uid }), mwen: await piblik(m) });
   } else await r.body?.cancel();
   // 2) Ajan Airtable: telefòn + PIN
   if (t8) {
     const { data, error } = await db.rpc("objektif_pin_verifye", { p_telefon: `509${t8}`, p_pin: modpas });
     if (error) return rep(500, { ere: error.message });
     if (data?.bloke) return rep(429, { ere: "Twòp esè. Tann 15 minit epi eseye ankò." });
-    if (data?.ok) { const m = await ajanAt(data.non); if (m) return rep(200, { sesyon: await siyen({ t: "at", non: data.non, pv: data.pv }), mwen: piblik(m) }); }
+    if (data?.ok) { const m = await ajanAt(data.non); if (m) return rep(200, { sesyon: await siyen({ t: "at", non: data.non, pv: data.pv }), mwen: await piblik(m) }); }
   }
   return rep(401, { ere: "Telefòn oswa modpas / PIN nan pa bon." });
 }
@@ -451,10 +480,10 @@ Deno.serve(async (req) => {
     if (b.aksyon === "detay") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
       }
-      if (!sib && b.sib?.t === "at" && mwen.admin) sib = (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
+      if (!sib && b.sib?.t === "at") sib = (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
       if (sib?.t === "at") { const { D: _Da, ...ra } = await detayAt(sib); return rep(200, ra); }
       if (!sib || sib.t !== "sb") return rep(200, { san: true });
       const { D: _D, ...r } = await detaySb(sib);
@@ -479,7 +508,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "asistan_istorik") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
       }
       if (!sib || sib.t !== "sb") return rep(200, { lis: [] });
@@ -494,7 +523,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "asistan") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
       }
       if (!sib || sib.t !== "sb") return rep(400, { ere: "Asistan an disponib sèlman pou ajan ki sou app la." });
@@ -552,7 +581,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "renouvel_ekate" || b.aksyon === "renouvel_retabli") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
       }
       if (!sib || sib.t !== "sb") return rep(400, { ere: "Disponib sèlman pou ajan ki sou app la." });
@@ -575,7 +604,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "kliyan") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
       }
       if (sib?.t === "at") { // fich kliyan Airtable (pers = t:telefòn, k:kont oswa c:kredi)
@@ -595,7 +624,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "jounal") { // jounal balans pòtfèy la pa jou (mwa chwazi a) + evolisyon fen chak mwa — ajan app la sèlman
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
       }
       if (!sib || sib.t !== "sb") return rep(200, { san: true });
@@ -609,7 +638,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "done") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
-        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        if (!(await peWe(mwen, b.sib))) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         // Admin: yon ajan Airtable ka parèt menm si l poko gen telefòn + PIN (non Collecteur a sifi).
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
         if (!sib) return rep(404, { ere: "Ajan sa a pa egziste." });
@@ -618,15 +647,54 @@ Deno.serve(async (req) => {
       // Seksyon «Pòtfèy la» (TAF, frais sèvis, pòtfèy & finansman, anvlòp kredi, balans fen chak mwa): ajan ki sou app la sèlman.
       let potfey: unknown = null;
       if (sib.t === "sb") { const { data, error } = await db.rpc("objektif_potfey_sb", { p_uid: sib.uid, p_sevis: sib.sevis }); if (!error) potfey = data; }
-      return rep(200, { mwen: piblik(mwen), ajan: { non: sib.non, sous: sib.t === "sb" ? "app" : "airtable" }, ...kalk(D), potfey, jodi_reyel: jouLokal() });
+      return rep(200, { mwen: await piblik(mwen), ajan: { non: sib.non, sous: sib.t === "sb" ? "app" : "airtable" }, ...kalk(D), potfey, jodi_reyel: jouLokal() });
+    }
+    // Lis ajan pou chwazi: admin wè tout moun; responsab ekip wè ajan ekip li yo sèlman. «ekip» = gwoupman pou meni an.
+    if (b.aksyon === "lis") {
+      const ekipM = mwen.admin ? null : await ekipMwen(mwen);
+      if (!mwen.admin && !ekipM?.length) return rep(403, { ere: "Admin sèlman." });
+      const [{ data: sb }, { data: at }, { data: ek }, { data: mm }, { data: rr }] = await Promise.all([
+        db.from("grandon_ajan").select("user_id, nom, role, sevis").eq("actif", true).eq("role", "agent").order("nom"),
+        db.from("objektif_ajan").select("non_airtable, telefon, dat_debi, aktif, pin_hash, san_potfey").order("non_airtable"),
+        db.from("objektif_ekip").select("id, non, aktif").order("non"), db.from("objektif_ekip_manm").select("ekip_id, kle"), db.from("objektif_ekip_resp").select("ekip_id, kle, fokis")]);
+      const nonSb = new Map((sb || []).map((a: any) => [`sb:${a.user_id}`, a.nom]));
+      const nonDe = (k: string) => nonSb.get(k) || k.replace(/^at:/, "");
+      let lSb = (sb || []).map((a: any) => ({ uid: a.user_id, non: a.nom, sevis: sevisDe(a.sevis) }));
+      const atTab = (at || []).map((a: any) => ({ non: a.non_airtable, telefon: a.telefon, dat_debi: a.dat_debi, aktif: a.aktif, gen_pin: !!a.pin_hash, san_potfey: !!a.san_potfey }));
+      // Ajan Airtable: sa ki nan objektif_ajan (pa responsab san pòtfèy) + sa ki nan yon ekip
+      const atNon = new Set(atTab.filter((a: any) => !a.san_potfey).map((a: any) => a.non));
+      for (const x of mm || []) if (x.kle.startsWith("at:")) atNon.add(x.kle.slice(3));
+      let lAt = [...atNon].sort((a, c) => a.localeCompare(c, "fr")).map((n) => ({ non: n }));
+      let ekip = (ek || []).filter((e: any) => e.aktif).map((e: any) => ({ id: e.id, non: e.non,
+        resp: (rr || []).filter((r: any) => r.ekip_id === e.id).map((r: any) => ({ kle: r.kle, non: nonDe(r.kle), fokis: r.fokis })),
+        manm: (mm || []).filter((m: any) => m.ekip_id === e.id).map((m: any) => ({ kle: m.kle, non: nonDe(m.kle) })).sort((a: any, c: any) => a.non.localeCompare(c.non, "fr")) }));
+      if (ekipM) {
+        const ok = new Set(ekipM.flatMap((e) => e.manm)), ids = new Set(ekipM.map((e) => e.id));
+        lSb = lSb.filter((a: any) => ok.has(`sb:${a.uid}`)); lAt = lAt.filter((a) => ok.has(`at:${a.non}`)); ekip = ekip.filter((e: any) => ids.has(e.id));
+        return rep(200, { sb: lSb, at: lAt, ekip });
+      }
+      return rep(200, { sb: lSb, at: lAt, ekip, at_tab: atTab });
     }
     if (!mwen.admin) return rep(403, { ere: "Admin sèlman." });
-    if (b.aksyon === "lis") {
-      const [{ data: sb }, { data: at }] = await Promise.all([
-        db.from("grandon_ajan").select("user_id, nom, role, sevis").eq("actif", true).eq("role", "agent").order("nom"),
-        db.from("objektif_ajan").select("non_airtable, telefon, dat_debi, aktif, pin_hash").order("non_airtable")]);
-      return rep(200, { sb: (sb || []).map((a: any) => ({ uid: a.user_id, non: a.nom, sevis: sevisDe(a.sevis) })),
-        at: (at || []).map((a: any) => ({ non: a.non_airtable, telefon: a.telefon, dat_debi: a.dat_debi, aktif: a.aktif, gen_pin: !!a.pin_hash })) });
+    // Admin: kreye / chanje yon ekip (non, responsab ak fokis yo, manm yo)
+    if (b.aksyon === "ekip_sove") {
+      const non = String(b.non || "").trim(), kleOk = (k: unknown) => typeof k === "string" && /^(sb:[0-9a-f-]{36}|at:[^\n]{1,60})$/i.test(k);
+      if (!non) return rep(400, { ere: "Non ekip la obligatwa." });
+      const resp = Array.isArray(b.resp) ? b.resp.filter((r: any) => kleOk(r?.kle)).map((r: any) => ({ kle: r.kle, fokis: r.fokis === "kredi" ? "kredi" : "jeneral" })) : [];
+      const manm = Array.isArray(b.manm) ? [...new Set(b.manm.filter(kleOk))] as string[] : [];
+      let id = Number(b.id) || 0;
+      if (id) { const { error } = await db.from("objektif_ekip").update({ non, aktif: b.aktif !== false }).eq("id", id); if (error) return rep(400, { ere: /unique|duplicate/i.test(error.message) ? "Gen yon lòt ekip ki gen non sa a." : error.message }); }
+      else { const { data, error } = await db.from("objektif_ekip").insert({ non }).select("id").single(); if (error) return rep(400, { ere: /unique|duplicate/i.test(error.message) ? "Gen yon lòt ekip ki gen non sa a." : error.message }); id = data.id; }
+      const e1 = await db.from("objektif_ekip_resp").delete().eq("ekip_id", id); if (e1.error) throw new Error(e1.error.message);
+      const e2 = await db.from("objektif_ekip_manm").delete().eq("ekip_id", id); if (e2.error) throw new Error(e2.error.message);
+      if (resp.length) { const { error } = await db.from("objektif_ekip_resp").insert(resp.map((r: any) => ({ ekip_id: id, ...r }))); if (error) throw new Error(error.message); }
+      if (manm.length) { const { error } = await db.from("objektif_ekip_manm").insert(manm.map((k) => ({ ekip_id: id, kle: k }))); if (error) throw new Error(error.message); }
+      return rep(200, { ok: true, id });
+    }
+    if (b.aksyon === "ekip_efase") {
+      const { error } = await db.from("objektif_ekip").delete().eq("id", Number(b.id) || 0);
+      if (error) throw new Error(error.message);
+      return rep(200, { ok: true });
     }
     if (b.aksyon === "ajan_sove") {
       const non = String(b.non || "").trim(), t8 = b.telefon ? telefon8(b.telefon) : null, pin = String(b.pin || "");

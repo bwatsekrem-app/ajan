@@ -417,6 +417,12 @@ Object.assign(FR_PIL, {
   "Mouvman": "Mouvement", "Jou ki gen retrè": "Jours avec retraits", "Jou san retrè": "Jours sans retrait", "Balans monte": "Solde en hausse", "Balans desann": "Solde en baisse",
   "Depo jou a": "Dépôts du jour", "Mwens pase 100 000 G": "Moins de 100 000 G", "jou seleksyone": "jours sélectionnés", "Okenn jou pa koresponn ak filt yo.": "Aucun jour ne correspond aux filtres.", "Varyasyon": "Variation", "Jounal balans lan disponib sèlman pou ajan ki sou app la.": "Le journal du solde est disponible uniquement pour les agents sur l'app.",
   "Balans pòtfèy = sòm balans tout kont epay pòtfèy la (dènye tranzaksyon konfime chak kont) nan fen jou a. Depo ak retrè: tranzaksyon konfime sèlman (viman konte nan retrè). Frè yo pa parèt nan tablo a, men yo konte nan balans lan.": "Solde du portefeuille = somme des soldes de tous les comptes épargne du portefeuille (dernière transaction confirmée de chaque compte) en fin de journée. Dépôts et retraits : transactions confirmées uniquement (virements comptés en retraits). Les frais n'apparaissent pas dans le tableau, mais ils sont pris en compte dans le solde.",
+  "Ekip yo": "Équipes", "Ekip": "Équipe", "Responsab": "Responsable", "Fokis": "Focus", "Manm ekip": "Membre de l'équipe", "Sous": "Source", "Jeneral": "Général",
+  "Nouvo ekip": "Nouvelle équipe", "+ Nouvo ekip": "+ Nouvelle équipe", "Chanje ekip la": "Modifier l'équipe", "Non ekip la": "Nom de l'équipe", "Efase ekip la": "Supprimer l'équipe", "Poko gen ekip.": "Aucune équipe pour l'instant.",
+  "Lòt ajan · app": "Autres agents · app", "Lòt ajan · Airtable": "Autres agents · Airtable", "san pòtfèy": "sans portefeuille",
+  "Chak responsab (assistant manager) wè enfòmasyon ajan ki nan ekip li yo sèlman. Administratè yo (Ron Steve, Stevela Joseph) wè tout moun.": "Chaque responsable (assistant manager) voit uniquement les informations des agents de son équipe. Les administrateurs (Ron Steve, Stevela Joseph) voient tout le monde.",
+  "Yon responsab ki pa gen kont app (egz.: Naika, Emmanuel) konekte ak telefòn + PIN: mete yo nan «Ajan Airtable».": "Un responsable sans compte app (ex. : Naika, Emmanuel) se connecte avec téléphone + PIN : configurez-le dans « Agents Airtable ».",
+  "Fokis «Kredi»: responsab la louvri paj la sou TAF (regilarite, TAF, anvlòp kredi). Yon responsab ki gen pòtfèy (egz.: Vierge-Lyne) ka manm ekip la tou.": "Focus « Crédit » : le responsable ouvre la page sur le TAF (régularité, TAF, enveloppe de crédit). Un responsable qui a un portefeuille (ex. : Vierge-Lyne) peut aussi être membre de l'équipe.",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
   "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
@@ -648,6 +654,8 @@ const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kli
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
+const EKIP_PWOD = false; // ekip + responsab (assistant manager): tès sèlman
+const EKIP = () => TES || EKIP_PWOD;
 const JN_PWOD = true; // onglè Pòtfèy (lis kliyan + jounal balans): tès sèlman
 const JN = () => TES || JN_PWOD;
 const ATF_PWOD = true; // fich kliyan pou ajan Airtable: tès sèlman
@@ -1510,10 +1518,11 @@ function aplikeTri(rasin, pre) {
 async function paj() {
   if (!sesyon) return pajKonekte();
   const tet = () => {
-    $dwat.innerHTML = `${btnLang()}${mwen?.admin ? `<button class="btn sm" id="b-adm">Ajan Airtable</button>` : ""}<button class="btn sm" id="b-rf" aria-label="Rafrechi" title="Rafrechi">↻</button><button class="btn sm" id="b-dek">Dekonekte</button>`;
+    $dwat.innerHTML = `${btnLang()}${mwen?.admin && EKIP() ? `<button class="btn sm" id="b-ekip">Ekip</button>` : ""}${mwen?.admin ? `<button class="btn sm" id="b-adm">Ajan Airtable</button>` : ""}<button class="btn sm" id="b-rf" aria-label="Rafrechi" title="Rafrechi">↻</button><button class="btn sm" id="b-dek">Dekonekte</button>`;
     document.getElementById("b-dek").onclick = dekonekte;
     document.getElementById("b-rf").onclick = () => { DET = { k: null, d: null, p: null }; FK = { k: null, d: null, p: null }; paj(); };
     if (mwen?.admin) document.getElementById("b-adm").onclick = admin;
+    const be = document.getElementById("b-ekip"); if (be) be.onclick = () => adminEkip();
   };
   tet();
   const skel = `<div class="gri"><div class="skel"></div><div class="skel"></div><div class="skel"></div></div><p class="mut sm not" role="status">Ap chaje chif yo…</p>`;
@@ -1523,7 +1532,13 @@ async function paj() {
   try {
     d = await apel("done", sib ? { sib } : {});
     mwen = d.mwen; localStorage.setItem(KLE + "-mwen", JSON.stringify(mwen)); tet();
-    if (mwen.admin && !lis) lis = await apel("lis");
+    const manadje = EKIP() && mwen.manadje;
+    if ((mwen.admin || manadje) && !lis) lis = await apel("lis");
+    // Responsab san pòtfèy (egz.: Naika, Emmanuel): ouvri premye ajan ekip li a; fokis kredi → TAF
+    if (manadje && mwen.san_potfey && !sib) {
+      const p0 = lis?.ekip?.[0]?.manm?.[0];
+      if (p0) { const [t, v] = p0.kle.split(/:(.*)/); sib = t === "sb" ? { t, uid: v } : { t, non: v }; if (mwen.fokis === "kredi" && !location.hash) history.replaceState(null, "", "#taf"); return paj(); }
+    }
   } catch (e) {
     if (!sesyon) return pajKonekte(e.message);
     dwatLakay();
@@ -1532,9 +1547,12 @@ async function paj() {
   }
   const { res, x, ajan } = d, at = ajan.sous === "airtable";
   const opt = (v, t, s) => `<option value="${h(v)}"${s ? " selected" : ""}>${h(t)}</option>`;
-  const chwa = mwen.admin && lis ? `<select id="chwa" aria-label="Chwazi yon ajan">${opt("", "Mwen menm", !sib)}
-    <optgroup label="Sou app la">${lis.sb.map((a) => opt("sb:" + a.uid, a.non, sib?.uid === a.uid)).join("")}</optgroup>
-    <optgroup label="Sou Airtable">${lis.at.map((a) => opt("at:" + a.non, a.non, sib?.non === a.non)).join("")}</optgroup></select>` : "";
+  const sKle = sib ? (sib.t === "sb" ? "sb:" + sib.uid : "at:" + sib.non) : "";
+  const nanEkip = new Set(EKIP() ? (lis?.ekip || []).flatMap((e) => e.manm.map((m) => m.kle)) : []);
+  const grEkip = EKIP() ? (lis?.ekip || []).map((e) => `<optgroup label="${h(e.non)}">${e.manm.map((m) => opt(m.kle, m.non, sKle === m.kle)).join("")}</optgroup>`).join("") : "";
+  const chwa = (mwen.admin || (EKIP() && mwen.manadje)) && lis ? `<select id="chwa" aria-label="Chwazi yon ajan">${mwen.san_potfey ? "" : opt("", "Mwen menm", !sib)}${grEkip}
+    ${mwen.admin ? `<optgroup label="${EKIP() ? "Lòt ajan · app" : "Sou app la"}">${lis.sb.filter((a) => !nanEkip.has("sb:" + a.uid)).map((a) => opt("sb:" + a.uid, a.non, sKle === "sb:" + a.uid)).join("")}</optgroup>
+    <optgroup label="${EKIP() ? "Lòt ajan · Airtable" : "Sou Airtable"}">${lis.at.filter((a) => !nanEkip.has("at:" + a.non)).map((a) => opt("at:" + a.non, a.non, sKle === "at:" + a.non)).join("")}</optgroup>` : ""}</select>` : "";
   const kat = { mobilizasyon: () => katMob(res.mobilizasyon, x), kliyan_nouvo: () => katNouvo(res.kliyan_nouvo, x), rekouvreman: () => katRek(res.rekouvreman) };
   AJAN_SOUS = ajan.sous;
   const tetAjan = `<div class="ajan"><span class="ava" aria-hidden="true">${h((ajan.non || "?")[0].toUpperCase())}</span>
@@ -1551,7 +1569,7 @@ async function paj() {
     const ini = (n) => h((n || "?").trim()[0]?.toUpperCase() || "?");
     $app.innerHTML = `<div class="shell"><aside class="sb"><div class="sb-br"><img src="../ikon-blan.png" alt=""><div><b>Bwat Sekrèm</b><small>Système de pilotage${TES ? '<span class="tes-b">TÈS</span>' : ""}</small></div></div>
         <div class="sb-t">Meni</div>${nav}
-        <div class="sb-ft"><span class="ava" aria-hidden="true">${ini(mwen?.non)}</span><div><b>${h(mwen?.non || "")}</b><small>${mwen?.admin ? "Administratè" : "Ajan"}</small></div><button id="b-dek2" title="Dekonekte">Sòti</button></div></aside>
+        <div class="sb-ft"><span class="ava" aria-hidden="true">${ini(mwen?.non)}</span><div><b>${h(mwen?.non || "")}</b><small>${mwen?.admin ? "Administratè" : EKIP() && mwen?.manadje ? `Assistant manager${mwen.ekip?.length ? " · " + h(mwen.ekip.join(", ")) : ""}` : "Ajan"}</small></div><button id="b-dek2" title="Dekonekte">Sòti</button></div></aside>
       <div class="ct"><header class="tb"><span class="ava" aria-hidden="true">${ini(ajan.non)}</span><div><h1 class="no-tr">${h(ajan.non)}</h1><span class="mut">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>
         <div class="tb-a" id="tb-a">${chwa}</div></header><section id="pan"></section></div></div>`;
     document.getElementById("tb-a").appendChild($dwat); document.body.classList.add("lg");
@@ -1564,6 +1582,72 @@ async function paj() {
   if (c) c.onchange = () => { const [t, v] = c.value.split(/:(.*)/); sib = !c.value ? null : t === "sb" ? { t, uid: v } : { t, non: v }; DET = { k: null, d: null, p: null }; FK = { k: null, d: null, p: null }; paj(); };
 }
 
+// ---------- Admin: ekip yo (responsab + manm) ----------
+async function adminEkip(id, plis = []) {
+  try { lis = await apel("lis"); } catch (e) { return alert(e.message); }
+  for (const n of plis) if (!lis.at.some((a) => a.non === n)) lis.at.push({ non: n });
+  const ek = lis.ekip || [], e = id === "nouvo" ? { id: 0, non: "", resp: [], manm: [] } : ek.find((x) => x.id === id);
+  // Moun ki ka nan yon ekip: ajan app + ajan Airtable + responsab san pòtfèy (konekte ak telefòn + PIN)
+  const tout = [...lis.sb.map((a) => ({ kle: "sb:" + a.uid, non: a.non, s: "app" })), ...lis.at.map((a) => ({ kle: "at:" + a.non, non: a.non, s: "Airtable" })),
+    ...(lis.at_tab || []).filter((a) => a.san_potfey).map((a) => ({ kle: "at:" + a.non, non: a.non, s: "san pòtfèy" }))]
+    .filter((x, i, l) => l.findIndex((y) => y.kle === x.kle) === i).sort((a, b) => a.non.localeCompare(b.non, "fr"));
+  if (!e) {
+    $dlg.innerHTML = `<h2 style="margin-top:0">Ekip yo</h2>
+      <p class="mut sm">Chak responsab (assistant manager) wè enfòmasyon ajan ki nan ekip li yo sèlman. Administratè yo (Ron Steve, Stevela Joseph) wè tout moun.</p>
+      <div style="overflow:auto;max-height:55vh"><table><thead><tr><th>Ekip</th><th>Responsab</th><th>Ajan</th><th></th></tr></thead><tbody>
+      ${ek.map((x) => `<tr><td><b>${h(x.non)}</b></td><td>${x.resp.map((r) => `${h(r.non)}${r.fokis === "kredi" ? ' <span class="chip c-ble">kredi</span>' : ""}`).join("<br>") || "—"}</td>
+        <td>${x.manm.length} <span class="mut sm">· ${h(x.manm.map((m) => m.non).join(", "))}</span></td><td><button class="btn sm" data-e="${x.id}">Chanje</button></td></tr>`).join("") || `<tr><td colspan="4" class="mut">Poko gen ekip.</td></tr>`}
+      </tbody></table></div>
+      <p class="mut sm">Yon responsab ki pa gen kont app (egz.: Naika, Emmanuel) konekte ak telefòn + PIN: mete yo nan «Ajan Airtable».</p>
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="ek-f">Fèmen</button><button class="btn pri" id="ek-n">+ Nouvo ekip</button></div>`;
+    $dlg.querySelectorAll("[data-e]").forEach((b) => (b.onclick = () => adminEkip(Number(b.dataset.e))));
+    document.getElementById("ek-n").onclick = () => adminEkip("nouvo");
+    document.getElementById("ek-f").onclick = () => $dlg.close();
+    if (!$dlg.open) $dlg.showModal();
+    return;
+  }
+  return adminEkipF(e, plis, tout);
+}
+async function adminEkipF(e, plis, tout) {
+  if (!tout) { for (const n of plis) if (!lis.at.some((a) => a.non === n)) lis.at.push({ non: n });
+    tout = [...lis.sb.map((a) => ({ kle: "sb:" + a.uid, non: a.non, s: "app" })), ...lis.at.map((a) => ({ kle: "at:" + a.non, non: a.non, s: "Airtable" })),
+      ...(lis.at_tab || []).filter((a) => a.san_potfey).map((a) => ({ kle: "at:" + a.non, non: a.non, s: "san pòtfèy" }))]
+      .filter((x, i, l) => l.findIndex((y) => y.kle === x.kle) === i).sort((a, b) => a.non.localeCompare(b.non, "fr")); }
+  const rK = new Map(e.resp.map((r) => [r.kle, r.fokis])), mK = new Set(e.manm.map((m) => m.kle));
+  $dlg.innerHTML = `<h2 style="margin-top:0">${e.id ? "Chanje ekip la" : "Nouvo ekip"}</h2>
+    <form id="fe"><label>Non ekip la<input name="non" required value="${h(e.non)}"></label>
+    <div style="overflow:auto;max-height:52vh;margin-top:10px"><table><thead><tr><th>Moun</th><th>Sous</th><th>Responsab</th><th>Fokis</th><th>Manm ekip</th></tr></thead><tbody>
+    ${tout.map((x) => `<tr><td class="no-tr">${h(x.non)}</td><td class="mut sm">${h(x.s)}</td>
+      <td><input type="checkbox" data-r="${h(x.kle)}"${rK.has(x.kle) ? " checked" : ""} style="width:auto;margin:0"></td>
+      <td><select data-fk="${h(x.kle)}" style="padding:4px 6px"><option value="jeneral">Jeneral</option><option value="kredi"${rK.get(x.kle) === "kredi" ? " selected" : ""}>Kredi</option></select></td>
+      <td>${x.s === "san pòtfèy" ? '<span class="mut sm">—</span>' : `<input type="checkbox" data-m="${h(x.kle)}"${mK.has(x.kle) ? " checked" : ""} style="width:auto;margin:0">`}</td></tr>`).join("")}
+    </tbody></table></div>
+    <div style="display:flex;gap:8px;align-items:end;margin-top:8px"><label style="flex:1">Ajoute yon ajan Airtable (non Collecteur a, egzakteman jan li ekri nan Airtable)<input id="fe-at" placeholder="Egz.: Charlene"></label><button type="button" class="btn" id="fe-ata">+ Ajoute</button></div>
+    <p class="mut sm">Fokis «Kredi»: responsab la louvri paj la sou TAF (regilarite, TAF, anvlòp kredi). Yon responsab ki gen pòtfèy (egz.: Vierge-Lyne) ka manm ekip la tou.</p>
+    <p class="ere" role="alert"></p>
+    <div style="display:flex;gap:8px;justify-content:space-between"><span>${e.id ? '<button type="button" class="btn" id="fe-x" style="color:var(--wouj)">Efase ekip la</button>' : ""}</span>
+      <span style="display:flex;gap:8px"><button type="button" class="btn" id="fe-r">← Retounen</button><button class="btn pri">Anrejistre</button></span></div></form>`;
+  const f = document.getElementById("fe");
+  document.getElementById("fe-r").onclick = () => adminEkip();
+  document.getElementById("fe-ata").onclick = () => { // kenbe chwa yo, ajoute non an, rann ankò
+    const n = document.getElementById("fe-at").value.trim(); if (!n) return;
+    e.non = f.non.value;
+    e.resp = [...f.querySelectorAll("[data-r]:checked")].map((c) => ({ kle: c.dataset.r, fokis: f.querySelector(`[data-fk="${CSS.escape(c.dataset.r)}"]`).value }));
+    e.manm = [...new Set([...f.querySelectorAll("[data-m]:checked")].map((c) => c.dataset.m).concat("at:" + n))].map((k) => ({ kle: k }));
+    adminEkipF(e, [...plis, n]);
+  };
+  const bx = document.getElementById("fe-x");
+  if (bx) bx.onclick = async () => { if (!confirm("Efase ekip «" + e.non + "»? Ajan yo pa efase, se gwoupman an sèlman.")) return; try { await apel("ekip_efase", { id: e.id }); lis = null; adminEkip(); } catch (x) { f.querySelector(".ere").textContent = x.message; } };
+  f.onsubmit = async (ev) => {
+    ev.preventDefault();
+    const resp = [...f.querySelectorAll("[data-r]:checked")].map((c) => ({ kle: c.dataset.r, fokis: f.querySelector(`[data-fk="${CSS.escape(c.dataset.r)}"]`).value }));
+    const manm = [...f.querySelectorAll("[data-m]:checked")].map((c) => c.dataset.m);
+    try { await apel("ekip_sove", { id: e.id, non: f.non.value, resp, manm }); lis = null; adminEkip(); }
+    catch (x) { f.querySelector(".ere").textContent = x.message; }
+  };
+  if (!$dlg.open) $dlg.showModal();
+}
+
 // ---------- Admin: ajan Airtable (telefòn + PIN + dat debi) ----------
 async function admin() {
   try { lis = await apel("lis"); } catch (e) { return alert(e.message); }
@@ -1571,7 +1655,7 @@ async function admin() {
   $dlg.innerHTML = `<h2 style="margin-top:0">Ajan ki sou Airtable</h2>
     <p class="mut sm">«Non Airtable» la dwe egzakteman non Collecteur a nan Airtable (egzanp: Juliana). Ajan an konekte ak telefòn li + PIN nan.</p>
     <div style="overflow:auto;max-height:38vh"><table><thead><tr><th>Non Airtable</th><th>Telefòn</th><th>Dat debi</th><th>PIN</th><th></th></tr></thead><tbody>
-    ${lis.at.map((a, i) => `<tr><td>${h(a.non)}${a.aktif ? "" : " <span class='mut'>(dezaktive)</span>"}</td><td>${h(tel(a.telefon)) || "—"}</td><td>${a.dat_debi ? datFr(a.dat_debi) : "—"}</td><td>${a.gen_pin ? "✓" : "—"}</td><td><button class="btn sm" data-i="${i}">Chanje</button></td></tr>`).join("") || `<tr><td colspan="5" class="mut">Poko gen ajan.</td></tr>`}
+    ${(lis.at_tab || lis.at).map((a, i) => `<tr><td>${h(a.non)}${a.san_potfey ? " <span class='mut sm'>(responsab)</span>" : ""}${a.aktif ? "" : " <span class='mut'>(dezaktive)</span>"}</td><td>${h(tel(a.telefon)) || "—"}</td><td>${a.dat_debi ? datFr(a.dat_debi) : "—"}</td><td>${a.gen_pin ? "✓" : "—"}</td><td><button class="btn sm" data-i="${i}">Chanje</button></td></tr>`).join("") || `<tr><td colspan="5" class="mut">Poko gen ajan.</td></tr>`}
     </tbody></table></div>
     <form id="fa"><div class="f2">
       <label>Non Airtable<input name="non" required></label><label>Telefòn (8 chif)<input name="telefon" inputmode="numeric"></label>
@@ -1580,7 +1664,7 @@ async function admin() {
       <p class="ere" role="alert"></p>
       <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" id="fa-f">Fèmen</button><button class="btn pri">Anrejistre</button></div></form>`;
   const f = document.getElementById("fa");
-  $dlg.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const a = lis.at[b.dataset.i]; f.non.value = a.non; f.telefon.value = tel(a.telefon); f.dat_debi.value = a.dat_debi || ""; f.aktif.checked = a.aktif; f.pin.value = ""; f.pin.focus(); }));
+  $dlg.querySelectorAll("[data-i]").forEach((b) => (b.onclick = () => { const a = (lis.at_tab || lis.at)[b.dataset.i]; f.non.value = a.non; f.telefon.value = tel(a.telefon); f.dat_debi.value = a.dat_debi || ""; f.aktif.checked = a.aktif; f.pin.value = ""; f.pin.focus(); }));
   document.getElementById("fa-f").onclick = () => $dlg.close();
   f.onsubmit = async (e) => {
     e.preventDefault();
