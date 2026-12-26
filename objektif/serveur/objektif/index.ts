@@ -165,6 +165,10 @@ function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k:
 const KACH_AT = new Map<string, { le: number; v: any }>();
 const FK = { no: "fldhULDkcI2pKViMA", non: "fldn1LGttRFPM94Fv", tel: "fldqSfXCvuyPtYdkX", sol: "fldwrilkjwNpmGexn", plan: "fldrQUJxAa7pG2So8", ts: "fldLBzQK9t9XoDsqj",
   dt: "fldXuqaNAmsPYiOTE", ddepo: "fldnIecY33pENFi4N", trav: "fldJwNMkzQZ8Jza2z", okip: "fldB66iZ2etFY3m1I", stat: "fld0Ia7DmMKZfTqSu" };
+const FKR = { id: "fldF8avsWVEMpw1fZ", non: "fldqUhJbcINafofK3", pj: "fld6DfIajXIkrQrXz", pr: "fldDEmeaSHVFgup0f", tot: "fldPaoVUdBMPq19c3", rete: "fldUx8jbv1z8TQlQy",
+  deb: "fldVA9LwQAKPAgJ3r", fin: "fld00EQtQuB1Jd1hS", dpe: "fld7rEG0iiGtXplA4" };
+const T_KREDI = "tblTEUumShtlgiEAP";
+const nonNòm = (x: unknown) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const jouAt = (v: any) => { const x = Array.isArray(v) ? v[0] : v; return x ? String(x).slice(0, 10) : null; };
 async function detayAt(sib: { non: string; dat_debi: string | null }) {
   const token = Deno.env.get("TABLO_AIRTABLE_TOKEN") || "";
@@ -174,11 +178,20 @@ async function detayAt(sib: { non: string; dat_debi: string | null }) {
   if (!bz?.base_id) throw new Error(`Pa gen baz Airtable pou mwa ${jodiReyel.slice(0, 7)}.`);
   const kle = `${bz.base_id}:${sib.non}`, k0 = KACH_AT.get(kle);
   let info: any[];
-  if (k0 && Date.now() - k0.le < 30 * 60000) info = k0.v;
+  let krAt: any[] = [], pmAt: any[] = [];
+  if (k0 && Date.now() - k0.le < 30 * 60000) ({ info, krAt, pmAt } = k0.v);
   else {
-    const N = sib.non.replace(/'/g, "\\'");
-    info = await atLis(bz.base_id, T_KONT, `AND({Collecteur par défaut}='${N}',{Statut Activite}='Actif')`, Object.values(FK), token);
-    KACH_AT.set(kle, { le: Date.now(), v: info });
+    const N = sib.non.replace(/'/g, "\\'"), mwa1r = jodiReyel.slice(0, 8) + "01";
+    [info, krAt] = await Promise.all([
+      atLis(bz.base_id, T_KONT, `AND({Collecteur par défaut}='${N}',{Statut Activite}='Actif')`, Object.values(FK), token),
+      atLis(bz.base_id, T_KREDI, `AND({Collecteur Par Defaut (Credit)}='${N}',{Restant}>0)`, Object.values(FKR), token)]);
+    // Peman kredi mwa a (tab Transactions, kolòn «Credit»), pou kredi ajan an sèlman
+    const ids = krAt.map((r) => String(r[FKR.id] || "").trim()).filter(Boolean);
+    for (let i = 0; i < ids.length; i += 40) {
+      const or = ids.slice(i, i + 40).map((x) => `{Compte}='${x.replace(/'/g, "\\'")}'`).join(",");
+      pmAt.push(...await atLis(bz.base_id, T_TX, `AND({Credit}>0,IS_AFTER({Date},'${ajouteJou(mwa1r, -1)}'),OR(${or}))`, [F.dat, "fld8xwTglruLLgbJ0", F.kont], token));
+    }
+    KACH_AT.set(kle, { le: Date.now(), v: { info, krAt, pmAt } });
   }
   const D = await doneAt(sib.non, sib.dat_debi);
   const { jodi, feries } = D, mwa1 = jodi.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
@@ -194,7 +207,22 @@ async function detayAt(sib: { non: string; dat_debi: string | null }) {
     return { id: k.id, pers, no: k.id, sol: Number(r[FK.sol] || 0), ek: null, plan: k.pj, lib: false, libSan: k.libSan, deb: k.deb, dfin: null,
       fenmen: false, denye: jouAt(r[FK.dt]), ddepo: jouAt(r[FK.ddepo]), jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
   });
-  return { jodi, mwa1, mwaFen, kont, moun: [...moun.values()], kredi: [] as any[], D, airtable: true };
+  // Kredi: pa gen lyen ak kont epay nan Airtable → nou jwenn kliyan an pa non (sinon kliyan apa)
+  const parNon = new Map<string, string>(); for (const m of moun.values()) { const n = nonNòm(m.non); if (n && !parNon.has(n)) parNon.set(n, m.pers); }
+  const pm = new Map<string, number>(); for (const t of pmAt) { const c = String(t[F.kont] || "").trim(); if (String(t[F.dat] || "") >= mwa1) pm.set(c, (pm.get(c) || 0) + Number(t["fld8xwTglruLLgbJ0"] || 0)); }
+  const yè = ajouteJou(jodi, -1);
+  const kredi = krAt.map((r) => {
+    const id = String(r[FKR.id] || "").trim(), nonK = String(r[FKR.non] || "").trim();
+    let pers = parNon.get(nonNòm(nonK));
+    if (!pers) { pers = `c:${id}`; moun.set(pers, { pers, non: nonK || id, tel: null, travay: null, okip: null }); }
+    const pj = Number(r[FKR.pj]) || 0, tot = Number(r[FKR.tot]) || 0, rete = Math.max(0, Number(r[FKR.rete]) || 0), peye = Math.max(0, tot - rete);
+    const deb = jouAt(r[FKR.deb]), fin = jouAt(r[FKR.fin]), nb = pj > 0 ? Math.ceil(tot / pj) : 0;
+    const nDwe = deb && deb <= yè ? Math.min(joursPeman(deb, yè, JOU_TRAVAY, feries), nb) : 0;
+    const dwe = Math.min(nDwe * pj, tot), reta = Math.max(Math.round((dwe - peye) * 100) / 100, 0);
+    return { pers, no: id, pr: Number(r[FKR.pr]) || 0, tot, peye, rete, jou: pj, deb, fin, eta: fin && fin < jodi ? "doute" : "kou",
+      atant: 0, pmwa: pm.get(id) || 0, dpe: jouAt(r[FKR.dpe]), n_dwe: nDwe, dwe_jodi: dwe, reta, jou_reta: pj ? Math.ceil(reta / pj - 1e-9) : 0 };
+  });
+  return { jodi, mwa1, mwaFen, kont, moun: [...moun.values()], kredi, D, airtable: true };
 }
 
 // Detay kont pa kont + kredi pou yon ajan app la (onglè yo ak asistan an)
