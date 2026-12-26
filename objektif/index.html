@@ -438,14 +438,18 @@ function katPotfey(P, x) {
     <div class="blok"><span class="kv"><span>Total pou pran</span><b>${gd(fSom)}</b></span>
       ${fre.length ? `<div class="lis">${fre.slice(0, 15).map((k) => `<span class="kv"><span>${h(k.non)}<small>${h(k.no || "")}</small></span><b>${gd(k.m)}</b></span>`).join("")}</div>${fre.length > 15 ? `<small class="mut">+${fre.length - 15} lòt</small>` : ""}` : ""}</div></div>` : "";
   const pP = Math.round((P.prete / KAPASITE) * 100);
-  const pB = Math.round((P.sol / OBJ_BALANS) * 100), ekar = Math.max(0, OBJ_BALANS - P.sol), eB = pB >= 100 ? "vet" : pB >= 80 ? "jon" : "wouj";
+  // Kapasite finansman: ajan an resevwa 3 000 000 G (60% objektif balans 5M). Balans lan «jistifye» 60% de li menm;
+  // ekar pou konpanse = 3M − 60% × balans = 60% de sa ki manke pou balans lan rive 5M.
+  const jis = Math.round(P.sol * 0.6), ekar = Math.max(0, KAPASITE - jis), manke = Math.max(0, OBJ_BALANS - P.sol);
+  const pB = Math.round((Math.min(jis, KAPASITE) / KAPASITE) * 100), eB = pB >= 100 ? "vet" : pB >= 80 ? "jon" : "wouj";
   const pK = P.sol ? Math.round((P.kap_rete / P.sol) * 100) : 0;
-  const kFin = `<div class="kat metrik m-${eB}"><span class="n">Pòtfèy &amp; kapasite finansman</span><b>${gd(P.sol)}</b><small>balans epay pòtfèy la · objektif ${gd(OBJ_BALANS)}</small>
-    <span class="bar"><i style="width:${Math.min(100, pB)}%"></i></span>
-    <span class="eta">${pt(eB)}<b>${pB}% objektif balans la</b>${ekar ? ` <span class="mut">· ekar pou konpanse: <b style="color:var(--wouj)">${gd(ekar)}</b></span>` : ` <span class="mut">· objektif la rive ✓</span>`}</span>
-    <div class="blok"><span class="kv"><span>Objektif balans pòtfèy</span><b>${gd(OBJ_BALANS)}<small>anvlòp ${gd(KAPASITE)} = 60%</small></b></span>
-      <span class="kv"><span>Ekar pou konpanse</span><b class="${ekar ? "err-t" : "ok-t"}">${ekar ? gd(ekar) : "0 G ✓"}</b></span>
-      <span class="kv"><span>Kapital deyò / balans epay</span><b class="${pK > 60 ? "err-t" : ""}">${pK}%<small>sib: 60% oswa mwens</small></b></span></div>
+  const kFin = `<div class="kat metrik m-${eB}"><span class="n">Pòtfèy &amp; kapasite finansman</span><b>${gd(KAPASITE)}</b><small>kapasite finansman ajan an · 60% de ${gd(OBJ_BALANS)} balans</small>
+    <span class="bar"><i style="width:${pB}%"></i></span>
+    <span class="eta">${pt(eB)}<b>${pB}% jistifye pa balans lan</b>${ekar ? ` <span class="mut">· ekar pou konpanse: <b style="color:var(--wouj)">${gd(ekar)}</b></span>` : ` <span class="mut">· kapasite a konplètman jistifye ✓</span>`}</span>
+    <div class="blok"><span class="kv"><span>Balans epay pòtfèy la</span><b>${gd(P.sol)}<small>objektif ${gd(OBJ_BALANS)}</small></b></span>
+      <span class="kv"><span>Kapasite balans lan jistifye</span><b>${gd(jis)}<small>60% × balans</small></b></span>
+      <span class="kv"><span>Ekar pou konpanse</span><b>${ekar ? gd(ekar) : "0 G ✓"}<small>${manke ? `60% de ${gd(manke)} ki manke pou 5M` : "balans lan rive 5M"}</small></b></span>
+      <span class="kv"><span>Kapital deyò / balans epay</span><b>${pK}%<small>sib: 60% oswa mwens</small></b></span></div>
     <div class="blok"><span class="kv"><span>Kredi finanse</span><b>${P.n_aktif_kr}</b></span>
       <span class="kv"><span>Kapital prete</span><b>${gd(P.prete)}<small>${pP}% sou ${gd(KAPASITE)}</small></b></span>
       <span class="kv"><span>Rete pou ranbouse</span><b>${gd(P.rete)}</b></span>
@@ -460,7 +464,7 @@ function katPotfey(P, x) {
   const mw = (P.mwa || []).filter((m, i, a) => Number(m.solde_fen) > 0 || a.slice(i).some((y) => Number(y.solde_fen) > 0)), m0 = mw[0];
   const kMwa = mw.length ? `<div class="kat metrik m-info"><span class="n">Balans pòtfèy fen chak mwa</span><b>${gd(m0.solde_fen)}</b><small>balans fen ${mwaNon(m0.mwa)} (jiska jodi a) · objektif ${gd(OBJ_BALANS)}</small>
     <span class="bar" style="--k:var(--${m0.solde_fen >= OBJ_BALANS ? "vet" : m0.solde_fen >= OBJ_BALANS * 0.8 ? "jon" : "wouj"})"><i style="width:${Math.min(100, Math.round((m0.solde_fen / OBJ_BALANS) * 100))}%"></i></span>
-    <span class="eta mut">${Math.round((m0.solde_fen / OBJ_BALANS) * 100)}% objektif la${m0.solde_fen < OBJ_BALANS ? ` · ekar pou konpanse: <b style="color:var(--wouj)">${gd(OBJ_BALANS - m0.solde_fen)}</b>` : " ✓"}</span>
+    <span class="eta mut">${Math.round((m0.solde_fen / OBJ_BALANS) * 100)}% objektif la${m0.solde_fen < OBJ_BALANS ? ` · rete <b style="color:var(--wouj)">${gd(OBJ_BALANS - m0.solde_fen)}</b> pou balans lan rive 5M` : " ✓"}</span>
     <div class="blok"><div class="lis">${mw.map((m, i) => { const pre = mw[i + 1], v = pre ? m.solde_fen - pre.solde_fen : null;
       return `<span class="kv"><span>${mwaNon(m.mwa)}<small><span class="nw">D ${gd(m.depo)}</span> · <span class="nw">R ${gd(m.retre)}</span> · <span class="nw">${Math.round((m.solde_fen / OBJ_BALANS) * 100)}% objektif</span></small></span><b>${gd(m.solde_fen)}${v == null ? "" : `<small class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</small>`}</b></span>`; }).join("")}</div>
       <small class="mut">Balans dènye tranzaksyon konfime chak kont anvan fen mwa a. D: depo · R: retrè. Objektif: ${gd(OBJ_BALANS)} balans pòtfèy (anvlòp kredi ${gd(KAPASITE)} = 60%).</small></div></div>` : "";
