@@ -225,6 +225,41 @@ async function detayAt(sib: { non: string; dat_debi: string | null }) {
   return { jodi, mwa1, mwaFen, kont, moun: [...moun.values()], kredi, D, airtable: true };
 }
 
+// Fich yon kliyan Airtable: enfo kont yo, tranzaksyon yo (baz mwa a, ~2 mwa), kredi li yo
+const FTX = { dep: "fldOr3pOp8WPEOowt", ret: "fldFcpCcrsxNPB75n", frm: "fldn7q99eqOcyJVJS", fra: "fldkktwhe8M0SJTdt", sol: "fldHOP3OwsBZOPVWz" };
+async function fichAt(sib: { non: string; dat_debi: string | null }, pers: string) {
+  const d = await detayAt(sib);
+  const ks = d.kont.filter((k) => k.pers === pers), kr = d.kredi.filter((x) => x.pers === pers);
+  if (!ks.length && !kr.length) return null;
+  const m = (d.moun as any[]).find((x) => x.pers === pers) || {};
+  const token = Deno.env.get("TABLO_AIRTABLE_TOKEN") || "";
+  const { data: bz } = await db.from("sync_airtable_baz").select("base_id").eq("cle", jouLokal().slice(0, 7)).maybeSingle();
+  let tx: any[] = [];
+  if (ks.length && bz?.base_id) {
+    const or = ks.map((k) => `{Compte}='${String(k.no).replace(/'/g, "\\'")}'`).join(",");
+    const r = await atLis(bz.base_id, T_TX, `OR(${or})`, [F.dat, F.kont, FTX.dep, FTX.ret, FTX.frm, FTX.fra, FTX.sol], token);
+    for (const t of r) {
+      const dat = String(t[F.dat] || "").slice(0, 10), kont = String(t[F.kont] || "").trim(), apre = t[FTX.sol] ?? null;
+      const id = ks.find((k) => String(k.no).trim() === kont)?.id || kont;
+      if (Number(t[FTX.dep]) > 0) tx.push({ dat: dat + "T12:00", kont, id, tip: "D", fre: null, m: Number(t[FTX.dep]), apre, eta: "confirmed" });
+      if (Number(t[FTX.ret]) > 0) tx.push({ dat: dat + "T12:00", kont, id, tip: "R", fre: null, m: Number(t[FTX.ret]), apre, eta: "confirmed" });
+      const fr = (Number(t[FTX.frm]) || 0) + (Number(t[FTX.fra]) || 0);
+      if (fr > 0) tx.push({ dat: dat + "T12:00", kont, id, tip: "FL", fre: Number(t[FTX.frm]) > 0 ? "Frais manuel" : "Frais auto", m: fr, apre, eta: "confirmed" });
+    }
+    tx.sort((a, b) => b.dat.localeCompare(a.dat)); tx = tx.slice(0, 150);
+  }
+  const sòm = (l: any[], kle: (t: any) => string) => { const g = new Map<string, any>();
+    for (const t of l) { const k = kle(t), o = g.get(k) || { depo: 0, retre: 0, fre: 0, n: 0 }; if (t.tip === "D") { o.depo += t.m; o.n++; } else if (t.tip === "R") o.retre += t.m; else o.fre += t.m; g.set(k, o); }
+    return g; };
+  const mwa = [...sòm(tx, (t) => t.dat.slice(0, 7))].sort((a, b) => b[0].localeCompare(a[0])).map(([mw, o]) => ({ mwa: mw, ...o }));
+  const mwak = [...sòm(tx, (t) => t.id + "|" + t.dat.slice(0, 7))].map(([k, o]) => ({ id: k.split("|")[0], mwa: k.split("|")[1], ...o })).sort((a, b) => b.mwa.localeCompare(a.mwa));
+  const depi = ks.map((k) => k.deb).filter(Boolean).sort()[0] || null;
+  return { airtable: true,
+    moun: { non: m.non || "", tel: m.tel || null, adres: null, okipasyon: m.okip || null, sekte: null, travay: m.travay || null, sex: null, fet: null, kod: null, depi, foto: null },
+    fre: {}, tx, mwa, mwak,
+    kredi: kr.map((x) => ({ no: x.no, pr: x.pr, fin_m: x.tot, peye: x.peye, rete: x.rete, jou: x.jou, deb: x.deb, fin: x.fin, sik: null })) };
+}
+
 // Detay kont pa kont + kredi pou yon ajan app la (onglè yo ak asistan an)
 async function detaySb(sib: { uid: string; sevis: string }) {
   const [D, X] = await Promise.all([doneSb(sib.uid, sib.sevis), db.rpc("objektif_detay_sb", { p_uid: sib.uid, p_sevis: sib.sevis })]);
@@ -537,7 +572,13 @@ Deno.serve(async (req) => {
       let sib: Mwen | null = mwen;
       if (b.sib) {
         if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
-        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
+      }
+      if (sib?.t === "at") { // fich kliyan Airtable (pers = t:telefòn, k:kont oswa c:kredi)
+        const pers = String(b.pers || "");
+        if (!/^[tkc]:[A-Za-z0-9+_.\- ]{1,40}$/.test(pers)) return rep(400, { ere: "Kliyan an pa valab." });
+        const f = await fichAt(sib, pers);
+        return f ? rep(200, f) : rep(404, { ere: "Kliyan sa a pa nan pòtfèy la." });
       }
       if (!sib || sib.t !== "sb") return rep(200, { san: true });
       const pers = String(b.pers || "");

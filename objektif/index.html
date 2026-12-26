@@ -488,14 +488,16 @@ const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kli
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
-const AT_OK = (t) => ((TES || AT_PWOD) && AT_ONGLE.includes(t)) || ((TES || AT2_PWOD) && AT_ONGLE2.includes(t));
+const ATF_PWOD = false; // fich kliyan pou ajan Airtable: tès sèlman
+const AT_OK = (t) => ((TES || AT_PWOD) && AT_ONGLE.includes(t)) || ((TES || AT2_PWOD) && AT_ONGLE2.includes(t)) || (t === "fich" && (TES || ATF_PWOD));
+const persAt = (p) => /^[tkc]:/.test(p || "");
 let DONE_AT = false; // done onglè a soti nan Airtable (pa gen ekate, pa gen fich)
 const FICH_PWOD = true; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
 const FICH = () => TES || FICH_PWOD;
 let FK = { k: null, d: null, p: null }; // kach fich kliyan an
-const fichPers = () => { const m = location.hash.match(/^#fich\/([0-9a-f-]{36})$/i); return m ? m[1] : null; };
+const fichPers = () => { const m = location.hash.match(/^#fich\/(.+)$/); if (!m) return null; const p = decodeURIComponent(m[1]); return /^[0-9a-f-]{36}$/i.test(p) || persAt(p) ? p : null; };
 // Non kliyan an → lyen pou louvri fich li
-const lk = (pers, non) => (FICH() && pers && /^[0-9a-f-]{36}$/i.test(pers) ? `<a class="lk" href="#fich/${h(pers)}">${h(non)}</a>` : h(non));
+const lk = (pers, non) => (FICH() && pers && (/^[0-9a-f-]{36}$/i.test(pers) || (persAt(pers) && (TES || ATF_PWOD))) ? `<a class="lk" href="#fich/${h(encodeURIComponent(pers))}">${h(non)}</a>` : h(non));
 const ONGLE_PWOD = true; // nouvo onglè yo: tès sèlman jiskaske yo pase an prod
 const SEY_REG = 76; // % jou peman yo: kliyan regilye
 let DET = { k: null, d: null, p: null }; // detay kont yo pou ajan ki chwazi a (kach)
