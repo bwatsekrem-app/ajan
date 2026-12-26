@@ -663,7 +663,7 @@ const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
 const EKIP_PWOD = true; // ekip + responsab (assistant manager): tès sèlman
 const EKIP = () => TES || EKIP_PWOD;
-const TEKIP_PWOD = false; // onglè «Tablo ekip» pou responsab yo: tès sèlman
+const TEKIP_PWOD = true; // onglè «Tablo ekip» pou responsab yo: tès sèlman
 const TEKIP = () => EKIP() && (TES || TEKIP_PWOD) && !!(mwen?.admin || mwen?.manadje);
 const JN_PWOD = true; // onglè Pòtfèy (lis kliyan + jounal balans): tès sèlman
 const JN = () => TES || JN_PWOD;
