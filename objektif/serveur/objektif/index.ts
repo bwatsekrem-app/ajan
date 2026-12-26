@@ -136,6 +136,10 @@ Règ kalkil yo (menm ak paj la):
 - Renouvèlman epay: kont ouvè ki gen balans 0 sou kanè a. Renouvèlman kredi: kredi ki rete ≤ 10 peman, oswa ki ranbouse ≥ 80%.
 - Kredi: «Vèsman rate» = (peman pa jou × jou peman depi debi kredi a jiska yè, san depase total la) − sa kliyan an peye. Kreyans dout = dat fen depase epi li dwe toujou.
 - TAF = kliyan ki gen kredi an kou ÷ kliyan aktif (omwen yon tranzaksyon nan 42 dènye jou yo).
+- Kapasite finansman ak objektif balans: chak ajan resevwa yon kapasite finansman (anvlòp kredi) 3 000 000 G an antye. 3M sa a vo 60% de objektif balans pòtfèy la, ki se 5 000 000 G (sòm balans kont epay pòtfèy la).
+  «Kapasite balans lan jistifye» = 60% × balans pòtfèy la. «Eka pou konpanse» = 3 000 000 − 60% × balans = 60% de sa ki manke pou balans lan rive 5 000 000 G. Si balans lan ≥ 5M, pa gen eka.
+  Ajan an dwe travay pou konpanse eka a: fè balans pòtfèy la monte (nouvo kliyan, depo regilye, mwens retrè, renouvle kont ki gen balans 0). Kapital kredi ki deyò pa ta dwe depase 60% balans lan.
+  Ekri toujou «eka» (pa «ekar»).
 Montan yo an goud (G).`;
 function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k: ReturnType<typeof kalk>) {
   const moun = new Map<string, any>((d.moun as any[]).map((m) => [m.pers, m]));
@@ -146,6 +150,8 @@ function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k:
   const ln = [`Jodi a: ${d.jodi} (jou travay ${x.jPase}/${x.jTotal} nan mwa a). Ajan: ${non}.`,
     `Objektif mwa a: mobilizasyon ${r.mobilizasyon?.val ?? "?"} G/jou (objektif ${r.mobilizasyon?.obj ?? "?"}, ${r.mobilizasyon?.p ?? "?"}%); nouvo kliyan ${r.kliyan_nouvo?.val ?? "?"} (objektif mwa ${r.kliyan_nouvo?.objMwa ?? "?"}); rekouvreman ${r.rekouvreman?.val ?? "?"}% (objektif ${r.rekouvreman?.obj ?? "?"}%).`,
     `Kont ouvè: ${ouv.length} · kont fèmen: ${d.kont.length - ouv.length} · kliyan: ${new Set(d.kont.map((x) => x.pers)).size}.`,
+    (() => { const sol = d.kont.reduce((a, x) => a + (Number(x.sol) || 0), 0), jis = Math.round(sol * 0.6), eka = Math.max(0, 3000000 - jis);
+      return `Balans pòtfèy la (sòm balans kont epay yo): ${sol} G · objektif 5000000 G (${Math.round((sol / 5000000) * 100)}%) · kapasite finansman 3000000 G · kapasite balans lan jistifye: ${jis} G · eka pou konpanse: ${eka} G (manke ${Math.max(0, 5000000 - sol)} G pou 5M).`; })(),
     "", "KONT OUVÈ (kont;kliyan;plan_pa_jou;libre;balans_kane;jou_peye/jou_dwe_mwa_a;depo_mwa_a;dwe_jiska_jodi;dwe_tout_mwa;denye_tranzaksyon;kliyan_gen_kredi_aktif)"];
   for (const c of ouv) ln.push([c.no, nonP(c.pers as string), c.plan, c.lib ? "L" : "", c.sol ?? "", `${Math.min(c.jou_peye, c.jou_dwe)}/${c.jou_dwe}`, c.kolek, c.prevu, c.total, c.denye ?? "", akKr.has(c.pers) ? "wi" : ""].join(";"));
   ln.push("", "KREDI AN KOU (kredi;kliyan;prete;total;peye;rete;peman_pa_jou;vesman_rate_G;jou_rate;debi;fen;eta;peye_mwa_a;denye_peman)");
