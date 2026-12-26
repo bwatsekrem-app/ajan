@@ -51,6 +51,7 @@ function joursPeman(debut: string, fin: string, jours: number[] | null, feries: 
   return n;
 }
 const JOU_TRAVAY = [1, 2, 3, 4, 5, 6];
+const ORE_JOU = 20; // lè (Ayiti) jou a kòmanse konte nan mwayèn ak objektif «jiska jodi a»
 
 // ---------- Paramèt metrik (menm ak konfMetrik nan app la) ----------
 type Kf = { aktif: string[]; objektif: Record<string, number>; eskalye: number[]; debut: Record<string, string>; vet: number; jon: number };
@@ -80,17 +81,20 @@ function kalk(D: Done) {
   const deb = D.deb, nMwa = deb.dat || !D.sanDat ? mwaAjan(deb.dat, jodi) : kf.eskalye.length;
   const d0 = deb.dat && deb.dat > mwa1 ? deb.dat : mwa1;
   const jt = (a: string, b: string) => joursPeman(a, b, JOU_TRAVAY, feries);
-  const jPase = jt(d0, jodi), jTotal = jt(d0, mwaFen) || 1, jRete = Math.max(0, jTotal - jPase);
+  // Jou a konte sèlman apre ORE_JOU (20h Ayiti): done jounen an rive nan aswè. Anvan sa, mwayèn ak objektif «jiska jodi a» kanpe yè.
+  const oreAyiti = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/Port-au-Prince", hour: "numeric", hourCycle: "h23" }).format(new Date()));
+  const jEf = jodi === jouLokal() && oreAyiti < ORE_JOU ? ajouteJou(jodi, -1) : jodi;
+  const jPase = jt(d0, jEf), jTotal = jt(d0, mwaFen) || 1, jRete = Math.max(0, jTotal - jPase);
   const rit = Math.max(jPase, 1) / jTotal;
   const lendi = ajouteJou(jodi, 1 - isoJou(jodi)), samdi = ajouteJou(lendi, 5), l0 = deb.dat && deb.dat > lendi ? deb.dat : lendi;
-  const sJou = jt(l0, samdi), sPase = jt(l0, jodi < samdi ? jodi : samdi);
+  const sJou = jt(l0, samdi), sPase = jt(l0, jEf < samdi ? jEf : samdi);
   const som = (a: string, b: string) => D.depoMwen.filter(([j]) => j >= a && j <= b).reduce((s, [, m]) => s + Number(m || 0), 0);
   const depo = som(d0, jodi), depoS = som(l0, jodi);
   const nouvo = D.nouvo.filter((j) => j >= mwa1 && j <= jodi).length, nouvoS = D.nouvo.filter((j) => j >= lendi && j <= jodi).length;
   // Rekouvreman mwa a
   const ks = D.kont.map((k) => {
     const dMwa = k.deb > mwa1 ? k.deb : mwa1;
-    const prevu = k.swiv && k.pj ? joursPeman(dMwa, jodi, k.jp, feries) * k.pj : 0;
+    const prevu = k.swiv && k.pj ? joursPeman(dMwa, jEf, k.jp, feries) * k.pj : 0;
     const total = k.swiv && k.pj ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
     return { ...k, prevu, total, plan: Math.min(k.kolek, prevu) };
   });
@@ -101,7 +105,7 @@ function kalk(D: Done) {
   const T = kf.eskalye[Math.min(nMwa, kf.eskalye.length) - 1];
   const objK = kf.objektif.kliyan_nouvo;
   const res: Record<string, any> = {
-    mobilizasyon: { val: jPase ? Math.round(depo / jPase) : 0, obj: T, nMwa, deb, depo,
+    mobilizasyon: { val: jPase ? Math.round(depo / jPase) : depo, obj: T, nMwa, deb, depo,
       sem: { obj: T * sJou, fe: depoS, ...kote(depoS, T * Math.max(sPase, 1)) },
       fen: { proj: jPase ? Math.round((depo / jPase) * jTotal) : 0, objMwa: T * jTotal, bezwen: jRete ? Math.ceil(Math.max(0, T * jTotal - depo) / jRete) : 0 } },
     kliyan_nouvo: { val: nouvo, obj: Math.max(1, Math.round(objK * rit)), objMwa: objK,
@@ -114,7 +118,7 @@ function kalk(D: Done) {
         libSan: swiv.filter((k) => k.libSan).length } },
   };
   for (const r of Object.values(res)) Object.assign(r, kote(r.val, r.obj));
-  return { res, x: { jodi, jPase, jTotal, jRete, lendi, samdi, sJou, vet: kf.vet, jon: kf.jon, aktif: kf.aktif } };
+  return { res, x: { jodi, jEf, jPase, jTotal, jRete, lendi, samdi, sJou, vet: kf.vet, jon: kf.jon, aktif: kf.aktif } };
 }
 
 // ---------- Sous 1: Supabase (ajan ki sou app la) ----------
