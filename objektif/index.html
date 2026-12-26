@@ -1703,8 +1703,9 @@ async function rannEkip(pan, fos) {
     ${kat("Rekouvreman ekip la", rek + "%", `${gd(rPlan)} / ${gd(rPrev)} jiska jodi a`, eta(rek && ok[0] ? Math.round((rek / (ok[0].res.rekouvreman?.obj || 90)) * 100) : 0))}
     ${sb.length ? kat("TAF ekip la", taf + "%", `${nb(kr)} kliyan ak kredi / ${nb(baz)} kliyan aktif · ajan app la sèlman`, eta(Math.round((taf / (sb[0].pot.obj_taf || 60)) * 100))) : ""}
     ${sb.length ? kat("Balans epay ekip la", gd(sol), `kapital deyò ${gd(kap)} · ${sol ? Math.round((kap / sol) * 100) : 0}% · ajan app la sèlman`) : ""}
-    ${sb.length ? kat("Frais sèvis pou pran", nb(nFre), `${gd(fSom)} · ajan app la sèlman`, nFre ? "jon" : "vet") : ""}</div>`;
+    ${sb.length && mwen?.admin ? kat("Frais sèvis pou pran", nb(nFre), `${gd(fSom)} · ajan app la sèlman`, nFre ? "jon" : "vet") : ""}</div>`;
   const c = (r, txt, sou) => `<td data-v="${r?.val ?? ""}">${r ? `${pt(r.eta)}<b>${txt}</b><br><span class="mut sm">${sou}</span>` : "—"}</td>`;
+  const fA = !!mwen?.admin; // kolòn Frais sèvis: admin sèlman (pa responsab yo)
   const lin = ok.map((a) => { const m = a.res.mobilizasyon, n = a.res.kliyan_nouvo, r = a.res.rekouvreman, P = a.pot;
     const jis = P ? Math.round(P.sol * 0.6) : 0, ekar = P ? Math.max(0, KAPA - jis) : null, dispo = P ? Math.max(0, KAPA - P.kap_rete) : null;
     return `<tr><td><a class="lk no-tr" href="javascript:void 0" data-aj="${h(a.kle)}">${h(a.non)}</a><br><span class="mut sm">${a.sous === "app" ? "app" : "Airtable"}</span></td>
@@ -1714,7 +1715,7 @@ async function rannEkip(pan, fos) {
       <td data-v="${P?.taf ?? ""}">${P ? `${pt(eta(Math.round((P.taf / (P.obj_taf || 60)) * 100)))}<b>${P.taf}%</b><br><span class="mut sm">${P.n_moun_kr} / ${P.n_baz_taf} kliyan aktif</span>` : '<span class="mut">—</span>'}</td>
       <td class="n" data-v="${P?.sol ?? ""}">${P ? `<b>${gd(P.sol)}</b><br><span class="mut sm">${ekar ? `eka ${gd(ekar)}` : "kapasite jistifye ✓"}</span>` : "—"}</td>
       <td class="n" data-v="${dispo ?? ""}">${P ? `<b>${gd(dispo)}</b><br><span class="mut sm">deyò ${gd(P.kap_rete)}</span>` : "—"}</td>
-      <td class="n" data-v="${P?.n_fre ?? ""}">${P ? `<b>${P.n_fre}</b><br><span class="mut sm">${gd(P.fre_som)}</span>` : "—"}</td></tr>`; }).join("");
+      ${fA ? `<td class="n" data-v="${P?.n_fre ?? ""}">${P ? `<b>${P.n_fre}</b><br><span class="mut sm">${gd(P.fre_som)}</span>` : "—"}</td>` : ""}</tr>`; }).join("");
   // Ajan ki bezwen atansyon: wouj sou youn nan objektif yo
   const atn = ok.map((a) => ({ a, w: [["mobilizasyon", "mobilizasyon"], ["kliyan_nouvo", "nouvo kliyan"], ["rekouvreman", "rekouvreman"]].filter(([k]) => a.res[k]?.eta === "wouj" && !a.res[k]?.san).map(([, l]) => l)
     .concat(a.pot && Math.round((a.pot.taf / (a.pot.obj_taf || 60)) * 100) < x0.jon ? ["TAF"] : []) })).filter((z) => z.w.length).sort((p, q) => q.w.length - p.w.length);
@@ -1722,12 +1723,12 @@ async function rannEkip(pan, fos) {
     <div class="ba" style="justify-content:flex-end"><button class="btn sm" id="ek-rf">↻ Rafrechi</button>${btnPr}</div>
     ${katH}
     <h3 class="h3">Objektif ekip la · pa ajan</h3>
-    <div class="kat wrapt"><table class="lt"><thead><tr><th>Ajan</th><th>Moyenne mobilisation</th><th>Nouvo kliyan</th><th>Rekouvreman</th><th>TAF</th><th class="n">Balans pòtfèy</th><th class="n">Anvlòp disponib</th><th class="n">Frais sèvis</th></tr></thead>
-    <tbody>${lin || `<tr><td colspan="8" class="mut">Pa gen ajan nan ekip sa a.</td></tr>`}</tbody></table></div>
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Ajan</th><th>Moyenne mobilisation</th><th>Nouvo kliyan</th><th>Rekouvreman</th><th>TAF</th><th class="n">Balans pòtfèy</th><th class="n">Anvlòp disponib</th>${fA ? '<th class="n">Frais sèvis</th>' : ""}</tr></thead>
+    <tbody>${lin || `<tr><td colspan="${fA ? 8 : 7}" class="mut">Pa gen ajan nan ekip sa a.</td></tr>`}</tbody></table></div>
     ${atn.length ? `<h3 class="h3">Ajan ki bezwen atansyon</h3><div class="kat"><ul style="margin:0;padding-left:18px">${atn.map((z) => `<li><a class="lk no-tr" href="javascript:void 0" data-aj="${h(z.a.kle)}">${h(z.a.non)}</a> · <span class="err-t">wouj sou ${h(z.w.join(", "))}</span></li>`).join("")}</ul></div>` : ""}
     ${ere.length ? `<p class="ere sm">Chif pa disponib pou: ${ere.map((a) => h(a.kle.replace(/^(sb|at):/, "")) + " (" + h(a.ere) + ")").join(" · ")}</p>` : ""}
     <p class="mut sm not">${pt("vet")}Vèt ≥ ${x0.vet}% · ${pt("jon")}Jòn ≥ ${x0.jon}% · ${pt("wouj")}Wouj &lt; ${x0.jon}% objektif la jiska jodi a. Kat ekip yo: mobilizasyon = sòm mwayèn ajan yo; rekouvreman = sòm peye sou plan ÷ sòm dwe jiska jodi a.
-      TAF, balans, anvlòp ak frais sèvis: ajan ki sou app la sèlman (pou ajan Airtable yo, done sa yo poko disponib). Klike sou non yon ajan pou w louvri paj li.</p>`;
+      TAF, balans${fA ? ", anvlòp ak frais sèvis" : " ak anvlòp"}: ajan ki sou app la sèlman (pou ajan Airtable yo, done sa yo poko disponib). Klike sou non yon ajan pou w louvri paj li.</p>`;
   pan.querySelectorAll("[data-ek]").forEach((b) => (b.onclick = () => { DET.ekip = Number(b.dataset.ek); rannEkip(pan); }));
   document.getElementById("ek-rf").onclick = () => rannEkip(pan, true);
   pan.querySelectorAll("[data-aj]").forEach((l) => (l.onclick = () => { const [t2, v] = l.dataset.aj.split(/:(.*)/); sib = t2 === "sb" ? { t: t2, uid: v } : { t: t2, non: v };
