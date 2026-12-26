@@ -69,6 +69,7 @@
   .lt tr.kl td { background: #16264a; font-weight: 700; border-bottom: 0; } .lt tr.kt td:first-child { padding-left: 22px; }
   .chip { display: inline-block; font-size: .78rem; padding: 2px 8px; border-radius: 999px; border: 1px solid currentColor; white-space: nowrap; }
   th.tri { cursor: pointer; user-select: none; }
+  .kpis.jn-k .kat span { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; }
   .seg { display: inline-flex; gap: 4px; padding: 4px; background: #eef1f6; border-radius: 12px; margin: 0 0 16px; }
   .seg button { border: 0; background: none; padding: 8px 16px; border-radius: 9px; font-weight: 600; cursor: pointer; color: #475569; display: inline-flex; gap: 8px; align-items: center; }
   .seg button[aria-selected="true"] { background: #fff; color: var(--tx); box-shadow: 0 1px 3px rgba(16, 24, 40, .12); }
@@ -408,6 +409,12 @@ const FR_PIL = {
   "Done Airtable (baz mwa a)": "Données Airtable (base du mois)", "mizajou chak 30 minit": "mise à jour toutes les 30 minutes", "tranzaksyon yo antre nan demen, kidonk chif yo rive jiska": "les transactions arrivent le lendemain, donc les chiffres vont jusqu'au",
 };
 Object.assign(FR_PIL, {
+  "Jounal balans pòtfèy": "Journal du solde du portefeuille", "Pòtfèy · Jounal balans": "Portefeuille · Journal du solde", "Pòtfèy · Lis kliyan": "Portefeuille · Liste des clients",
+  "tout kont pòtfèy la": "tous les comptes du portefeuille", "Balans pòtfèy kòmansman mwa a": "Solde du portefeuille en début de mois", "Mouvman nan mwa a": "Mouvement du mois",
+  "Balans pòtfèy jodi a": "Solde du portefeuille aujourd'hui", "Balans pòtfèy fen mwa a": "Solde du portefeuille en fin de mois", "Balans pòtfèy": "Solde du portefeuille",
+  "Pa gen tranzaksyon nan mwa sa a.": "Aucune transaction ce mois-ci.", "Evolisyon balans pòtfèy la": "Évolution du solde du portefeuille", "fen chak mwa · 12 dènye mwa": "fin de chaque mois · 12 derniers mois",
+  "Balans fen mwa": "Solde fin de mois", "Varyasyon": "Variation", "Jounal balans lan disponib sèlman pou ajan ki sou app la.": "Le journal du solde est disponible uniquement pour les agents sur l'app.",
+  "Balans pòtfèy = sòm balans tout kont epay pòtfèy la (dènye tranzaksyon konfime chak kont) nan fen jou a. Depo ak retrè: tranzaksyon konfime sèlman (viman konte nan retrè). Frè yo pa parèt nan tablo a, men yo konte nan balans lan.": "Solde du portefeuille = somme des soldes de tous les comptes épargne du portefeuille (dernière transaction confirmée de chaque compte) en fin de journée. Dépôts et retraits : transactions confirmées uniquement (virements comptés en retraits). Les frais n'apparaissent pas dans le tableau, mais ils sont pris en compte dans le solde.",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
   "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
@@ -638,6 +645,8 @@ const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kli
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
+const JN_PWOD = false; // onglè Pòtfèy (lis kliyan + jounal balans): tès sèlman
+const JN = () => TES || JN_PWOD;
 const ATF_PWOD = true; // fich kliyan pou ajan Airtable: tès sèlman
 const AT_OK = (t) => ((TES || AT_PWOD) && AT_ONGLE.includes(t)) || ((TES || AT2_PWOD) && AT_ONGLE2.includes(t)) || (t === "fich" && (TES || ATF_PWOD));
 const persAt = (p) => /^[tkc]:/.test(p || "");
@@ -679,7 +688,9 @@ function panKliyan(D) {
   const q = (DET.q || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
   const vi = (q ? kl.filter((c) => (c.non + " " + c.tel + " " + c.l.map((k) => k.no).join(" ")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").includes(q)) : kl)
     .map((c) => (fo ? { ...c, l: c.l.filter((k) => (fo === "fem") === !!k.fenmen) } : c)).filter((c) => c.l.length);
-  return `${tetPan("Lis kliyan", `${datFr(D.jodi)}`)}
+  const sw = JN() ? `<div class="seg" role="tablist"><button role="tab" aria-selected="${DET.pv !== "jounal"}" data-pv="kliyan">Lis kliyan</button><button role="tab" aria-selected="${DET.pv === "jounal"}" data-pv="jounal">Jounal balans pòtfèy</button></div>` : "";
+  if (JN() && DET.pv === "jounal") return `${tetPan("Pòtfèy · Jounal balans", "tout kont pòtfèy la")}${sw}<div id="jn-pan"><div class="skel"></div></div>`;
+  return `${tetPan(JN() ? "Pòtfèy · Lis kliyan" : "Lis kliyan", `${datFr(D.jodi)}`)}${sw}
     <div class="kpis"><div class="kat" style="--k:var(--ble)" data-fo="" role="button" tabindex="0" title="Klike pou wè lis la"${!fo ? " data-akt" : ""}><span>Kliyan nan pòtfèy la</span><b>${nb(kl.length)}</b></div>
       <div class="kat" style="--k:var(--ble)" data-fo="" role="button" tabindex="0" title="Klike pou wè lis la"${false ? " data-akt" : ""}><span>Kont ki fòme pòtfèy la</span><b>${nb(D.kont.length)}</b></div>
       <div class="kat" style="--k:var(--vet)" data-fo="ouv" role="button" tabindex="0" title="Klike pou wè lis la"${fo === "ouv" ? " data-akt" : ""}><span>Kont ouvè</span><b>${nb(aktif)}</b></div>
@@ -690,6 +701,45 @@ function panKliyan(D) {
       ${c.l.map((k) => `<tr class="kt"><td>${h(k.no || "—")}</td><td>${k.lib ? "Plan Libre" : gd(k.plan) + " / jou"}</td><td>${k.deb ? datFr(k.deb) : "—"}</td>
         <td>${k.denye ? datFr(k.denye) : "—"}</td><td class="n">${k.fenmen ? '<span class="chip c-mut">Fèmen</span>' : '<span class="chip c-vet">Ouvè</span>'}</td></tr>`).join("")}`).join("")
       || `<tr><td colspan="5" class="mut">Okenn kliyan pa koresponn.</td></tr>`}</tbody></table></div>`;
+}
+
+// Jounal balans pòtfèy la: chak jou mwa a (depo, retrè, balans fen jou), ak evolisyon balans fen chak mwa. Frè yo pa parèt.
+let JNK = { k: null, d: null, p: null };
+function chajeJounal(mwa) {
+  const k = JSON.stringify(sib || null) + mwa;
+  if (JNK.k === k && JNK.d) return Promise.resolve(JNK.d);
+  if (JNK.k !== k || !JNK.p) { const p = apel("jounal", { mwa, evo: true, ...(sib ? { sib } : {}) }).then((d) => { if (JNK.k === k) JNK.d = d; return d; }, (e) => { if (JNK.k === k) JNK = { k: null, d: null, p: null }; throw e; }); JNK = { k, d: null, p }; }
+  return JNK.p;
+}
+const nonMwa = (m) => new Date(m + "-15T12:00:00Z").toLocaleDateString("fr-FR", { month: "long", year: "numeric", timeZone: "UTC" });
+async function rannJounal(D) {
+  const el = document.getElementById("jn-pan"); if (!el) return;
+  if (AJAN_SOUS !== "app") { el.innerHTML = `<div class="kat"><p>Jounal balans lan disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
+  const mwa = DET.jm || D.jodi.slice(0, 7);
+  let J;
+  try { J = await chajeJounal(mwa); } catch (e) { el.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p></div>`; return; }
+  if (!document.getElementById("jn-pan") || (DET.jm || D.jodi.slice(0, 7)) !== mwa) return;
+  if (J.san) { el.innerHTML = `<div class="kat"><p>Jounal balans lan disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
+  const evo = J.evo || [], jou = J.jou || [], fen = jou.length ? jou[0].bal : J.bal_debi, vary = fen - J.bal_debi, se = mwa === D.jodi.slice(0, 7);
+  const opsyon = (evo.length ? evo.map((m) => m.mwa) : [mwa]).map((m) => `<option value="${h(m)}"${m === mwa ? " selected" : ""}>${h(nonMwa(m))}</option>`).join("");
+  const tD = jou.reduce((a, x) => a + Number(x.depo), 0), tR = jou.reduce((a, x) => a + Number(x.retre), 0);
+  el.innerHTML = `<div class="ba"><label class="mut sm" for="jn-mwa">Mwa</label><select id="jn-mwa" style="max-width:220px">${opsyon}</select>${btnPr}</div>
+    <div class="kpis jn-k"><div class="kat" style="--k:var(--ble)"><span>Balans pòtfèy kòmansman mwa a</span><b>${gd(J.bal_debi)}</b></div>
+      <div class="kat" style="--k:${vary < 0 ? "var(--wouj)" : "var(--vet)"}"><span>Mouvman nan mwa a</span><b class="${vary < 0 ? "err-t" : "ok-t"}">${vary < 0 ? "−" : "+"}${gd(Math.abs(vary))}</b></div>
+      <div class="kat" style="--k:var(--ble)"><span>${se ? "Balans pòtfèy jodi a" : "Balans pòtfèy fen mwa a"}</span><b>${gd(fen)}</b></div></div>
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Dat</th><th class="n">Depo</th><th class="n">Retrè</th><th class="n">Balans pòtfèy</th></tr></thead><tbody>
+    ${jou.map((x) => `<tr><td>${h(datFr(x.j))}</td><td class="n">${gd(x.depo)} <span class="mut sm">· ${nb(x.n_depo)}</span></td><td class="n">${Number(x.retre) ? `${gd(x.retre)} <span class="mut sm">· ${nb(x.n_retre)}</span>` : "—"}</td><td class="n"><b>${gd(x.bal)}</b></td></tr>`).join("")
+      || `<tr><td colspan="4" class="mut">Pa gen tranzaksyon nan mwa sa a.</td></tr>`}
+    ${jou.length ? `<tr><td><b>Total</b></td><td class="n"><b>${gd(tD)}</b></td><td class="n"><b>${gd(tR)}</b></td><td></td></tr>` : ""}</tbody></table></div>
+    ${evo.length ? `<div class="sek-h" style="margin-top:22px"><h2>Evolisyon balans pòtfèy la</h2><span class="mut sm">fen chak mwa · 12 dènye mwa</span></div>
+    <div class="kat wrapt"><table class="lt"><thead><tr><th>Mwa</th><th class="n">Depo</th><th class="n">Retrè</th><th class="n">Balans fen mwa</th><th class="n">Varyasyon</th></tr></thead><tbody>
+    ${evo.map((m, i) => { const pv = evo[i + 1], v = pv ? Number(m.bal) - Number(pv.bal) : null;
+      return `<tr${m.mwa === mwa ? ' style="background:#f3f7ff"' : ""}><td><a class="lk" href="javascript:void 0" data-jm="${h(m.mwa)}">${h(nonMwa(m.mwa))}</a></td><td class="n">${gd(m.depo)}</td><td class="n">${gd(m.retre)}</td><td class="n"><b>${gd(m.bal)}</b></td>
+        <td class="n">${v == null ? "—" : `<span class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</span>`}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
+    <p class="mut sm not">Balans pòtfèy = sòm balans tout kont epay pòtfèy la (dènye tranzaksyon konfime chak kont) nan fen jou a. Depo ak retrè: tranzaksyon konfime sèlman (viman konte nan retrè). Frè yo pa parèt nan tablo a, men yo konte nan balans lan.</p>`;
+  const chMwa = (m) => { DET.jm = m; rannJounal(D); };
+  document.getElementById("jn-mwa").onchange = (e) => chMwa(e.target.value);
+  el.querySelectorAll("[data-jm]").forEach((a) => (a.onclick = () => { chMwa(a.dataset.jm); window.scrollTo(0, 0); }));
 }
 
 // Regilarite: klasman PA KONT (chak kont gen pwòp pousantaj li)
@@ -1358,6 +1408,8 @@ async function rannTab() {
   pan.querySelectorAll("[data-rk]").forEach((x) => (x.onclick = () => { DET.rk = x.dataset.rk; rannTab(); }));
   pan.querySelectorAll("[data-fkr]").forEach((x) => (x.onclick = () => { DET.fkr = x.dataset.fkr; rannTab(); }));
   pan.querySelectorAll("[data-rv]").forEach((x) => (x.onclick = () => { DET.rv = x.dataset.rv; rannTab(); }));
+  pan.querySelectorAll("[data-pv]").forEach((x) => (x.onclick = () => { DET.pv = x.dataset.pv; rannTab(); }));
+  if (t === "kliyan" && JN() && DET.pv === "jounal") rannJounal(D);
   if (t === "renouvel") {
     const nonP = (p) => D.moun.find((m) => m.pers === p)?.non || "";
     pan.querySelectorAll("[data-ekate]").forEach((x) => (x.onclick = () => { const k = D.kont.find((y) => y.id === x.dataset.ekate); if (k) dlgEkate(k, nonP(k.pers)); }));
@@ -1466,7 +1518,7 @@ async function paj() {
     <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
       Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
   const tabs = TABS.filter(([k]) => k === "metrik" || (k === "asadmin" ? !!mwen?.admin : at ? AT_OK(k) : (TES || ONGLE_PWOD) && (k !== "fich" || FICH())));
-  const nav = `<nav class="side" id="side" aria-label="Onglè">${tabs.map(([k, t]) => `<a href="#${k}" data-t="${k}">${ikon(k)}${t}</a>`).join("")}</nav>`;
+  const nav = `<nav class="side" id="side" aria-label="Onglè">${tabs.map(([k, t]) => `<a href="#${k}" data-t="${k}">${ikon(k)}${k === "kliyan" && JN() ? "Pòtfèy" : t}</a>`).join("")}</nav>`;
   dwatLakay();
   if (V2) {
     const ini = (n) => h((n || "?").trim()[0]?.toUpperCase() || "?");

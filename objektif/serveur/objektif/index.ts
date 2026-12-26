@@ -588,6 +588,20 @@ Deno.serve(async (req) => {
       if (!data) return rep(404, { ere: "Kliyan sa a pa nan pòtfèy la." });
       return rep(200, data);
     }
+    if (b.aksyon === "jounal") { // jounal balans pòtfèy la pa jou (mwa chwazi a) + evolisyon fen chak mwa — ajan app la sèlman
+      let sib: Mwen | null = mwen;
+      if (b.sib) {
+        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
+      }
+      if (!sib || sib.t !== "sb") return rep(200, { san: true });
+      const mwa = /^\d{4}-\d{2}$/.test(String(b.mwa || "")) ? String(b.mwa) : new Date(Date.now() - 5 * 3600e3).toISOString().slice(0, 7);
+      const [j, p] = await Promise.all([db.rpc("objektif_jounal_sb", { p_uid: sib.uid, p_sevis: sib.sevis, p_mwa: mwa }),
+        b.evo ? db.rpc("objektif_potfey_sb", { p_uid: sib.uid, p_sevis: sib.sevis }) : Promise.resolve({ data: null, error: null })]);
+      if (j.error) throw new Error(j.error.message);
+      if (p.error) throw new Error(p.error.message);
+      return rep(200, { ...j.data, evo: p.data ? (p.data.mwa || []).map((m: any) => ({ mwa: m.mwa, depo: m.depo, retre: m.retre, bal: m.solde_fen })) : undefined, jodi: p.data?.jodi });
+    }
     if (b.aksyon === "done") {
       let sib: Mwen | null = mwen;
       if (b.sib) {
