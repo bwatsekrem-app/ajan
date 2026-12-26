@@ -168,7 +168,7 @@ const FK = { no: "fldhULDkcI2pKViMA", non: "fldn1LGttRFPM94Fv", tel: "fldqSfXCvu
 const FKR = { id: "fldF8avsWVEMpw1fZ", non: "fldqUhJbcINafofK3", pj: "fld6DfIajXIkrQrXz", pr: "fldDEmeaSHVFgup0f", tot: "fldPaoVUdBMPq19c3", rete: "fldUx8jbv1z8TQlQy",
   deb: "fldVA9LwQAKPAgJ3r", fin: "fld00EQtQuB1Jd1hS", dpe: "fld7rEG0iiGtXplA4" };
 const T_KREDI = "tblTEUumShtlgiEAP";
-const nonNòm = (x: unknown) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+const nonNòm = (x: unknown) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(" ").sort().join(" "); // lòd mo yo pa konte
 const jouAt = (v: any) => { const x = Array.isArray(v) ? v[0] : v; return x ? String(x).slice(0, 10) : null; };
 async function detayAt(sib: { non: string; dat_debi: string | null }) {
   const token = Deno.env.get("TABLO_AIRTABLE_TOKEN") || "";
