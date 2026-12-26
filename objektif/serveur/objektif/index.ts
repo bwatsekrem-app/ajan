@@ -347,6 +347,21 @@ Deno.serve(async (req) => {
       const { D: _D, ...r } = await detaySb(sib);
       return rep(200, r);
     }
+    // Istorik asistan an: kesyon + repons moun ki konekte a sou pòtfèy sa a (30 dènye jou)
+    if (b.aksyon === "asistan_istorik") {
+      let sib: Mwen | null = mwen;
+      if (b.sib) {
+        if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
+        sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
+      }
+      if (!sib || sib.t !== "sb") return rep(200, { lis: [] });
+      const kiyes = mwen.t === "sb" ? mwen.uid : `at:${mwen.non}`;
+      const { data, error } = await db.from("objektif_asistan_log").select("id, created_at, kesyon, repons")
+        .eq("kiyes", kiyes).eq("sib_uid", sib.uid).is("ere", null).not("repons", "is", null)
+        .gte("created_at", new Date(Date.now() - 30 * 864e5).toISOString()).order("created_at", { ascending: false }).limit(60);
+      if (error) throw new Error(error.message);
+      return rep(200, { lis: data || [] });
+    }
     // Asistan AI: kesyon sou pòtfèy ajan an (Claude). Limit pa jou pa moun.
     if (b.aksyon === "asistan") {
       let sib: Mwen | null = mwen;
@@ -375,7 +390,7 @@ Deno.serve(async (req) => {
       const kò = new ReadableStream({
         async start(ctl) {
           const voye = (o: unknown) => ctl.enqueue(enk.encode(`data: ${JSON.stringify(o)}\n\n`));
-          let u: any = null, ere: string | null = null, nTx = 0;
+          let u: any = null, ere: string | null = null, nTx = 0, tout = "";
           try {
             const st: any = client.beta.messages.stream({
               model: ASISTAN_MODEL, max_tokens: 4000,
@@ -386,7 +401,7 @@ Deno.serve(async (req) => {
               messages: [...ist, { role: "user", content: kesyon }],
             } as any);
             for await (const ev of st) {
-              if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") { nTx += ev.delta.text.length; voye({ d: ev.delta.text }); }
+              if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") { nTx += ev.delta.text.length; tout += ev.delta.text; voye({ d: ev.delta.text }); }
             }
             const fin = await st.finalMessage(); u = fin.usage;
             if (fin.stop_reason === "refusal") voye({ d: "\n\nMwen pa ka reponn kesyon sa a. Eseye poze l yon lòt jan, sou pòtfèy ou." });
@@ -398,7 +413,7 @@ Deno.serve(async (req) => {
           }
           await db.from("objektif_asistan_log").insert({ kiyes, kiyes_non: mwen.non, sib_uid: sib.uid, jou: jodi, kesyon, model: ASISTAN_MODEL,
             tok_antre: u ? (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) : null,
-            tok_sòti: u?.output_tokens ?? null, tok_kach: u?.cache_read_input_tokens ?? null, ere });
+            tok_sòti: u?.output_tokens ?? null, tok_kach: u?.cache_read_input_tokens ?? null, ere, repons: tout.slice(0, 20000) || null });
           ctl.close();
         },
       });
