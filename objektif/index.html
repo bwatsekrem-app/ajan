@@ -329,7 +329,7 @@ const $app = document.getElementById("app"), $dwat = document.getElementById("te
 if (TES) document.getElementById("anv").textContent = "· TÈS";
 // ---------- Lang: Kreyòl (defo) oswa Français. Tèks yo ekri an kreyòl; an fransè, tradiktè a ranplase fraz yo nan paj la. ----------
 const LANG_PWOD = true; // fransè: tès sèlman jiskaske li pase an prod
-const LANG = (TES || LANG_PWOD) && localStorage.getItem("pilotaj-lang") === "fr" ? "fr" : "ht";
+const LANG = (TES || LANG_PWOD) && localStorage.getItem("pilotaj-lang") !== "ht" ? "fr" : "ht"; // fransè pa defo; «KR» pou kreyòl
 document.documentElement.lang = LANG;
 const FR_PIL = {
   // Navigasyon, tit
