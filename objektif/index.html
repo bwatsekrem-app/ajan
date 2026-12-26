@@ -558,6 +558,37 @@ function krKliyan(D) {
   for (const x of D.kredi || []) { const o = m.get(x.pers); if (!o || x.eta === "doute") m.set(x.pers, x.eta); }
   return (p) => { const e = m.get(p); return e === "doute" ? `<span class="chip c-wouj" title="Kredi a depase dat fen li">Kreyans dout</span>` : e ? `<span class="chip c-vet" title="Kliyan an gen yon kredi an kou">Kredi aktif</span>` : `<span class="mut">—</span>`; };
 }
+// Filt jeneral pou lis kont yo (Regilarite, Rekouvreman): menm filt ak TAF, ak kantite pou chak opsyon
+function filtKont(cle, D, rows, getK, san = []) {
+  const F = (DET.ff ||= {})[cle] ||= { reg: "", kr: "", sol: "", ans: "", nk: "", q: "" };
+  const { non, moun } = idx(D);
+  const nOuv = new Map(); for (const k of D.kont) if (!k.fenmen) nOuv.set(k.pers, (nOuv.get(k.pers) || 0) + 1);
+  const krE = new Map(); for (const x of D.kredi || []) { const o = krE.get(x.pers); if (!o || x.eta === "doute") krE.set(x.pers, x.eta); }
+  const regK = (k) => !(k.jou_dwe > 0) ? "" : !(k.kolek > 0) ? "zewo" : Math.min(k.jou_peye, k.jou_dwe) * 100 >= SEY_REG * k.jou_dwe ? "regilye" : "iregilye";
+  const ansK = (k) => (k.deb ? Math.round((Date.parse(D.jodi + "T12:00:00Z") - Date.parse(k.deb + "T12:00:00Z")) / 864e5) : null);
+  const q = F.q.toLowerCase();
+  const T = {
+    reg: (k, v) => !v || regK(k) === v,
+    kr: (k, v) => !v || (v === "san" ? !krE.has(k.pers) : v === "kou" ? krE.get(k.pers) === "kou" : krE.get(k.pers) === "doute"),
+    sol: (k, v) => !v || (v === "0" ? Number(k.sol) <= 0 : v === "p" ? Number(k.sol) > 0 : Number(k.sol) >= Number(v)),
+    ans: (k, v) => { if (!v) return true; const a = ansK(k); return a != null && (v === "3" ? a < 90 : v === "6" ? a >= 90 && a < 180 : v === "12" ? a >= 180 && a < 365 : a >= 365); },
+    nk: (k, v) => !v || (v === "1" ? (nOuv.get(k.pers) || 0) === 1 : (nOuv.get(k.pers) || 0) >= 2),
+    q: (k) => !q || (non(k.pers) + " " + (k.no || "") + " " + (moun.get(k.pers)?.tel || "")).toLowerCase().includes(q) };
+  const kle = Object.keys(T).filter((k) => !san.includes(k));
+  const pase = (r, sof) => { const k = getK(r); return kle.every((x) => x === sof || T[x](k, F[x])); };
+  const kont = (x, v) => rows.filter((r) => pase(r, x) && T[x](getK(r), v)).length;
+  const sel = (x, lab, opt) => san.includes(x) ? "" : `<label class="tf"><span>${lab}</span><select data-ff="${cle}|${x}">${opt.map(([v, t]) => `<option value="${v}"${F[x] === v ? " selected" : ""}>${t} (${kont(x, v)})</option>`).join("")}</select></label>`;
+  const nF = kle.filter((x) => F[x]).length, vi = rows.filter((r) => pase(r));
+  const html = `<div class="tfs">${sel("reg", "Regilarite", [["", "Tout"], ["regilye", "Regilye"], ["iregilye", "Iregilye"], ["zewo", "Zewo depo"]])}
+      ${sel("kr", "Kredi", [["", "Tout"], ["kou", "Kredi aktif"], ["doute", "Kreyans dout"], ["san", "San kredi"]])}
+      ${sel("sol", "Balans sou kanè", [["", "Tout"], ["0", "0 G"], ["p", "Plis pase 0"], ["10000", "≥ 10 000 G"], ["25000", "≥ 25 000 G"], ["50000", "≥ 50 000 G"]])}
+      ${sel("ans", "Depi kanè a fèt", [["", "Tout"], ["3", "Mwens pase 3 mwa"], ["6", "3 a 6 mwa"], ["12", "6 a 12 mwa"], ["99", "Plis pase 1 an"]])}
+      ${sel("nk", "Kont ouvè kliyan an", [["", "Tout"], ["1", "1 kont"], ["2", "2 kont oswa plis"]])}
+      <label class="tf tfq"><span>Chèche</span><input type="search" data-ffq="${cle}" placeholder="Non, kont oswa telefòn" value="${h(F.q)}"></label>
+      ${nF ? `<button type="button" class="btn sm" data-ffx="${cle}">Efase filt yo (${nF})</button>` : ""}</div>
+    <div class="tf-n"><b>${vi.length}</b> kont seleksyone${nF ? ` sou ${rows.length}` : ""} <span class="mut">· ${new Set(vi.map((r) => getK(r).pers)).size} kliyan · ${gd(vi.reduce((a, r) => a + (Number(getK(r).sol) || 0), 0))} sou kanè</span></div>`;
+  return { pase: (r) => pase(r), html, nF };
+}
 function panReg(D) {
   const { kl, pasKons, nKont, genSol } = regKlase(D), kr = krKliyan(D);
   // Pou chak kat: kliyan (diferan) ki pa gen kredi aktif, ak kont ki gen balans 0
@@ -566,7 +597,8 @@ function panReg(D) {
     return `<span class="kpi-d"><i>${sk}</i> kliyan san kredi${genSol ? `<br><i>${s0}</i> kont ak balans 0` : ""}</span>`; };
   const nk = (p) => { const n = nKont.get(p) || 1; return n > 1 ? `<span class="chip c-ble nb" title="Kliyan sa a gen ${n} kont ouvè">${n}</span>` : `<span class="chip c-mut nb" title="Sèl kont ouvè kliyan sa a">1</span>`; };
   const G = { regilye: kl.filter((c) => c.kat === "regilye"), iregilye: kl.filter((c) => c.kat === "iregilye"), zewo: kl.filter((c) => c.kat === "zewo") };
-  const f = DET.fr || "tout", vi = f === "tout" ? kl : G[f];
+  const FK = filtKont("reg", D, kl, (c) => c.k, ["reg"]);
+  const f = DET.fr || "tout", vi = (f === "tout" ? kl : G[f]).filter(FK.pase);
   const L = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
   const b = (k, t, n, c) => `<button aria-pressed="${f === k}" data-fr="${k}" style="--k:var(--${c})">${t} (${n}${k === "tout" ? "" : ` · ${pct(n, kl.length)}%`})</button>`;
   return `${tetPan("Regilarite pa kont", `jou peman ${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}
@@ -575,6 +607,7 @@ function panReg(D) {
       <div class="kat" style="--k:var(--wouj)" data-fr="zewo" role="button" tabindex="0" title="Klike pou wè lis la"${f === "zewo" ? " data-akt" : ""}><span>Kont zewo depo</span><b>${G.zewo.length}</b><span>${pct(G.zewo.length, kl.length)}% pòtfèy la</span>${det(G.zewo)}</div>
       <div class="kat" style="--k:var(--ble)" data-fr="tout" role="button" tabindex="0" title="Klike pou wè lis la"${f === "tout" ? " data-akt" : ""}><span>Kont ki te dwe peye</span><b>${kl.length}</b><span>100% pòtfèy la</span>${det(kl)}</div></div>
     <div class="tab-n">${b("tout", "Tout", kl.length, "ble")}${b("regilye", "Regilye", G.regilye.length, "vet")}${b("iregilye", "Iregilye", G.iregilye.length, "jon")}${b("zewo", "Zewo depo", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
+    ${FK.html}
     <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kont</th><th>Kliyan</th><th class="n" title="Kantite kont OUVÈ kliyan an genyen (kont fèmen yo pa konte)">Nb kont</th><th>Kredi</th><th class="n">Plan</th>${genSol ? `<th class="n">Sou kanè</th>` : ""}<th class="n">Jou peye</th><th class="n">%</th><th class="n">Depo mwa</th><th title="Dènye tranzaksyon sou kont lan">Dènye</th><th class="n">Kategori</th></tr></thead><tbody>
     ${vi.map((c) => `<tr><td>${h(c.k.no || "—")}</td><td>${lk(c.k.pers, c.non)}</td><td class="n">${nk(c.k.pers)}</td><td>${kr(c.k.pers)}</td><td class="n">${c.k.lib ? "Libre " : ""}${gd(c.k.plan)}</td>${genSol ? `<td class="n"><b>${c.k.sol == null ? "—" : gd(c.k.sol)}</b></td>` : ""}<td class="n">${c.peye} / ${c.dwe}</td><td class="n">${c.r}%</td><td class="n">${gd(c.kolek)}</td><td data-v="${h(c.k.denye || "")}">${datKout(c.k.denye, D.jodi)}</td>
       <td class="n"><span class="chip c-${L[c.kat][1]}">${L[c.kat][0]}</span></td></tr>`).join("") || `<tr><td colspan="11" class="mut">Okenn kont.</td></tr>`}</tbody></table></div>
@@ -636,7 +669,8 @@ function panRekEpay(D) {
     ${l.sort((a, b) => (b.prevu - b.peye_plan) - (a.prevu - a.peye_plan) || non(a.pers).localeCompare(non(b.pers), "fr")).map((k) => `<tr><td>${lk(k.pers, non(k.pers))}</td><td>${h(k.no || "—")}</td><td class="n">${nb(k.pers)}</td><td>${kr(k.pers)}</td><td class="n">${k.lib ? "Libre " : ""}${gd(k.plan)}</td><td class="n"><b class="${k.sol != null && Number(k.sol) <= 0 ? "err-t" : ""}">${k.sol == null ? "—" : gd(k.sol)}</b></td><td class="n">${gd(k.prevu)}</td>
       <td class="n">${gd(k.kolek)}</td><td class="n">${k.prevu > k.kolek ? gd(k.prevu - k.kolek) : "—"}</td></tr>`).join("") || `<tr><td colspan="9" class="mut">Okenn kont.</td></tr>`}</tbody>
     <tfoot><tr><td colspan="5"><b>Total (${l.length} kont)</b></td><td class="n"><b>${gd(s(l, (k) => k.sol))}</b></td><td class="n"><b>${gd(s(l, (k) => k.prevu))}</b></td><td class="n"><b>${gd(s(l, (k) => k.kolek))}</b></td><td class="n"><b>${gd(s(l, (k) => Math.max(0, k.prevu - k.kolek)))}</b></td></tr></tfoot></table></div>`;
-  const gw = (k) => `<div class="gwoup"><h3><span class="chip c-${L[k][1]}">${L[k][0]}</span> ${G[k].length} kont</h3>${tab(G[k])}</div>`;
+  const FK = filtKont("rek", D, f === "tout" ? ks : f === "poko" ? [...G.pasyel, ...G.zewo] : G[f], (k) => k);
+  const gw = (k) => { const l = G[k].filter(FK.pase); return `<div class="gwoup"><h3><span class="chip c-${L[k][1]}">${L[k][0]}</span> ${l.length} kont${FK.nF ? ` <span class="mut sm">sou ${G[k].length}</span>` : ""}</h3>${tab(l)}</div>`; };
   return `${tetPan("Rekouvreman", `${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi)}`)}<!--SW-->
     <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Dwe pou mwa a</span><b>${gd(total)}</b>${d0(D.kont.filter((k) => k.total > 0))}</div>
       <div class="kat" style="--k:var(--ble)" data-fk="tout" role="button" tabindex="0" title="Klike pou wè lis la"${f === "tout" ? " data-akt" : ""}><span>Dwe jiska jodi a</span><b>${gd(prevu)}</b>${d0(ks)}</div>
@@ -644,6 +678,7 @@ function panRekEpay(D) {
       <div class="kat" style="--k:var(--wouj)" data-fk="poko" role="button" tabindex="0" title="Klike pou wè lis la"${f === "poko" ? " data-akt" : ""}><span>Poko bay</span><b>${gd(Math.max(0, prevu - peye))}</b>${d0(ks.filter((k) => k.kolek < k.prevu))}</div>
       <div class="kat" style="--k:var(--jon)"><span>Rete pou kolekte</span><b>${gd(rete)}</b>${d0(D.kont.filter((k) => k.total > k.kolek))}</div></div>
     <div class="tab-n">${b("tout", "Tout", ks.length, "ble")}${b("ajou", "Ajou", G.ajou.length, "vet")}${b("pasyel", "Pa ajou", G.pasyel.length, "jon")}${b("zewo", "Pa bay menm", G.zewo.length, "wouj")}<span style="margin-left:auto">${btnPr}</span></div>
+    ${FK.html}
     ${f === "tout" ? gw("ajou") + gw("pasyel") + gw("zewo") : f === "poko" ? gw("pasyel") + gw("zewo") : gw(f)}
     <p class="mut sm not">Dwe jiska jodi a = plan kont lan × jou peman depi 1ye mwa a (oswa depi debi kont lan). Peye mwa a = tout depo mwa a. Ajou: li peye tout sa l te dwe. Pa ajou: li peye yon pati. Pa bay menm: okenn depo mwa a.</p>`;
 }
@@ -1152,6 +1187,9 @@ async function rannTab() {
   pan.querySelectorAll("[data-fk]").forEach((x) => (x.onclick = () => { DET.fk = x.dataset.fk; rannTab(); }));
   pan.querySelectorAll("[data-ft]").forEach((x) => (x.onclick = () => { DET.ft = x.dataset.ft; rannTab(); }));
   pan.querySelectorAll("[data-fo]").forEach((x) => (x.onclick = () => { DET.fo = x.dataset.fo; rannTab(); }));
+  pan.querySelectorAll("[data-ff]").forEach((x) => (x.onchange = () => { const [c, k] = x.dataset.ff.split("|"); DET.ff[c][k] = x.value; rannTab(); }));
+  pan.querySelectorAll("[data-ffx]").forEach((x) => (x.onclick = () => { delete DET.ff[x.dataset.ffx]; rannTab(); }));
+  pan.querySelectorAll("[data-ffq]").forEach((x) => (x.oninput = () => { const c = x.dataset.ffq; DET.ff[c].q = x.value; const p = x.selectionStart; rannTab().then(() => { const n = pan.querySelector(`[data-ffq="${c}"]`); if (n) { n.focus(); n.setSelectionRange(p, p); } }); }));
   pan.querySelectorAll("[data-tf]").forEach((x) => (x.onchange = () => { DET.tf[x.dataset.tf] = x.value; rannTab(); }));
   const tfq = document.getElementById("tf-q"); if (tfq) tfq.oninput = () => { DET.tf.q = tfq.value; const p = tfq.selectionStart; rannTab().then(() => { const n = document.getElementById("tf-q"); if (n) { n.focus(); n.setSelectionRange(p, p); } }); };
   const tfx = document.getElementById("tf-x"); if (tfx) tfx.onclick = () => { DET.tf = { reg: "", sol: "", ans: "", nk: "", q: "" }; rannTab(); };
