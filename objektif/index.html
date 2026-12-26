@@ -327,6 +327,156 @@ const API = "https://fdsuyqbscrnityotpmbc.supabase.co/functions/v1/" + (TES ? "o
 const KLE = "objektif-sesyon" + (TES ? "-tes" : "");
 const $app = document.getElementById("app"), $dwat = document.getElementById("tet-dwat"), $dlg = document.getElementById("dlg");
 if (TES) document.getElementById("anv").textContent = "· TÈS";
+// ---------- Lang: Kreyòl (defo) oswa Français. Tèks yo ekri an kreyòl; an fransè, tradiktè a ranplase fraz yo nan paj la. ----------
+const LANG_PWOD = false; // fransè: tès sèlman jiskaske li pase an prod
+const LANG = (TES || LANG_PWOD) && localStorage.getItem("pilotaj-lang") === "fr" ? "fr" : "ht";
+document.documentElement.lang = LANG;
+const FR_PIL = {
+  // Navigasyon, tit
+  "Système de pilotage": "Système de pilotage", "Metrik": "Métriques", "Lis kliyan": "Liste des clients", "Fich kliyan": "Fiche client", "Regilarite": "Régularité", "Rekouvreman": "Recouvrement",
+  "Renouvèlman": "Renouvellement", "Asistan · admin": "Assistant · admin", "Asistan": "Assistant", "Meni": "Menu", "Administratè": "Administrateur", "Sòti": "Sortir", "Dekonekte": "Déconnexion",
+  "Ajan Airtable": "Agents Airtable", "Mwen menm": "Moi-même", "Sou app la": "Sur l'app", "Sou Airtable": "Sur Airtable", "Chwazi yon ajan": "Choisir un agent", "Rafrechi": "Actualiser",
+  "Done app la": "Données de l'app", "Done Airtable": "Données Airtable", "jiska": "jusqu'au", "Konekte": "Se connecter", "Konekte ankò.": "Reconnectez-vous.", "Ap konekte…": "Connexion…",
+  "Telefòn (8 chif)": "Téléphone (8 chiffres)", "Modpas app la, oswa PIN ou": "Mot de passe de l'app, ou votre PIN",
+  "Konekte pou w wè kote w ye sou objektif ou yo.": "Connectez-vous pour voir où vous en êtes sur vos objectifs.",
+  "Si w sou app Bwat Sekrèm nan, sèvi ak menm telefòn ak modpas la. Sinon, mande manadjè w PIN ou.": "Si vous êtes sur l'app Bwat Sekrèm, utilisez le même téléphone et mot de passe. Sinon, demandez votre PIN à votre manager.",
+  "Pa gen koneksyon entènèt. Eseye ankò.": "Pas de connexion internet. Réessayez.", "Pa gen koneksyon entènèt.": "Pas de connexion internet.", "Eseye ankò": "Réessayer",
+  "Ap chaje chif yo…": "Chargement des chiffres…", "Ap chaje lis yo…": "Chargement des listes…", "Ap chaje kesyon yo…": "Chargement des questions…", "Ap chaje…": "Chargement…",
+  "Onglè sa a disponib sèlman pou ajan ki sou app la.": "Cet onglet est disponible uniquement pour les agents sur l'app.",
+  // Metrik
+  "Objektif mwa a": "Objectifs du mois", "jou travay": "jours ouvrables", "Moyenne mobilisation": "Moyenne de mobilisation", "Nouvo kliyan mwa a": "Nouveaux clients du mois", "Rekouvreman mwa a": "Recouvrement du mois",
+  "Semèn sa a": "Cette semaine", "Fen mwa a": "Fin du mois", "Si w kenbe ritm sa a:": "À ce rythme :", "Si w kenbe ritm sa a": "À ce rythme", "Pou rive sou objektif la:": "Pour atteindre l'objectif :",
+  "Samdi a, w ap evalye sou total depo semèn nan konpare ak objektif la.": "Samedi, vous serez évalué sur le total des dépôts de la semaine par rapport à l'objectif.",
+  "Samdi a, w ap evalye sou kantite nouvo kliyan semèn nan.": "Samedi, vous serez évalué sur le nombre de nouveaux clients de la semaine.",
+  "jou ki rete yo": "jours restants", "kliyan pou": "clients pour", "fè deja": "déjà fait", "Pòtfèy la mwa a": "Portefeuille du mois", "Dwe pou tout mwa a": "Dû pour tout le mois", "Deja peye sou plan": "Déjà payé sur le plan",
+  "Rete pou kolekte": "Reste à collecter", "Total kolekte mwa a": "Total collecté du mois", "(enfòmasyon)": "(information)", "kliyan nan swivi": "clients suivis", "pa peye tout": "paiement partiel", "pa peye anyen": "aucun paiement",
+  "Pòtfèy la": "Le portefeuille", "Taux d'Accès au Financement": "Taux d'Accès au Financement", "Kont aktif (42 jou)": "Comptes actifs (42 jours)", "Sik an kou": "Cycles en cours", "Kredi an kou": "Crédits en cours",
+  "Kreyans dout": "Créance douteuse", "Frais sèvis": "Frais de service", "kont elijib ki poko peye frais sèvis la": "comptes éligibles n'ayant pas encore payé les frais de service", "Total pou pran": "Total à percevoir",
+  "Pòtfèy & kapasite finansman": "Portefeuille & capacité de financement", "kapasite finansman ajan an": "capacité de financement de l'agent", "jistifye pa balans lan": "justifié par le solde",
+  "eka pou konpanse": "écart à compenser", "Eka pou konpanse": "Écart à compenser", "Balans epay pòtfèy la": "Solde épargne du portefeuille", "Kapasite balans lan jistifye": "Capacité justifiée par le solde",
+  "Kapital deyò / balans epay": "Capital dehors / solde épargne", "sib: 60% oswa mwens": "cible : 60 % ou moins", "ki manke pou 5M": "manquant pour 5M", "balans lan rive 5M": "le solde atteint 5M",
+  "kapasite a konplètman jistifye": "capacité entièrement justifiée", "Anvlòp kredi": "Enveloppe de crédit", "disponib pou refinanse mache a": "disponible pour refinancer le marché", "Anvlòp total": "Enveloppe totale",
+  "Kapital ki deyò": "Capital dehors", "Disponib": "Disponible", "Balans pòtfèy fen chak mwa": "Solde du portefeuille en fin de mois", "balans fen": "solde fin", "pou balans lan rive 5M": "pour que le solde atteigne 5M",
+  "objektif la": "l'objectif", "Balans dènye tranzaksyon konfime chak kont anvan fen mwa a.": "Solde de la dernière transaction confirmée de chaque compte avant la fin du mois.", "depo": "dépôt", "retrè": "retrait",
+  "Vèt": "Vert", "Jòn": "Jaune", "Wouj": "Rouge", "Jou travay: lendi–samdi, san jou ferye.": "Jours ouvrables : lundi–samedi, hors jours fériés.",
+  // Lis / fich
+  "Kliyan nan pòtfèy la": "Clients du portefeuille", "Kont ki fòme pòtfèy la": "Comptes du portefeuille", "Kont ouvè": "Comptes ouverts", "Kont fèmen": "Comptes fermés",
+  "Chèche yon kliyan, telefòn oswa nimewo kont": "Rechercher un client, téléphone ou numéro de compte", "Kliyan / kont": "Client / compte", "Dènye tranzaksyon": "Dernière transaction", "Ouvè": "Ouvert", "Fèmen": "Fermé",
+  "Okenn kliyan pa koresponn.": "Aucun client ne correspond.", "Chèche yon kliyan pa non, telefòn, kote li travay oswa okipasyon": "Rechercher un client par nom, téléphone, lieu de travail ou occupation",
+  "kliyan nan pòtfèy la": "clients du portefeuille", "Kote li travay": "Lieu de travail", "Okipasyon": "Occupation", "Telefòn": "Téléphone", "Kliyan": "Client", "Kont": "Compte",
+  "Klike sou non yon kliyan (isit la oswa nan nenpòt lis) pou w louvri fich li.": "Cliquez sur le nom d'un client (ici ou dans n'importe quelle liste) pour ouvrir sa fiche.",
+  "Retounen": "Retour", "Lòt kliyan": "Autre client", "Enprime": "Imprimer", "kont nan pòtfèy la": "comptes dans le portefeuille", "kredi an kou": "crédits en cours", "ouvè": "ouverts",
+  "Kòd kliyan": "Code client", "Adrès": "Adresse", "Sektè": "Secteur", "Sèks": "Sexe", "Fanm": "Femme", "Gason": "Homme", "Dat nesans": "Date de naissance", "Kliyan depi": "Client depuis",
+  "Kliyan sa a pa gen kredi an kou": "Ce client n'a pas de crédit en cours", "kredi nan istorik (gade tablo Kredi anba a)": "crédits dans l'historique (voir le tableau Crédit ci-dessous)",
+  "Li poko janm pran kredi: se yon opòtinite pou TAF la.": "Il n'a jamais pris de crédit : c'est une opportunité pour le TAF.", "Rete pou ranbouse": "Reste à rembourser", "ranbouse": "remboursé",
+  "Prete": "Prêté", "Montan total": "Montant total", "Deja peye": "Déjà payé", "Peman pa jou": "Paiement par jour", "Peman ki rete": "Paiements restants", "Peryòd": "Période",
+  "Kont yo": "Les comptes", "Sik": "Cycle", "Sou kanè a": "Sur le carnet", "Peye / dwe mwa a": "Payé / dû du mois", "Dènye tranz.": "Dern. trans.", "Eta": "État", "Peye": "Payé", "Poko": "Pas encore",
+  "Kredi": "Crédit", "Rete": "Reste", "Fini": "Terminé", "An kou": "En cours", "Depo pa mwa": "Dépôts par mois", "Tout kont yo": "Tous les comptes", "Mwa": "Mois", "Depo": "Dépôt", "Retrè": "Retrait", "Frè": "Frais",
+  "Istorik tranzaksyon": "Historique des transactions", "dènye yo": "derniers", "tranzaksyon": "transactions", "Dat": "Date", "Tip": "Type", "Montan": "Montant", "Balans apre": "Solde après", "Estati": "Statut",
+  "An atant": "En attente", "Rejte": "Rejeté", "Pa gen tranzaksyon.": "Aucune transaction.", "Kliyan sa a poko janm pran kredi.": "Ce client n'a jamais pris de crédit.", "Gade foto a an gran": "Voir la photo en grand",
+  "Pa gen tranzaksyon nan 12 dènye mwa yo.": "Aucune transaction dans les 12 derniers mois.", "Chwazi yon lòt kliyan": "Choisir un autre client",
+  // Regilarite / rekouvreman / filt
+  "Regilarite pa kont": "Régularité par compte", "jou peman": "jours de paiement", "Kont regilye": "Comptes réguliers", "Kont iregilye": "Comptes irréguliers", "Kont zewo depo": "Comptes zéro dépôt",
+  "Kont ki te dwe peye": "Comptes qui devaient payer", "pòtfèy la": "du portefeuille", "kliyan san kredi": "clients sans crédit", "kont ak balans 0": "comptes à solde 0", "Tout": "Tous",
+  "Regilye": "Régulier", "Iregilye": "Irrégulier", "Zewo depo": "Zéro dépôt", "Nb kont": "Nb comptes", "Plan": "Plan", "Sou kanè": "Carnet", "Jou peye": "Jours payés", "Depo mwa": "Dépôts mois", "Dènye": "Dernier", "Kategori": "Catégorie",
+  "Okenn kont.": "Aucun compte.", "Regilarite": "Régularité", "Balans sou kanè": "Solde sur carnet", "Depi kanè a fèt": "Ancienneté du carnet", "Kont ouvè kliyan an": "Comptes ouverts du client", "Chèche": "Rechercher",
+  "Non, kont oswa telefòn": "Nom, compte ou téléphone", "Non oswa telefòn": "Nom ou téléphone", "Efase filt yo": "Effacer les filtres", "kont seleksyone": "comptes sélectionnés", "kliyan seleksyone": "clients sélectionnés",
+  "sou kanè": "sur carnet", "Plis pase 0": "Plus de 0", "Mwens pase 3 mwa": "Moins de 3 mois", "3 a 6 mwa": "3 à 6 mois", "6 a 12 mwa": "6 à 12 mois", "Plis pase 1 an": "Plus d'1 an", "1 kont": "1 compte", "2 kont oswa plis": "2 comptes ou plus",
+  "Kredi aktif": "Crédit actif", "San kredi": "Sans crédit", "Kont epay": "Comptes épargne", "Dwe pou mwa a": "Dû pour le mois", "Dwe jiska jodi a": "Dû à ce jour", "Deja bay": "Déjà versé", "Poko bay": "Pas encore versé",
+  "Ajou": "À jour", "Pa ajou": "Pas à jour", "Pa bay menm": "Aucun versement", "Dwe jiska jodi": "Dû à ce jour", "Peye mwa a": "Payé ce mois", "Rete pou peye": "Reste à payer", "kont": "comptes", "Total": "Total",
+  "Rekouvreman · Kredi": "Recouvrement · Crédit", "Dwe a dat": "Dû à date", "Vèsman rate": "Versements manqués", "Jou rate": "Jours manqués", "An reta": "En retard", "Reta grav": "Retard grave", "Peman/jou": "Paiement/jour",
+  "vèsman ki te dwe fèt jiska yè": "versements dus jusqu'à hier", "kredi an reta": "crédits en retard", "vèsman": "versements", "kredi ajou": "crédits à jour", "Okenn kredi.": "Aucun crédit.",
+  // Renouvèlman / TAF
+  "Renouvèlman · Kont epay": "Renouvellement · Comptes épargne", "Renouvèlman · Kredi": "Renouvellement · Crédit", "kont ouvè ki gen balans 0 sou kanè a": "comptes ouverts avec un solde de 0 sur le carnet",
+  "Kont ak balans 0": "Comptes à solde 0", "Resan: 7 dènye jou": "Récent : 7 derniers jours", "dènye tranzaksyon ≤ 7 jou": "dernière transaction ≤ 7 jours", "8 a 30 jou": "8 à 30 jours", "dènye tranzaksyon": "dernière transaction",
+  "Plis pase 30 jou": "Plus de 30 jours", "san tranzaksyon depi lè sa a": "sans transaction depuis", "Ekate (fo alèt)": "Écartées (fausses alertes)", "ap remonte apre 3 jou san depo": "remonte après 3 jours sans dépôt",
+  "Ekate": "Écarter", "Retabli": "Rétablir", "Ekate alèt la": "Écarter l'alerte", "Rezon (opsyonèl)": "Motif (facultatif)", "Anile": "Annuler", "Okenn kont ouvè pa gen balans 0.": "Aucun compte ouvert à solde 0.",
+  "Kredi pre pou renouvle": "Crédits proches du renouvellement", "Toude kondisyon yo": "Les deux conditions", "Toude": "Les deux", "kredi ki pre pou fini": "crédits proches de la fin", "Peman rete": "Paiements restants",
+  "Okenn kredi pa pre pou fini kounye a.": "Aucun crédit proche de la fin pour l'instant.", "Gen kredi": "Avec crédit", "Poko gen kredi": "Sans crédit encore", "Kliyan ki gen kredi an kou": "Clients avec crédit en cours",
+  "Kliyan aktif ki poko gen kredi": "Clients actifs sans crédit", "kliyan aktif": "clients actifs", "Montan prete": "Montant prêté", "Fen": "Fin", "Jou depi kanè a": "Jours depuis le carnet", "Dènye depo": "Dernier dépôt", "Kont ouvè ": "Comptes ouverts ",
+  "Okenn kliyan pa koresponn ak filt yo.": "Aucun client ne correspond aux filtres.",
+  // Asistan
+  "Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:": "Bonjour ! Je peux vous aider à comprendre vos chiffres et à trouver des clients à appeler. Posez-moi une question, ou choisissez-en une :",
+  "Ki kliyan m dwe rele jodi a?": "Quels clients dois-je appeler aujourd'hui ?", "Poukisa rekouvreman m ba konsa?": "Pourquoi mon recouvrement est-il si bas ?", "Ki kredi ki gen plis vèsman rate?": "Quels crédits ont le plus de versements manqués ?",
+  "Ki kliyan ki pre pou renouvle?": "Quels clients sont proches du renouvellement ?", "Kijan m ka rive sou objektif mobilizasyon an?": "Comment atteindre mon objectif de mobilisation ?", "Ekri kesyon ou…": "Écrivez votre question…",
+  "kesyon rete jodi a": "questions restantes aujourd'hui", "Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.": "Les réponses de l'IA peuvent contenir des erreurs : vérifiez les chiffres importants sur la page.",
+  "Istorik": "Historique", "Nouvo": "Nouveau", "Istorik kesyon yo": "Historique des questions", "30 dènye jou yo": "30 derniers jours", "Kontinye konvèsasyon sa a": "Continuer cette conversation", "Pòtfèy": "Portefeuille",
+  "Asistan · tout kesyon yo": "Assistant · toutes les questions", "Kesyon": "Questions", "Moun ki poze kesyon": "Personnes ayant posé des questions", "Erè": "Erreurs", "kesyon ki pa t jwenn repons": "questions sans réponse",
+  "Depans apeprè": "Dépense approximative", "Pa moun": "Par personne", "Moun": "Personne", "Pòtfèy yo gade": "Portefeuilles consultés", "Dènye kesyon": "Dernière question", "Kesyon yo": "Les questions",
+  // Kat ? eksplikasyon, divès
+  "Kisa kat sa a vle di?": "Que signifie cette carte ?", "Klike pou wè lis la": "Cliquez pour voir la liste", "Klike pou triye": "Cliquez pour trier",
+  "Done Airtable (baz mwa a)": "Données Airtable (base du mois)", "mizajou chak 30 minit": "mise à jour toutes les 30 minutes", "tranzaksyon yo antre nan demen, kidonk chif yo rive jiska": "les transactions arrivent le lendemain, donc les chiffres vont jusqu'au",
+};
+Object.assign(FR_PIL, {
+  "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
+  "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
+  "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
+  "Plan Libre": "Plan Libre", "Libre": "Libre", "objektif": "objectif", "mwa a": "du mois", "mwa": "mois", "semèn": "semaine", "Pa gen done.": "Aucune donnée.",
+  "Kantite kont OUVÈ kliyan an genyen": "Nombre de comptes OUVERTS du client", "Kliyan sa a gen": "Ce client a", "kont ouvè": "comptes ouverts", "Sèl kont ouvè kliyan sa a": "Seul compte ouvert de ce client",
+  "Dènye tranzaksyon sou kont lan": "Dernière transaction sur le compte", "Kantite jou depi premye kanè ouvè a te kòmanse": "Nombre de jours depuis le début du premier carnet ouvert",
+});
+Object.assign(FR_PIL, {
+  "Sa tout kont ouvè yo ta dwe depoze pou TOUT mwa a: plan pa jou × jou peman yo (lendi–samdi, san jou ferye), depi 1ye mwa a (oswa depi debi kont lan) jiska dènye jou mwa a.": "Ce que tous les comptes ouverts devraient déposer pour TOUT le mois : plan par jour × jours de paiement (lundi–samedi, hors jours fériés), du 1er du mois (ou depuis l'ouverture du compte) jusqu'au dernier jour du mois.",
+  "Menm kalkil la, men jiska JODI A sèlman: sa kliyan yo te dwe deja depoze depi 1ye mwa a.": "Même calcul, mais seulement jusqu'à AUJOURD'HUI : ce que les clients devaient déjà avoir déposé depuis le 1er du mois.",
+  "Sa kliyan yo depoze mwa a. Pou chak kont, nou pa konte plis pase sa l te dwe jiska jodi a (sa l depoze anplis pa kouvri reta lòt kliyan). Pousantaj = Deja bay ÷ Dwe jiska jodi a.": "Ce que les clients ont déposé ce mois. Pour chaque compte, on ne compte pas plus que ce qu'il devait à ce jour (l'excédent ne couvre pas le retard des autres clients). Pourcentage = Déjà versé ÷ Dû à ce jour.",
+  "Dwe jiska jodi a − Deja bay: kòb ki an reta jodi a. Kont yo se sa ki Pa ajou + Pa bay menm.": "Dû à ce jour − Déjà versé : le montant en retard aujourd'hui. Les comptes sont ceux Pas à jour + Aucun versement.",
+  "Pou chak kont: Dwe pou tout mwa a − tout sa l depoze mwa a. Se sa ki rete pou kolekte d isi fen mwa a pou tout kont yo fini mwa a ajou.": "Pour chaque compte : Dû pour tout le mois − tout ce qu'il a déposé ce mois. C'est ce qui reste à collecter d'ici la fin du mois pour que tous les comptes finissent à jour.",
+  "Kredi ki poko fin peye (rete pou ranbouse > 0) sou kliyan pòtfèy la.": "Crédits pas encore soldés (reste à rembourser > 0) des clients du portefeuille.",
+  "Peman pa jou × jou peman depi debi kredi a jiska YÈ (kalandriye kredi a, san jou ferye), san depase montan total la (kapital + enterè).": "Paiement par jour × jours de paiement depuis le début du crédit jusqu'à HIER (calendrier du crédit, hors jours fériés), sans dépasser le montant total (capital + intérêts).",
+  "Sa kliyan yo peye sou kredi yo (ak peman ki an atant validasyon), san depase sa yo te dwe jiska yè. Pousantaj = Deja peye ÷ Dwe jiska jodi a.": "Ce que les clients ont payé sur leurs crédits (y compris les paiements en attente de validation), sans dépasser ce qu'ils devaient jusqu'à hier. Pourcentage = Déjà payé ÷ Dû à ce jour.",
+  "Dwe jiska jodi a − sa yo peye. Kantite vèsman = vèsman rate ÷ peman pa jou. Se menm «reta» ak app la.": "Dû à ce jour − ce qu'ils ont payé. Nombre de versements = versements manqués ÷ paiement par jour. C'est le même « retard » que dans l'app.",
+  "Tout peman kredi ki fèt depi 1ye mwa a (san sa ki rejte).": "Tous les paiements de crédit effectués depuis le 1er du mois (hors rejetés).",
+  "Kont ki resevwa depo omwen 76% jou peman li te dwe fè depi 1ye mwa a (egz.: 20 jou sou 26). Yon jou konte si gen omwen yon depo jou sa a.": "Comptes ayant reçu un dépôt sur au moins 76 % des jours de paiement dus depuis le 1er du mois (ex. : 20 jours sur 26). Un jour compte s'il y a au moins un dépôt ce jour-là.",
+  "Kont ki resevwa depo, men sou mwens pase 76% jou peman li yo.": "Comptes ayant reçu des dépôts, mais sur moins de 76 % de leurs jours de paiement.",
+  "Kont ki te dwe peye, men ki pa resevwa okenn depo depi 1ye mwa a.": "Comptes qui devaient payer mais n'ont reçu aucun dépôt depuis le 1er du mois.",
+  "Tout kont ouvè ki gen omwen yon jou peman depi 1ye mwa a. «Kliyan san kredi» = kliyan diferan ki pa gen kredi aktif; «balans 0» = kont ki gen 0 G sou kanè a.": "Tous les comptes ouverts ayant au moins un jour de paiement depuis le 1er du mois. « Clients sans crédit » = clients distincts sans crédit actif ; « solde 0 » = comptes avec 0 G sur le carnet.",
+  "Kont ouvè ki gen 0 G sou kanè a: kliyan an ka bezwen renouvle (nouvo sik / nouvo plan).": "Comptes ouverts avec 0 G sur le carnet : le client peut avoir besoin de renouveler (nouveau cycle / nouveau plan).",
+  "Kont ak balans 0 ki te gen yon tranzaksyon nan 7 dènye jou yo (souvan retrè ki mete l a 0).": "Comptes à solde 0 ayant eu une transaction dans les 7 derniers jours (souvent le retrait qui l'a mis à 0).",
+  "Kont ak balans 0 kote dènye tranzaksyon an gen 8 a 30 jou.": "Comptes à solde 0 dont la dernière transaction date de 8 à 30 jours.",
+  "Kont ak balans 0 ki pa gen tranzaksyon depi plis pase 30 jou.": "Comptes à solde 0 sans transaction depuis plus de 30 jours.",
+  "Fo alèt ki retire nan lis la. Yo remonte otomatikman apre 3 jou san depo, oswa si kont lan retounen a 0 apre yon depo.": "Fausses alertes retirées de la liste. Elles reviennent automatiquement après 3 jours sans dépôt, ou si le compte revient à 0 après un dépôt.",
+  "Kredi ki rete 10 peman oswa mwens pou fini, OSWA ki ranbouse omwen 80% montan total la.": "Crédits à qui il reste 10 paiements ou moins, OU remboursés à au moins 80 % du montant total.",
+  "Rete pou ranbouse ÷ peman pa jou ≤ 10.": "Reste à rembourser ÷ paiement par jour ≤ 10.",
+  "Kliyan an peye omwen 80% montan total la (kapital + enterè).": "Le client a payé au moins 80 % du montant total (capital + intérêts).",
+  "Kredi ki respekte toude kondisyon yo an menm tan.": "Crédits remplissant les deux conditions à la fois.",
+  "Taux d'Accès au Financement = kliyan ki gen yon kredi an kou ÷ kliyan aktif (omwen yon tranzaksyon nan 42 dènye jou yo).": "Taux d'Accès au Financement = clients avec un crédit en cours ÷ clients actifs (au moins une transaction dans les 42 derniers jours).",
+  "Kliyan ki gen yon kredi ki poko fin peye e ki poko depase dat fen li.": "Clients ayant un crédit non soldé dont la date de fin n'est pas dépassée.",
+  "Kliyan ki gen yon tranzaksyon nan 42 dènye jou yo, men ki pa gen kredi an kou: se potansyèl pou TAF la.": "Clients ayant une transaction dans les 42 derniers jours mais sans crédit en cours : c'est le potentiel du TAF.",
+  "Kredi ki depase dat fen li epi kliyan an dwe toujou. Li pa konte nan TAF la.": "Crédits dont la date de fin est dépassée et que le client doit encore. Ils ne comptent pas dans le TAF.",
+  "Kantite moun diferan ki gen omwen yon kont (ouvè oswa fèmen) nan pòtfèy ajan an.": "Nombre de personnes distinctes ayant au moins un compte (ouvert ou fermé) dans le portefeuille de l'agent.",
+  "Tout kont epay pòtfèy la, ouvè kou fèmen.": "Tous les comptes épargne du portefeuille, ouverts ou fermés.",
+  "Kont ki pa fèmen: yo nan swivi rekouvreman ak regilarite.": "Comptes non fermés : ils sont suivis en recouvrement et régularité.",
+  "Kont ki fèmen: yo parèt nan istorik kliyan an sèlman.": "Comptes fermés : ils apparaissent uniquement dans l'historique du client.",
+});
+
+const FR_MAP = Object.fromEntries(Object.entries(FR_PIL).filter(([a, b]) => a !== b));
+const FR_RE = new RegExp("(?<![\\p{L}\\p{N}])(" + Object.keys(FR_MAP).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![\\p{L}\\p{N}])", "gu");
+const FR_KACH = new Map();
+function trFr(v) {
+  if (LANG !== "fr" || !v || /^[\s\d.,%G+−\-/:()×÷·→←↻?!]*$/.test(v)) return v;
+  let c = FR_KACH.get(v);
+  if (c == null) { c = v.replace(FR_RE, (m) => FR_MAP[m] ?? m); if (FR_KACH.size > 5000) FR_KACH.clear(); FR_KACH.set(v, c); }
+  return c;
+}
+const TR_ATTR = ["placeholder", "title", "aria-label"];
+function trEl(el) { for (const a of TR_ATTR) { const v = el.getAttribute?.(a); if (v) { const t = trFr(v); if (t !== v) el.setAttribute(a, t); } } }
+function trNod(root) {
+  if (LANG !== "fr" || !root) return;
+  if (root.nodeType === 3) { if (!root.parentElement?.closest(".no-tr,script,style,textarea")) { const t = trFr(root.nodeValue); if (t !== root.nodeValue) root.nodeValue = t; } return; }
+  if (root.nodeType !== 1 || root.closest(".no-tr,script,style,textarea")) return;
+  trEl(root);
+  const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, { acceptNode(n) {
+    if (n.nodeType === 1) { if (n.matches(".no-tr,script,style,textarea")) return NodeFilter.FILTER_REJECT; trEl(n); return NodeFilter.FILTER_SKIP; }
+    return NodeFilter.FILTER_ACCEPT; } });
+  for (let n = w.nextNode(); n; n = w.nextNode()) { const t = trFr(n.nodeValue); if (t !== n.nodeValue) n.nodeValue = t; }
+}
+if (LANG === "fr") {
+  new MutationObserver((ms) => { for (const m of ms) { if (m.type === "characterData") trNod(m.target); else m.addedNodes.forEach(trNod); } })
+    .observe(document.body, { childList: true, subtree: true, characterData: true });
+  window.alert = ((a) => (x) => a(trFr(String(x))))(window.alert);
+}
+const btnLang = () => (TES || LANG_PWOD) ? `<button class="btn sm no-tr" id="b-lang" title="${LANG === "fr" ? "Pase an kreyòl" : "Passer en français"}">${LANG === "fr" ? "KR" : "FR"}</button>` : "";
+document.addEventListener("click", (e) => { if (e.target.closest?.("#b-lang")) { localStorage.setItem("pilotaj-lang", LANG === "fr" ? "ht" : "fr"); location.reload(); } });
 const DESIGN_PWOD = true; // nouvo design (v2): tès sèlman jiskaske li pase an prod
 const V2 = TES || DESIGN_PWOD;
 if (V2) document.body.classList.add("v2");
@@ -357,7 +507,7 @@ function dekonekte() { document.getElementById("as-b")?.remove(); document.getEl
 // ---------- Koneksyon ----------
 function pajKonekte(mesaj = "") {
   dwatLakay();
-  $dwat.innerHTML = "";
+  $dwat.innerHTML = btnLang();
   $app.innerHTML = `<form class="kat kon" id="f">
     <h1>Système de pilotage</h1><p class="mut sm" style="margin:0">Konekte pou w wè kote w ye sou objektif ou yo.</p>
     <label for="idan">Telefòn (8 chif)</label><input id="idan" name="idan" inputmode="numeric" autocomplete="username" required>
@@ -497,7 +647,7 @@ const FICH = () => TES || FICH_PWOD;
 let FK = { k: null, d: null, p: null }; // kach fich kliyan an
 const fichPers = () => { const m = location.hash.match(/^#fich\/(.+)$/); if (!m) return null; const p = decodeURIComponent(m[1]); return /^[0-9a-f-]{36}$/i.test(p) || persAt(p) ? p : null; };
 // Non kliyan an → lyen pou louvri fich li
-const lk = (pers, non) => (FICH() && pers && (/^[0-9a-f-]{36}$/i.test(pers) || (persAt(pers) && (TES || ATF_PWOD))) ? `<a class="lk" href="#fich/${h(encodeURIComponent(pers))}">${h(non)}</a>` : h(non));
+const lk = (pers, non) => (FICH() && pers && (/^[0-9a-f-]{36}$/i.test(pers) || (persAt(pers) && (TES || ATF_PWOD))) ? `<a class="lk no-tr" href="#fich/${h(encodeURIComponent(pers))}">${h(non)}</a>` : `<span class="no-tr">${h(non)}</span>`);
 const ONGLE_PWOD = true; // nouvo onglè yo: tès sèlman jiskaske yo pase an prod
 const SEY_REG = 76; // % jou peman yo: kliyan regilye
 let DET = { k: null, d: null, p: null }; // detay kont yo pou ajan ki chwazi a (kach)
@@ -791,7 +941,7 @@ function panFich(D, pers, F) {
   const fil = DET.fk2 || "", txs = (F.tx || []).filter((t) => !fil || t.id === fil);
   const etaKr = (x) => Number(x.rete) <= 0 ? '<span class="chip c-mut">Fini</span>' : x.fin && x.fin < D.jodi ? '<span class="chip c-wouj">Kreyans dout</span>' : '<span class="chip c-vet">An kou</span>';
   return `<div class="ba noprint"><button class="btn sm" id="b-tounen">← Retounen</button><a class="btn sm" href="#fich">Lòt kliyan</a><span style="margin-left:auto">${btnPr}</span></div>
-    <div class="kat fich-t">${M.foto ? `<button type="button" class="ava gwo foto" id="b-foto" title="Gade foto a an gran" aria-label="Gade foto ${h(M.non || "")}"><img src="${h(M.foto)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.outerHTML='<span class=&quot;ava gwo&quot; aria-hidden=&quot;true&quot;>${ini}</span>'"></button>` : `<span class="ava gwo" aria-hidden="true">${ini}</span>`}<div class="fich-n"><h2>${h(M.non || "—")}</h2>
+    <div class="kat fich-t">${M.foto ? `<button type="button" class="ava gwo foto" id="b-foto" title="Gade foto a an gran" aria-label="Gade foto ${h(M.non || "")}"><img src="${h(M.foto)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.outerHTML='<span class=&quot;ava gwo&quot; aria-hidden=&quot;true&quot;>${ini}</span>'"></button>` : `<span class="ava gwo" aria-hidden="true">${ini}</span>`}<div class="fich-n"><h2 class="no-tr">${h(M.non || "—")}</h2>
       <span class="mut">${ks.length} kont nan pòtfèy la · ${ouv} ouvè${krKou.length ? ` · ${krKou.length} kredi an kou` : ""}</span></div>
       <div class="fich-e">${enf}</div></div>
     ${krKou.length ? `<div class="kr-k">${krKou.map((x) => { const tot = Number(x.fin_m) || 0, pp = tot > 0 ? Math.min(100, (Number(x.peye) || 0) / tot * 100) : 0, nr = Number(x.jou) > 0 ? Math.ceil(Number(x.rete) / Number(x.jou)) : null, dout = x.fin && x.fin < D.jodi;
@@ -1042,8 +1192,8 @@ function asistanIstorikHtml() {
   let jou = "";
   return AS.ist.map((x, i) => { const d = new Date(x.created_at), j = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Port-au-Prince" });
     const tet = j !== jou ? `<div class="as-j">${h(j)}</div>` : ""; jou = j;
-    return `${tet}<details class="as-h"><summary><span>${h(x.kesyon)}</span><small>${h(d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Port-au-Prince" }))}</small></summary>
-      <div class="as-hr">${mdLeje(x.repons || "")}</div><div class="as-hb"><button type="button" class="btn sm" data-rep="${i}">Kontinye konvèsasyon sa a</button><button type="button" class="btn sm" data-hpdf="${i}">⤓ PDF</button></div></details>`; }).join("");
+    return `${tet}<details class="as-h"><summary><span class="no-tr">${h(x.kesyon)}</span><small>${h(d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Port-au-Prince" }))}</small></summary>
+      <div class="as-hr no-tr">${mdLeje(x.repons || "")}</div><div class="as-hb"><button type="button" class="btn sm" data-rep="${i}">Kontinye konvèsasyon sa a</button><button type="button" class="btn sm" data-hpdf="${i}">⤓ PDF</button></div></details>`; }).join("");
 }
 function asistanRann(rapid) {
   const p = document.getElementById("as-p"); if (!p) return;
@@ -1066,7 +1216,7 @@ function asistanRann(rapid) {
   }
   const nonA = document.querySelector(".tb h1")?.textContent || "";
   p.innerHTML = `<header><div><b>Asistan</b><small>Pòtfèy ${h(nonA)} · AI</small></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
-    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}">${m.role === "user" ? h(m.text) : mdLeje(m.text)}${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
+    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
       ${AS.ap ? `<div class="as-m a as-ap"><i></i><i></i><i></i></div>` : ""}</div>
     <form id="as-f"><textarea id="as-q" rows="2" maxlength="1000" placeholder="Ekri kesyon ou…" ${AS.ap ? "disabled" : ""}></textarea><button class="btn pri" ${AS.ap ? "disabled" : ""} aria-label="Voye">➤</button></form>
     <footer>${AS.rete != null ? `${AS.rete} kesyon rete jodi a · ` : ""}Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>`;
@@ -1088,7 +1238,7 @@ async function voyeAsistan(t) {
   // Repons lan rive an «streaming»: tèks la parèt piti piti
   const m = { role: "assistant", text: "" };
   try {
-    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-objektif-sesyon": sesyon }, body: JSON.stringify({ aksyon: "asistan", kesyon: t, istorik: ist, ...(sib ? { sib } : {}) }) });
+    const r = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json", "x-objektif-sesyon": sesyon }, body: JSON.stringify({ aksyon: "asistan", kesyon: t, istorik: ist, lang: LANG, ...(sib ? { sib } : {}) }) });
     if (!(r.headers.get("content-type") || "").includes("event-stream")) {
       const j = await r.json().catch(() => ({}));
       if (r.status === 401) { dekonekte(); return; }
@@ -1139,8 +1289,8 @@ async function rannAsAdmin(pan, rechaje) {
     ${[...pa].sort((a, b) => b[1].n - a[1].n).map(([n, o]) => `<tr><td><a class="lk" href="#asadmin" data-am="${h(n)}">${h(n || "?")}</a></td><td>${h([...o.sib].join(", ") || "—")}</td><td class="n">${o.n}</td><td class="n">${o.e || "—"}</td><td class="n">$${o.usd.toFixed(2)}</td><td data-v="${h(o.d)}">${h(dt(o.d))}</td></tr>`).join("") || `<tr><td colspan="6" class="mut">Pa gen kesyon nan peryòd sa a.</td></tr>`}</tbody></table></div>
     <div class="sek-h" style="margin-top:28px"><h2>Kesyon yo${ASA.moun ? ` · ${h(ASA.moun)} <a href="#asadmin" class="sm" data-am="">(tout moun)</a>` : ""}</h2><span class="mut sm">${vi.length} kesyon</span></div>
     <div class="ba"><input id="asa-q" type="search" placeholder="Chèche nan kesyon yo, repons yo oswa non pòtfèy la" value="${h(ASA.q)}"></div>
-    <div class="asa-l">${vi.slice(0, 300).map((x) => `<details class="kat asa-i${x.ere ? " e" : ""}"><summary><div><b>${h(x.kesyon || "")}</b><small>${h(x.kiyes_non || "?")}${x.sib_non && x.sib_non !== x.kiyes_non ? ` · pòtfèy ${h(x.sib_non)}` : ""} · ${h(dt(x.created_at))}${x.ere ? ' · <span class="err-t">erè</span>' : ""}</small></div><span class="mut sm">${x.tok_sòti ? `${x.tok_sòti} tok · $${koutUsd(x).toFixed(3)}` : ""}</span></summary>
-      <div class="asa-r">${x.ere ? `<p class="err-t">${h(x.ere)}</p>` : x.repons ? mdLeje(x.repons) : '<p class="mut">Repons lan pa t anrejistre (kesyon anvan jounal repons yo).</p>'}</div></details>`).join("") || `<div class="kat"><p class="mut">Okenn kesyon pa koresponn.</p></div>`}</div>
+    <div class="asa-l">${vi.slice(0, 300).map((x) => `<details class="kat asa-i${x.ere ? " e" : ""}"><summary><div><b class="no-tr">${h(x.kesyon || "")}</b><small>${h(x.kiyes_non || "?")}${x.sib_non && x.sib_non !== x.kiyes_non ? ` · pòtfèy ${h(x.sib_non)}` : ""} · ${h(dt(x.created_at))}${x.ere ? ' · <span class="err-t">erè</span>' : ""}</small></div><span class="mut sm">${x.tok_sòti ? `${x.tok_sòti} tok · $${koutUsd(x).toFixed(3)}` : ""}</span></summary>
+      <div class="asa-r no-tr">${x.ere ? `<p class="err-t">${h(x.ere)}</p>` : x.repons ? mdLeje(x.repons) : '<p class="mut">Repons lan pa t anrejistre (kesyon anvan jounal repons yo).</p>'}</div></details>`).join("") || `<div class="kat"><p class="mut">Okenn kesyon pa koresponn.</p></div>`}</div>
     <p class="mut sm not">Depans lan se yon estimasyon (Claude Opus 5.6: $4 / milyon token antre, $20 / milyon token sòti, $0.20 / milyon token nan kach). Gade fakti egzak la sou platform.claude.com.</p>`;
   pan.querySelectorAll("[data-aj]").forEach((b) => (b.onclick = () => { ASA.jou = +b.dataset.aj; rannAsAdmin(pan); }));
   pan.querySelectorAll("[data-am]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); ASA.moun = a.dataset.am; rannAsAdmin(pan); }));
@@ -1281,7 +1431,7 @@ function aplikeTri(rasin, pre) {
 async function paj() {
   if (!sesyon) return pajKonekte();
   const tet = () => {
-    $dwat.innerHTML = `${mwen?.admin ? `<button class="btn sm" id="b-adm">Ajan Airtable</button>` : ""}<button class="btn sm" id="b-rf" aria-label="Rafrechi" title="Rafrechi">↻</button><button class="btn sm" id="b-dek">Dekonekte</button>`;
+    $dwat.innerHTML = `${btnLang()}${mwen?.admin ? `<button class="btn sm" id="b-adm">Ajan Airtable</button>` : ""}<button class="btn sm" id="b-rf" aria-label="Rafrechi" title="Rafrechi">↻</button><button class="btn sm" id="b-dek">Dekonekte</button>`;
     document.getElementById("b-dek").onclick = dekonekte;
     document.getElementById("b-rf").onclick = () => { DET = { k: null, d: null, p: null }; FK = { k: null, d: null, p: null }; paj(); };
     if (mwen?.admin) document.getElementById("b-adm").onclick = admin;
@@ -1309,7 +1459,7 @@ async function paj() {
   const kat = { mobilizasyon: () => katMob(res.mobilizasyon, x), kliyan_nouvo: () => katNouvo(res.kliyan_nouvo, x), rekouvreman: () => katRek(res.rekouvreman) };
   AJAN_SOUS = ajan.sous;
   const tetAjan = `<div class="ajan"><span class="ava" aria-hidden="true">${h((ajan.non || "?")[0].toUpperCase())}</span>
-      <div><h1>${h(ajan.non)}</h1><span class="mut sm">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>${chwa}</div>`;
+      <div><h1 class="no-tr">${h(ajan.non)}</h1><span class="mut sm">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>${chwa}</div>`;
   METRIK_H = `<div class="sek-h"><h2>Objektif mwa a</h2><span class="mut sm">${x.jPase}/${x.jTotal} jou travay</span></div>
     <div class="mg">${x.aktif.map((k) => kat[k]()).join("")}</div>
     ${d.potfey ? `<h3 class="h3">Pòtfèy la</h3>${katPotfey(d.potfey, x)}` : ""}
@@ -1323,7 +1473,7 @@ async function paj() {
     $app.innerHTML = `<div class="shell"><aside class="sb"><div class="sb-br"><img src="../ikon-blan.png" alt=""><div><b>Bwat Sekrèm</b><small>Système de pilotage${TES ? '<span class="tes-b">TÈS</span>' : ""}</small></div></div>
         <div class="sb-t">Meni</div>${nav}
         <div class="sb-ft"><span class="ava" aria-hidden="true">${ini(mwen?.non)}</span><div><b>${h(mwen?.non || "")}</b><small>${mwen?.admin ? "Administratè" : "Ajan"}</small></div><button id="b-dek2" title="Dekonekte">Sòti</button></div></aside>
-      <div class="ct"><header class="tb"><span class="ava" aria-hidden="true">${ini(ajan.non)}</span><div><h1>${h(ajan.non)}</h1><span class="mut">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>
+      <div class="ct"><header class="tb"><span class="ava" aria-hidden="true">${ini(ajan.non)}</span><div><h1 class="no-tr">${h(ajan.non)}</h1><span class="mut">${at ? `Done Airtable · jiska ${datFr(x.jodi)}` : `Done app la · ${datFr(x.jodi)}`}</span></div>
         <div class="tb-a" id="tb-a">${chwa}</div></header><section id="pan"></section></div></div>`;
     document.getElementById("tb-a").appendChild($dwat); document.body.classList.add("lg");
     document.getElementById("b-dek2").onclick = dekonekte;

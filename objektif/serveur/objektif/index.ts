@@ -521,7 +521,7 @@ Deno.serve(async (req) => {
               model: ASISTAN_MODEL, max_tokens: 4000,
               betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
               output_config: { effort: "low" },
-              system: [{ type: "text", text: ASISTAN_SISTEM, cache_control: { type: "ephemeral" } },
+              system: [{ type: "text", text: ASISTAN_SISTEM + (b.lang === "fr" ? "\n\nIMPORTANT : l'utilisateur a choisi le français. Réponds toujours en français (garde les noms, numéros de compte et montants tels quels ; écris « écart » pour « eka »)." : ""), cache_control: { type: "ephemeral" } },
                 { type: "text", text: "DONE PÒTFÈY LA:\n" + ktx, cache_control: { type: "ephemeral" } }],
               messages: [...ist, { role: "user", content: kesyon }],
             } as any);
