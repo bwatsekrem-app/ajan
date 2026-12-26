@@ -397,7 +397,7 @@ const FR_PIL = {
   "Kliyan aktif ki poko gen kredi": "Clients actifs sans crédit", "kliyan aktif": "clients actifs", "Montan prete": "Montant prêté", "Fen": "Fin", "Jou depi kanè a": "Jours depuis le carnet", "Dènye depo": "Dernier dépôt", "Kont ouvè ": "Comptes ouverts ",
   "Okenn kliyan pa koresponn ak filt yo.": "Aucun client ne correspond aux filtres.",
   // Asistan
-  "Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:": "Bonjour ! Je peux vous aider à comprendre vos chiffres et à trouver des clients à appeler. Posez-moi une question, ou choisissez-en une :",
+  "Bonjou! Mwen se Kofi. Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:": "Bonjour ! Je suis Kofi. Je peux vous aider à comprendre vos chiffres et à trouver des clients à appeler. Posez-moi une question, ou choisissez-en une :",
   "Ki kliyan m dwe rele jodi a?": "Quels clients dois-je appeler aujourd'hui ?", "Poukisa rekouvreman m ba konsa?": "Pourquoi mon recouvrement est-il si bas ?", "Ki kredi ki gen plis vèsman rate?": "Quels crédits ont le plus de versements manqués ?",
   "Ki kliyan ki pre pou renouvle?": "Quels clients sont proches du renouvellement ?", "Kijan m ka rive sou objektif mobilizasyon an?": "Comment atteindre mon objectif de mobilisation ?", "Ekri kesyon ou…": "Écrivez votre question…",
   "kesyon rete jodi a": "questions restantes aujourd'hui", "Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.": "Les réponses de l'IA peuvent contenir des erreurs : vérifiez les chiffres importants sur la page.",
@@ -429,6 +429,7 @@ Object.assign(FR_PIL, {
   "Ap kalkile chif ajan ekip la… (ajan Airtable yo ka pran kèk segonn)": "Calcul des chiffres des agents de l'équipe… (les agents Airtable peuvent prendre quelques secondes)",
   "kapasite jistifye ✓": "capacité justifiée ✓", "wouj sou": "rouge sur", "pa peye anyen": "aucun paiement", "Chif pa disponib pou:": "Chiffres indisponibles pour :",
   "Vèt ≥": "Vert ≥", "Jòn ≥": "Jaune ≥",
+  "Kofi · tout kesyon yo": "Kofi · toutes les questions", "Repons Kofi": "Réponse de Kofi", "Louvri Kofi": "Ouvrir Kofi", "Kofi · pòtfèy": "Kofi · portefeuille",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
   "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
@@ -657,7 +658,7 @@ const IK = {
   renouvel: '<path d="M20 11a8 8 0 0 0-14.5-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.6L20 16M20 20v-4h-4"/>',
   ekip: '<circle cx="8" cy="8" r="3"/><circle cx="16.5" cy="9" r="2.5"/><path d="M2.5 19c.6-3 2.8-4.8 5.5-4.8s4.9 1.8 5.5 4.8M14 14.6c.8-.4 1.6-.6 2.5-.6 2.3 0 4.1 1.5 4.6 4"/>',
   fich: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6"/>' };
-const TABS = [["metrik", "Metrik"], ["ekip", "Tablo ekip"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Asistan · admin"]];
+const TABS = [["metrik", "Metrik"], ["ekip", "Tablo ekip"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Kofi · admin"]];
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
@@ -1239,11 +1240,11 @@ function asistanMonte() {
   const k = JSON.stringify(sib || null);
   if (AS.k !== k) { let msg = []; try { msg = JSON.parse(localStorage.getItem(KLE + "-as-" + k) || "[]"); } catch { msg = []; } AS = { k, msg, rete: null, ap: false, vi: "chat" }; }
   if (!document.getElementById("as-b")) {
-    const b = document.createElement("button"); b.id = "as-b"; b.className = "as-b noprint"; b.type = "button"; b.setAttribute("aria-label", "Louvri asistan an");
-    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg><span>Asistan</span>`;
+    const b = document.createElement("button"); b.id = "as-b"; b.className = "as-b noprint"; b.type = "button"; b.setAttribute("aria-label", "Louvri Kofi");
+    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg><span>Kofi</span>`;
     b.onclick = () => { const p = document.getElementById("as-p"); p.hidden = !p.hidden; if (!p.hidden) document.getElementById("as-q").focus(); };
     document.body.appendChild(b);
-    const p = document.createElement("section"); p.id = "as-p"; p.className = "as-p noprint"; p.hidden = true; p.setAttribute("aria-label", "Asistan");
+    const p = document.createElement("section"); p.id = "as-p"; p.className = "as-p noprint"; p.hidden = true; p.setAttribute("aria-label", "Kofi");
     document.body.appendChild(p);
   }
   asistanRann();
@@ -1253,7 +1254,7 @@ function asistanPdf(pè, tit) {
   const w = window.open("", "_blank"); if (!w) return alert("Navigatè a bloke fenèt la. Pèmèt «pop-up» pou paj sa a.");
   const nonA = document.querySelector(".tb h1")?.textContent || "", logo = new URL("../logo-koule.png", location.href).href;
   const jodi = new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "America/Port-au-Prince" });
-  w.document.write(`<!doctype html><html lang="ht"><head><meta charset="utf-8"><title>${h(tit || "Asistan · Bwat Sekrèm")}</title><style>
+  w.document.write(`<!doctype html><html lang="ht"><head><meta charset="utf-8"><title>${h(tit || "Kofi · Bwat Sekrèm")}</title><style>
     @page { size: A4; margin: 16mm 15mm; }
     body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #0f1b33; font-size: 12px; line-height: 1.5; margin: 0; }
     header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0b1f44; padding-bottom: 10px; margin-bottom: 16px; }
@@ -1264,7 +1265,7 @@ function asistanPdf(pè, tit) {
     .a { padding: 2px 12px 6px; } .a p { margin: 0 0 6px; } .a ul { margin: 4px 0 8px; padding-left: 20px; }
     footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #e3e8f0; color: #64748b; font-size: 10px; }
   </style></head><body>
-    <header><img src="${h(logo)}" alt="Bwat Sekrèm"><div><b>Asistan · pòtfèy ${h(nonA)}</b><small>${h(jodi)}</small></div></header>
+    <header><img src="${h(logo)}" alt="Bwat Sekrèm"><div><b>Kofi · pòtfèy ${h(nonA)}</b><small>${h(jodi)}</small></div></header>
     <h1>${h(tit || "Konvèsasyon ak asistan an")}</h1>
     ${pè.map((x) => `<div class="q">${h(x.q || "")}${x.le ? `<small>${h(x.le)}</small>` : ""}</div><div class="a">${mdLeje(x.r || "")}</div>`).join("")}
     <footer>Dokiman sa a soti nan asistan AI paj Objektif Bwat Sekrèm. Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>
@@ -1297,7 +1298,7 @@ function asistanRann(rapid) {
       <div class="as-l">${asistanIstorikHtml()}</div>`;
     document.getElementById("as-x").onclick = () => { p.hidden = true; };
     document.getElementById("as-c").onclick = () => { AS.vi = "chat"; asistanRann(); };
-    p.querySelectorAll("[data-hpdf]").forEach((b) => (b.onclick = () => { const x = AS.ist[+b.dataset.hpdf]; asistanPdf([{ q: x.kesyon, r: x.repons, le: new Date(x.created_at).toLocaleString("fr-FR", { timeZone: "America/Port-au-Prince" }) }], "Repons asistan an"); }));
+    p.querySelectorAll("[data-hpdf]").forEach((b) => (b.onclick = () => { const x = AS.ist[+b.dataset.hpdf]; asistanPdf([{ q: x.kesyon, r: x.repons, le: new Date(x.created_at).toLocaleString("fr-FR", { timeZone: "America/Port-au-Prince" }) }], "Repons Kofi"); }));
     p.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { const x = AS.ist[+b.dataset.rep]; AS.msg = [{ role: "user", text: x.kesyon }, { role: "assistant", text: x.repons }]; AS.vi = "chat"; asistanRann(); document.getElementById("as-q")?.focus(); }));
     return;
   }
@@ -1309,8 +1310,8 @@ function asistanRann(rapid) {
     el.innerHTML = mdLeje(d.text); l.scrollTop = l.scrollHeight; return;
   }
   const nonA = document.querySelector(".tb h1")?.textContent || "";
-  p.innerHTML = `<header><div><b>Asistan</b><small>Pòtfèy ${h(nonA)} · AI</small></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
-    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
+  p.innerHTML = `<header><div><b>Kofi</b><small>Pòtfèy ${h(nonA)} · AI</small></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
+    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen se Kofi. Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
       ${AS.ap ? `<div class="as-m a as-ap"><i></i><i></i><i></i></div>` : ""}</div>
     <form id="as-f"><textarea id="as-q" rows="2" maxlength="1000" placeholder="Ekri kesyon ou…" ${AS.ap ? "disabled" : ""}></textarea><button class="btn pri" ${AS.ap ? "disabled" : ""} aria-label="Voye">➤</button></form>
     <footer>${AS.rete != null ? `${AS.rete} kesyon rete jodi a · ` : ""}Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>`;
@@ -1318,7 +1319,7 @@ function asistanRann(rapid) {
   document.getElementById("as-x").onclick = () => { p.hidden = true; };
   document.getElementById("as-i").onclick = asistanIstorik;
   const bp = document.getElementById("as-pdf"); if (bp) bp.onclick = () => asistanPdf(asPè(), "Konvèsasyon ak asistan an");
-  p.querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => { const i = +b.dataset.pdf; asistanPdf([{ q: AS.msg[i - 1].text, r: AS.msg[i].text }], "Repons asistan an"); }));
+  p.querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => { const i = +b.dataset.pdf; asistanPdf([{ q: AS.msg[i - 1].text, r: AS.msg[i].text }], "Repons Kofi"); }));
   const bn = document.getElementById("as-n"); if (bn) bn.onclick = () => { if (AS.ap) return; AS.msg = []; asistanRann(); };
   p.querySelectorAll("[data-q]").forEach((x) => (x.onclick = () => voyeAsistan(x.dataset.q)));
   const q = document.getElementById("as-q");
@@ -1372,7 +1373,7 @@ async function rannAsAdmin(pan, rechaje) {
   const pa = new Map(); for (const x of L) { const o = pa.get(x.kiyes_non) || { n: 0, e: 0, usd: 0, d: x.created_at, sib: new Set() }; o.n++; if (x.ere) o.e++; o.usd += koutUsd(x); if (x.sib_non) o.sib.add(x.sib_non); pa.set(x.kiyes_non, o); }
   const usd = L.reduce((a, x) => a + koutUsd(x), 0), er = L.filter((x) => x.ere).length;
   const dt = (iso) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Port-au-Prince" });
-  pan.innerHTML = `${tetPan("Asistan · tout kesyon yo", `${ASA.jou === 1 ? "jodi a / 24 dènye è" : ASA.jou + " dènye jou"}`)}
+  pan.innerHTML = `${tetPan("Kofi · tout kesyon yo", `${ASA.jou === 1 ? "jodi a / 24 dènye è" : ASA.jou + " dènye jou"}`)}
     <div class="tab-n">${[1, 7, 30, 90].map((j) => `<button aria-pressed="${ASA.jou === j}" data-aj="${j}">${j === 1 ? "24 è" : j + " jou"}</button>`).join("")}<span style="margin-left:auto"><button class="btn sm" id="asa-r">↻ Rafrechi</button> ${btnPr}</span></div>
     <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Kesyon</span><b>${L.length}</b><span>${L.length >= 1000 ? "1 000 dènye yo" : "nan peryòd la"}</span></div>
       <div class="kat" style="--k:var(--vet)"><span>Moun ki poze kesyon</span><b>${pa.size}</b></div>
