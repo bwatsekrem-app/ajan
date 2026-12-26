@@ -90,7 +90,8 @@
   .as-h summary { display: flex; justify-content: space-between; gap: 10px; padding: 10px 12px; cursor: pointer; font-weight: 600; font-size: .9rem; list-style: none; } .as-h summary::-webkit-details-marker { display: none; }
   .as-h summary small { color: #64748b; font-weight: 500; white-space: nowrap; } .as-h[open] summary { border-bottom: 1px solid #eef1f6; }
   .as-hr { padding: 10px 12px; font-size: .9rem; line-height: 1.5; } .as-hr p { margin: 0 0 6px; } .as-hr ul { margin: 4px 0; padding-left: 18px; }
-  .as-h .btn { margin: 0 12px 12px; }
+  .as-hb { display: flex; gap: 8px; padding: 0 12px 12px; }
+  .as-pm { display: inline-block; margin-top: 8px; border: 1px solid #cfd7e4; background: #f8fafc; color: #334155; border-radius: 8px; padding: 3px 9px; font-size: .75rem; font-weight: 600; cursor: pointer; } .as-pm:hover { border-color: #1d4ed8; color: #1d4ed8; }
   .as-p header small { display: block; color: #9fb0cc; font-size: .75rem; } .as-x { background: none; border: 0; color: #fff; font-size: 1.5rem; cursor: pointer; line-height: 1; }
   .as-l { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #f6f8fb; }
   .as-m { max-width: 92%; padding: 12px 14px; border-radius: 12px; font-size: .95rem; line-height: 1.5; }
@@ -907,6 +908,31 @@ function asistanMonte() {
   }
   asistanRann();
 }
+// PDF: yon dokiman pwòp nan yon nouvo fenèt, epi «Enregistrer en PDF» nan fenèt enpresyon an
+function asistanPdf(pè, tit) {
+  const w = window.open("", "_blank"); if (!w) return alert("Navigatè a bloke fenèt la. Pèmèt «pop-up» pou paj sa a.");
+  const nonA = document.querySelector(".tb h1")?.textContent || "", logo = new URL("../logo-koule.png", location.href).href;
+  const jodi = new Date().toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short", timeZone: "America/Port-au-Prince" });
+  w.document.write(`<!doctype html><html lang="ht"><head><meta charset="utf-8"><title>${h(tit || "Asistan · Bwat Sekrèm")}</title><style>
+    @page { size: A4; margin: 16mm 15mm; }
+    body { font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #0f1b33; font-size: 12px; line-height: 1.5; margin: 0; }
+    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #0b1f44; padding-bottom: 10px; margin-bottom: 16px; }
+    header img { height: 34px; } header div { text-align: right; } header b { display: block; font-size: 14px; } header small { color: #64748b; }
+    h1 { font-size: 16px; margin: 0 0 14px; }
+    .q { margin: 18px 0 6px; padding: 8px 12px; background: #eef3ff; border-left: 4px solid #1d4ed8; border-radius: 4px; font-weight: 600; break-inside: avoid; }
+    .q small { display: block; font-weight: 400; color: #64748b; font-size: 10px; }
+    .a { padding: 2px 12px 6px; } .a p { margin: 0 0 6px; } .a ul { margin: 4px 0 8px; padding-left: 20px; }
+    footer { margin-top: 24px; padding-top: 8px; border-top: 1px solid #e3e8f0; color: #64748b; font-size: 10px; }
+  </style></head><body>
+    <header><img src="${h(logo)}" alt="Bwat Sekrèm"><div><b>Asistan · pòtfèy ${h(nonA)}</b><small>${h(jodi)}</small></div></header>
+    <h1>${h(tit || "Konvèsasyon ak asistan an")}</h1>
+    ${pè.map((x) => `<div class="q">${h(x.q || "")}${x.le ? `<small>${h(x.le)}</small>` : ""}</div><div class="a">${mdLeje(x.r || "")}</div>`).join("")}
+    <footer>Dokiman sa a soti nan asistan AI paj Objektif Bwat Sekrèm. Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>
+    <script>window.onload = () => setTimeout(() => window.print(), 300);<\/script></body></html>`);
+  w.document.close();
+}
+// Pè kesyon/repons nan chat la
+const asPè = () => { const l = [], m = AS.msg.filter((x) => !x.ere); for (let i = 0; i < m.length; i++) if (m[i].role === "user") l.push({ q: m[i].text, r: m[i + 1]?.role === "assistant" ? m[i + 1].text : "" }); return l.filter((x) => x.r); };
 const asSove = () => { try { localStorage.setItem(KLE + "-as-" + AS.k, JSON.stringify(AS.msg.filter((m) => !m.ere).slice(-20))); } catch {} };
 async function asistanIstorik() {
   AS.vi = "istorik"; AS.ist = null; asistanRann();
@@ -921,7 +947,7 @@ function asistanIstorikHtml() {
   return AS.ist.map((x, i) => { const d = new Date(x.created_at), j = d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "America/Port-au-Prince" });
     const tet = j !== jou ? `<div class="as-j">${h(j)}</div>` : ""; jou = j;
     return `${tet}<details class="as-h"><summary><span>${h(x.kesyon)}</span><small>${h(d.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "America/Port-au-Prince" }))}</small></summary>
-      <div class="as-hr">${mdLeje(x.repons || "")}</div><button type="button" class="btn sm" data-rep="${i}">Kontinye konvèsasyon sa a</button></details>`; }).join("");
+      <div class="as-hr">${mdLeje(x.repons || "")}</div><div class="as-hb"><button type="button" class="btn sm" data-rep="${i}">Kontinye konvèsasyon sa a</button><button type="button" class="btn sm" data-hpdf="${i}">⤓ PDF</button></div></details>`; }).join("");
 }
 function asistanRann(rapid) {
   const p = document.getElementById("as-p"); if (!p) return;
@@ -931,6 +957,7 @@ function asistanRann(rapid) {
       <div class="as-l">${asistanIstorikHtml()}</div>`;
     document.getElementById("as-x").onclick = () => { p.hidden = true; };
     document.getElementById("as-c").onclick = () => { AS.vi = "chat"; asistanRann(); };
+    p.querySelectorAll("[data-hpdf]").forEach((b) => (b.onclick = () => { const x = AS.ist[+b.dataset.hpdf]; asistanPdf([{ q: x.kesyon, r: x.repons, le: new Date(x.created_at).toLocaleString("fr-FR", { timeZone: "America/Port-au-Prince" }) }], "Repons asistan an"); }));
     p.querySelectorAll("[data-rep]").forEach((b) => (b.onclick = () => { const x = AS.ist[+b.dataset.rep]; AS.msg = [{ role: "user", text: x.kesyon }, { role: "assistant", text: x.repons }]; AS.vi = "chat"; asistanRann(); document.getElementById("as-q")?.focus(); }));
     return;
   }
@@ -942,14 +969,16 @@ function asistanRann(rapid) {
     el.innerHTML = mdLeje(d.text); l.scrollTop = l.scrollHeight; return;
   }
   const nonA = document.querySelector(".tb h1")?.textContent || "";
-  p.innerHTML = `<header><div><b>Asistan</b><small>Pòtfèy ${h(nonA)} · AI</small></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
-    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
+  p.innerHTML = `<header><div><b>Asistan</b><small>Pòtfèy ${h(nonA)} · AI</small></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
+    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}">${m.role === "user" ? h(m.text) : mdLeje(m.text)}${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
       ${AS.ap ? `<div class="as-m a as-ap"><i></i><i></i><i></i></div>` : ""}</div>
     <form id="as-f"><textarea id="as-q" rows="2" maxlength="1000" placeholder="Ekri kesyon ou…" ${AS.ap ? "disabled" : ""}></textarea><button class="btn pri" ${AS.ap ? "disabled" : ""} aria-label="Voye">➤</button></form>
     <footer>${AS.rete != null ? `${AS.rete} kesyon rete jodi a · ` : ""}Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>`;
   const l = document.getElementById("as-l"); l.scrollTop = l.scrollHeight;
   document.getElementById("as-x").onclick = () => { p.hidden = true; };
   document.getElementById("as-i").onclick = asistanIstorik;
+  const bp = document.getElementById("as-pdf"); if (bp) bp.onclick = () => asistanPdf(asPè(), "Konvèsasyon ak asistan an");
+  p.querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => { const i = +b.dataset.pdf; asistanPdf([{ q: AS.msg[i - 1].text, r: AS.msg[i].text }], "Repons asistan an"); }));
   const bn = document.getElementById("as-n"); if (bn) bn.onclick = () => { if (AS.ap) return; AS.msg = []; asistanRann(); };
   p.querySelectorAll("[data-q]").forEach((x) => (x.onclick = () => voyeAsistan(x.dataset.q)));
   const q = document.getElementById("as-q");
