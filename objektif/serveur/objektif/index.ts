@@ -164,7 +164,7 @@ async function detaySb(sib: { uid: string; sevis: string }) {
     const jouDwe = dwe ? joursPeman(dMwa, jodi, k.jp, feries) : 0, prevu = jouDwe * k.pj;
     const total = k.swiv && k.pj > 0 && dMwa <= mwaFen ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
     return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, sol: i.sol ?? null, ek: i.ek ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
-      fenmen: !k.swiv, denye: i.denye ?? null, jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
+      fenmen: !k.swiv, denye: i.denye ?? null, ddepo: i.ddepo ?? null, jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
   });
   // Rekouvreman kredi: vèsman ki te dwe fèt jiska yè (kalandriye kredi a, san jou ferye), mwens sa ki peye (ak sa ki an atant) = vèsman rate yo
   const yè = ajouteJou(jodi, -1);
