@@ -369,27 +369,40 @@ Deno.serve(async (req) => {
         .map((m: any) => ({ role: m.role, content: String(m.text).slice(0, 4000) }));
       while (ist.length && ist[0].role !== "user") ist.shift();
       const d = await detaySb(sib), ktx = kontekstAsistan(sib.non, d, kalk(d.D));
+      // Repons lan an «streaming» (SSE): navigatè a wè tèks la parèt pandan l ap ekri
       const client = new Anthropic({ apiKey: kle });
-      let repons = "", u: any = null, ere: string | null = null;
-      try {
-        const res: any = await client.beta.messages.create({
-          model: ASISTAN_MODEL, max_tokens: 4000,
-          betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
-          output_config: { effort: "medium" },
-          system: [{ type: "text", text: ASISTAN_SISTEM, cache_control: { type: "ephemeral" } },
-            { type: "text", text: "DONE PÒTFÈY LA:\n" + ktx, cache_control: { type: "ephemeral" } }],
-          messages: [...ist, { role: "user", content: kesyon }],
-        } as any);
-        u = res.usage;
-        if (res.stop_reason === "refusal") repons = "Mwen pa ka reponn kesyon sa a. Eseye poze l yon lòt jan, sou pòtfèy ou.";
-        else repons = (res.content || []).filter((c: any) => c.type === "text").map((c: any) => c.text).join("\n").trim() || "Mwen pa jwenn repons. Eseye ankò.";
-      } catch (e) {
-        ere = e instanceof Anthropic.APIError ? `${e.status ?? ""} ${e.message}`.slice(0, 300) : String((e as Error)?.message || e).slice(0, 300);
-      }
-      await db.from("objektif_asistan_log").insert({ kiyes, kiyes_non: mwen.non, sib_uid: sib.uid, jou: jodi, kesyon, model: ASISTAN_MODEL,
-        tok_antre: u?.input_tokens ?? null, tok_sòti: u?.output_tokens ?? null, tok_kach: u?.cache_read_input_tokens ?? null, ere });
-      if (ere) return rep(502, { ere: "Asistan an pa disponib kounye a. Eseye ankò pita." });
-      return rep(200, { repons, rete: Math.max(0, limit - (count ?? 0) - 1), limit });
+      const rete = Math.max(0, limit - (count ?? 0) - 1), enk = new TextEncoder();
+      const kò = new ReadableStream({
+        async start(ctl) {
+          const voye = (o: unknown) => ctl.enqueue(enk.encode(`data: ${JSON.stringify(o)}\n\n`));
+          let u: any = null, ere: string | null = null, nTx = 0;
+          try {
+            const st: any = client.beta.messages.stream({
+              model: ASISTAN_MODEL, max_tokens: 4000,
+              betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
+              output_config: { effort: "low" },
+              system: [{ type: "text", text: ASISTAN_SISTEM, cache_control: { type: "ephemeral" } },
+                { type: "text", text: "DONE PÒTFÈY LA:\n" + ktx, cache_control: { type: "ephemeral" } }],
+              messages: [...ist, { role: "user", content: kesyon }],
+            } as any);
+            for await (const ev of st) {
+              if (ev.type === "content_block_delta" && ev.delta?.type === "text_delta") { nTx += ev.delta.text.length; voye({ d: ev.delta.text }); }
+            }
+            const fin = await st.finalMessage(); u = fin.usage;
+            if (fin.stop_reason === "refusal") voye({ d: "\n\nMwen pa ka reponn kesyon sa a. Eseye poze l yon lòt jan, sou pòtfèy ou." });
+            else if (!nTx) voye({ d: "Mwen pa jwenn repons. Eseye ankò." });
+            voye({ fini: true, rete, limit });
+          } catch (e) {
+            ere = e instanceof Anthropic.APIError ? `${e.status ?? ""} ${e.message}`.slice(0, 300) : String((e as Error)?.message || e).slice(0, 300);
+            voye({ ere: "Asistan an pa disponib kounye a. Eseye ankò pita." });
+          }
+          await db.from("objektif_asistan_log").insert({ kiyes, kiyes_non: mwen.non, sib_uid: sib.uid, jou: jodi, kesyon, model: ASISTAN_MODEL,
+            tok_antre: u ? (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) : null,
+            tok_sòti: u?.output_tokens ?? null, tok_kach: u?.cache_read_input_tokens ?? null, ere });
+          ctl.close();
+        },
+      });
+      return new Response(kò, { headers: { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" } });
     }
     // Renouvèlman: ekate yon fo alèt «balans 0» (li remonte apre 3 jou san depo, oswa si kont lan retounen a 0), oswa retabli l
     if (b.aksyon === "renouvel_ekate" || b.aksyon === "renouvel_retabli") {
