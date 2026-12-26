@@ -295,7 +295,16 @@ Deno.serve(async (req) => {
         return { id: k.id, pers: i.pers ?? null, no: i.no ?? null, sol: i.sol ?? null, ek: i.ek ?? null, plan: k.pj, lib: !!i.lib, libSan: k.libSan, deb: k.deb, dfin: i.dfin ?? null,
           fenmen: !k.swiv, denye: i.denye ?? null, jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
       });
-      return rep(200, { jodi, mwa1, mwaFen, kont, moun: X.data.moun, kredi: X.data.kredi });
+      // Rekouvreman kredi: vèsman ki te dwe fèt jiska yè (kalandriye kredi a, san jou ferye), mwens sa ki peye (ak sa ki an atant) = vèsman rate yo
+      const yè = ajouteJou(jodi, -1);
+      const kredi = (X.data.kredi as any[]).map((x) => {
+        const pj = Number(x.jou) || 0, tot = Number(x.tot) || 0, peye = Number(x.peye) || 0, atant = Number(x.atant) || 0;
+        const nb = pj > 0 ? Math.ceil(tot / pj) : 0;
+        const nDwe = x.deb && x.deb <= yè ? Math.min(joursPeman(x.deb, yè, Array.isArray(x.jp) && x.jp.length ? x.jp : JOU_TRAVAY, feries), nb) : 0;
+        const dwe = Math.min(nDwe * pj, tot), reta = Math.max(Math.round((dwe - peye - atant) * 100) / 100, 0);
+        return { ...x, n_dwe: nDwe, dwe_jodi: dwe, reta, jou_reta: pj ? Math.ceil(reta / pj - 1e-9) : 0 };
+      });
+      return rep(200, { jodi, mwa1, mwaFen, kont, moun: X.data.moun, kredi });
     }
     // Renouvèlman: ekate yon fo alèt «balans 0» (li remonte apre 3 jou san depo, oswa si kont lan retounen a 0), oswa retabli l
     if (b.aksyon === "renouvel_ekate" || b.aksyon === "renouvel_retabli") {
