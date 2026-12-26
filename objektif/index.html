@@ -413,7 +413,9 @@ Object.assign(FR_PIL, {
   "tout kont pòtfèy la": "tous les comptes du portefeuille", "Balans pòtfèy kòmansman mwa a": "Solde du portefeuille en début de mois", "Mouvman nan mwa a": "Mouvement du mois",
   "Balans pòtfèy jodi a": "Solde du portefeuille aujourd'hui", "Balans pòtfèy fen mwa a": "Solde du portefeuille en fin de mois", "Balans pòtfèy": "Solde du portefeuille",
   "Pa gen tranzaksyon nan mwa sa a.": "Aucune transaction ce mois-ci.", "Evolisyon balans pòtfèy la": "Évolution du solde du portefeuille", "fen chak mwa · 12 dènye mwa": "fin de chaque mois · 12 derniers mois",
-  "Balans fen mwa": "Solde fin de mois", "Varyasyon": "Variation", "Jounal balans lan disponib sèlman pou ajan ki sou app la.": "Le journal du solde est disponible uniquement pour les agents sur l'app.",
+  "Balans fen mwa": "Solde fin de mois", "Peryòd": "Période", "Tout mwa a": "Tout le mois", "7 dènye jou": "7 derniers jours", "Depi": "Depuis", "Jiska": "Jusqu'au",
+  "Mouvman": "Mouvement", "Jou ki gen retrè": "Jours avec retraits", "Jou san retrè": "Jours sans retrait", "Balans monte": "Solde en hausse", "Balans desann": "Solde en baisse",
+  "Depo jou a": "Dépôts du jour", "Mwens pase 100 000 G": "Moins de 100 000 G", "jou seleksyone": "jours sélectionnés", "Okenn jou pa koresponn ak filt yo.": "Aucun jour ne correspond aux filtres.", "Varyasyon": "Variation", "Jounal balans lan disponib sèlman pou ajan ki sou app la.": "Le journal du solde est disponible uniquement pour les agents sur l'app.",
   "Balans pòtfèy = sòm balans tout kont epay pòtfèy la (dènye tranzaksyon konfime chak kont) nan fen jou a. Depo ak retrè: tranzaksyon konfime sèlman (viman konte nan retrè). Frè yo pa parèt nan tablo a, men yo konte nan balans lan.": "Solde du portefeuille = somme des soldes de tous les comptes épargne du portefeuille (dernière transaction confirmée de chaque compte) en fin de journée. Dépôts et retraits : transactions confirmées uniquement (virements comptés en retraits). Les frais n'apparaissent pas dans le tableau, mais ils sont pris en compte dans le solde.",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
@@ -458,11 +460,12 @@ Object.assign(FR_PIL, {
 
 const FR_MAP = Object.fromEntries(Object.entries(FR_PIL).filter(([a, b]) => a !== b));
 const FR_RE = new RegExp("(?<![\\p{L}\\p{N}])(" + Object.keys(FR_MAP).sort((a, b) => b.length - a.length).map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")(?![\\p{L}\\p{N}])", "gu");
-const FR_KACH = new Map();
+const FR_KACH = new Map(), FR_SOTI = new Set();
 function trFr(v) {
   if (LANG !== "fr" || !v || /^[\s\d.,%G+−\-/:()×÷·→←↻?!]*$/.test(v)) return v;
+  if (FR_SOTI.has(v)) return v; // deja tradui: pa retradui l (egz.: «Tout le mois» pa dwe vin «Tous le mois»)
   let c = FR_KACH.get(v);
-  if (c == null) { c = v.replace(FR_RE, (m) => FR_MAP[m] ?? m); if (FR_KACH.size > 5000) FR_KACH.clear(); FR_KACH.set(v, c); }
+  if (c == null) { c = v.replace(FR_RE, (m) => FR_MAP[m] ?? m); if (FR_KACH.size > 5000) { FR_KACH.clear(); FR_SOTI.clear(); } FR_KACH.set(v, c); if (c !== v) FR_SOTI.add(c); }
   return c;
 }
 const TR_ATTR = ["placeholder", "title", "aria-label"];
@@ -722,15 +725,37 @@ async function rannJounal(D) {
   if (J.san) { el.innerHTML = `<div class="kat"><p>Jounal balans lan disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
   const evo = J.evo || [], jou = J.jou || [], fen = jou.length ? jou[0].bal : J.bal_debi, vary = fen - J.bal_debi, se = mwa === D.jodi.slice(0, 7);
   const opsyon = (evo.length ? evo.map((m) => m.mwa) : [mwa]).map((m) => `<option value="${h(m)}"${m === mwa ? " selected" : ""}>${h(nonMwa(m))}</option>`).join("");
-  const tD = jou.reduce((a, x) => a + Number(x.depo), 0), tR = jou.reduce((a, x) => a + Number(x.retre), 0);
+  // Filt jounal la (peryòd, mouvman, depo, balans): sou kliyan an, done yo deja chaje
+  const F = DET.jf && DET.jf.m === mwa ? DET.jf : (DET.jf = { m: mwa, per: "", de: "", a: "", mv: "", dp: "" });
+  const prev = new Map(jou.map((x, i) => [x.j, i + 1 < jou.length ? Number(jou[i + 1].bal) : Number(J.bal_debi)]));
+  const dj = D.jodi, lendi = (() => { const d = new Date(dj + "T12:00:00Z"), w = (d.getUTCDay() + 6) % 7; return new Date(d - w * 864e5).toISOString().slice(0, 10); })();
+  const T = {
+    per: (x, v) => !v || (v === "7" ? x.j > new Date(Date.parse(dj + "T12:00:00Z") - 7 * 864e5).toISOString().slice(0, 10) : v === "sem" ? x.j >= lendi : true),
+    de: (x, v) => !v || x.j >= v, a: (x, v) => !v || x.j <= v,
+    mv: (x, v) => !v || (v === "ret" ? Number(x.retre) > 0 : v === "sanret" ? !(Number(x.retre) > 0) : v === "monte" ? Number(x.bal) > prev.get(x.j) : Number(x.bal) < prev.get(x.j)),
+    dp: (x, v) => !v || (v === "-100" ? Number(x.depo) < 100000 : Number(x.depo) >= Number(v)) };
+  const pase = (x, sof) => Object.keys(T).every((k) => k === sof || T[k](x, F[k]));
+  const kont = (k, v) => jou.filter((x) => pase(x, k) && T[k](x, v)).length;
+  const sel = (k, lab, opt) => `<label class="tf"><span>${lab}</span><select data-jf="${k}">${opt.map(([v, t]) => `<option value="${v}"${F[k] === v ? " selected" : ""}>${t} (${kont(k, v)})</option>`).join("")}</select></label>`;
+  const m1 = mwa + "-01", mf = new Date(Date.UTC(+mwa.slice(0, 4), +mwa.slice(5, 7), 0)).toISOString().slice(0, 10);
+  const nF = ["per", "de", "a", "mv", "dp"].filter((k) => F[k]).length, vi = jou.filter((x) => pase(x));
+  const filt = `<div class="tfs">${se ? sel("per", "Peryòd", [["", "Tout mwa a"], ["7", "7 dènye jou"], ["sem", "Semèn sa a"]]) : ""}
+      <label class="tf"><span>Depi</span><input type="date" data-jf="de" min="${m1}" max="${mf}" value="${h(F.de)}"></label>
+      <label class="tf"><span>Jiska</span><input type="date" data-jf="a" min="${m1}" max="${mf}" value="${h(F.a)}"></label>
+      ${sel("mv", "Mouvman", [["", "Tout"], ["ret", "Jou ki gen retrè"], ["sanret", "Jou san retrè"], ["monte", "Balans monte"], ["desann", "Balans desann"]])}
+      ${sel("dp", "Depo jou a", [["", "Tout"], ["-100", "Mwens pase 100 000 G"], ["100000", "≥ 100 000 G"], ["200000", "≥ 200 000 G"]])}
+      ${nF ? `<button type="button" class="btn sm" id="jf-x">Efase filt yo (${nF})</button>` : ""}</div>`;
+  const tD = vi.reduce((a, x) => a + Number(x.depo), 0), tR = vi.reduce((a, x) => a + Number(x.retre), 0);
+  const nb2 = `<div class="tf-n"><b>${vi.length}</b> jou seleksyone${nF ? ` sou ${jou.length}` : ""} <span class="mut">· depo ${gd(tD)} · retrè ${gd(tR)}</span></div>`;
   el.innerHTML = `<div class="ba"><label class="mut sm" for="jn-mwa">Mwa</label><select id="jn-mwa" style="max-width:220px">${opsyon}</select>${btnPr}</div>
     <div class="kpis jn-k"><div class="kat" style="--k:var(--ble)"><span>Balans pòtfèy kòmansman mwa a</span><b>${gd(J.bal_debi)}</b></div>
       <div class="kat" style="--k:${vary < 0 ? "var(--wouj)" : "var(--vet)"}"><span>Mouvman nan mwa a</span><b class="${vary < 0 ? "err-t" : "ok-t"}">${vary < 0 ? "−" : "+"}${gd(Math.abs(vary))}</b></div>
       <div class="kat" style="--k:var(--ble)"><span>${se ? "Balans pòtfèy jodi a" : "Balans pòtfèy fen mwa a"}</span><b>${gd(fen)}</b></div></div>
+    ${filt}${nb2}
     <div class="kat wrapt"><table class="lt"><thead><tr><th>Dat</th><th class="n">Depo</th><th class="n">Retrè</th><th class="n">Balans pòtfèy</th></tr></thead><tbody>
-    ${jou.map((x) => `<tr><td>${h(datFr(x.j))}</td><td class="n">${gd(x.depo)} <span class="mut sm">· ${nb(x.n_depo)}</span></td><td class="n">${Number(x.retre) ? `${gd(x.retre)} <span class="mut sm">· ${nb(x.n_retre)}</span>` : "—"}</td><td class="n"><b>${gd(x.bal)}</b></td></tr>`).join("")
-      || `<tr><td colspan="4" class="mut">Pa gen tranzaksyon nan mwa sa a.</td></tr>`}
-    ${jou.length ? `<tr><td><b>Total</b></td><td class="n"><b>${gd(tD)}</b></td><td class="n"><b>${gd(tR)}</b></td><td></td></tr>` : ""}</tbody></table></div>
+    ${vi.map((x) => `<tr><td>${h(datFr(x.j))}</td><td class="n">${gd(x.depo)} <span class="mut sm">· ${nb(x.n_depo)}</span></td><td class="n">${Number(x.retre) ? `${gd(x.retre)} <span class="mut sm">· ${nb(x.n_retre)}</span>` : "—"}</td><td class="n"><b>${gd(x.bal)}</b></td></tr>`).join("")
+      || `<tr><td colspan="4" class="mut">${jou.length ? "Okenn jou pa koresponn ak filt yo." : "Pa gen tranzaksyon nan mwa sa a."}</td></tr>`}
+    ${vi.length ? `<tr><td><b>Total</b></td><td class="n"><b>${gd(tD)}</b></td><td class="n"><b>${gd(tR)}</b></td><td></td></tr>` : ""}</tbody></table></div>
     ${evo.length ? `<div class="sek-h" style="margin-top:22px"><h2>Evolisyon balans pòtfèy la</h2><span class="mut sm">fen chak mwa · 12 dènye mwa</span></div>
     <div class="kat wrapt"><table class="lt"><thead><tr><th>Mwa</th><th class="n">Depo</th><th class="n">Retrè</th><th class="n">Balans fen mwa</th><th class="n">Varyasyon</th></tr></thead><tbody>
     ${evo.map((m, i) => { const pv = evo[i + 1], v = pv ? Number(m.bal) - Number(pv.bal) : null;
@@ -738,6 +763,8 @@ async function rannJounal(D) {
         <td class="n">${v == null ? "—" : `<span class="${v < 0 ? "err-t" : "ok-t"}">${v < 0 ? "−" : "+"}${gd(Math.abs(v))}</span>`}</td></tr>`; }).join("")}</tbody></table></div>` : ""}
     <p class="mut sm not">Balans pòtfèy = sòm balans tout kont epay pòtfèy la (dènye tranzaksyon konfime chak kont) nan fen jou a. Depo ak retrè: tranzaksyon konfime sèlman (viman konte nan retrè). Frè yo pa parèt nan tablo a, men yo konte nan balans lan.</p>`;
   const chMwa = (m) => { DET.jm = m; rannJounal(D); };
+  el.querySelectorAll("[data-jf]").forEach((x) => (x.onchange = () => { F[x.dataset.jf] = x.value; const y = window.scrollY; rannJounal(D).then(() => window.scrollTo(0, y)); }));
+  const bx = document.getElementById("jf-x"); if (bx) bx.onclick = () => { DET.jf = null; rannJounal(D); };
   document.getElementById("jn-mwa").onchange = (e) => chMwa(e.target.value);
   el.querySelectorAll("[data-jm]").forEach((a) => (a.onclick = () => { chMwa(a.dataset.jm); window.scrollTo(0, 0); }));
 }
