@@ -486,7 +486,7 @@ const IK = {
   fich: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6"/>' };
 const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Asistan · admin"]];
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
-const AT_PWOD = false; // tès sèlman jiskaske li pase an prod
+const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_OK = (t) => (TES || AT_PWOD) && AT_ONGLE.includes(t);
 const FICH_PWOD = true; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
 const FICH = () => TES || FICH_PWOD;
