@@ -328,7 +328,7 @@ const KLE = "objektif-sesyon" + (TES ? "-tes" : "");
 const $app = document.getElementById("app"), $dwat = document.getElementById("tet-dwat"), $dlg = document.getElementById("dlg");
 if (TES) document.getElementById("anv").textContent = "· TÈS";
 // ---------- Lang: Kreyòl (defo) oswa Français. Tèks yo ekri an kreyòl; an fransè, tradiktè a ranplase fraz yo nan paj la. ----------
-const LANG_PWOD = false; // fransè: tès sèlman jiskaske li pase an prod
+const LANG_PWOD = true; // fransè: tès sèlman jiskaske li pase an prod
 const LANG = (TES || LANG_PWOD) && localStorage.getItem("pilotaj-lang") === "fr" ? "fr" : "ht";
 document.documentElement.lang = LANG;
 const FR_PIL = {
