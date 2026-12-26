@@ -76,7 +76,14 @@
   .badj2 { min-width: 20px; padding: 0 6px; border-radius: 999px; background: #d94848; color: #fff; font-size: .72rem; line-height: 18px; text-align: center; }
   @media print { .seg { display: none; } }
   .as-b { position: fixed; right: 22px; bottom: 22px; z-index: 30; display: inline-flex; align-items: center; gap: 8px; padding: 12px 18px; border: 0; border-radius: 999px; background: linear-gradient(135deg, #0b1f44, #1d4ed8); color: #fff; font-weight: 700; box-shadow: 0 10px 24px rgba(11, 31, 68, .35); cursor: pointer; }
-  .as-b svg { width: 20px; height: 20px; } .as-b:hover { filter: brightness(1.1); }
+  .as-b { padding: 6px 18px 6px 6px; } .as-b svg { width: 20px; height: 20px; }
+  .kf-ava { display: inline-flex; border-radius: 50%; overflow: hidden; flex: none; } .kf-ava svg { width: 100%; height: 100%; display: block; }
+  .kf-b { width: 38px; height: 38px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); } .as-b .kf-b svg { width: 100%; height: 100%; }
+  .kf-h { display: flex; align-items: center; gap: 10px; } .kf-hd { width: 38px; height: 38px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .25); }
+  .kf-hi { display: flex; gap: 10px; align-items: flex-start; } .kf-gr { width: 52px; height: 52px; margin-top: 2px; } .kf-hi .as-m p { margin: 0 0 6px; } .kf-hi .as-m p:last-child { margin: 0; }
+  .kf-bul { position: fixed; right: 22px; bottom: 82px; z-index: 30; max-width: 290px; background: #fff; color: var(--tx); border: 1px solid #e3e8f0; border-radius: 14px 14px 4px 14px; padding: 12px 34px 12px 14px; box-shadow: 0 12px 28px rgba(11, 31, 68, .18); font-size: .9rem; line-height: 1.4; cursor: pointer; animation: kfin .35s ease-out; }
+  .kf-bul b { display: block; margin-bottom: 2px; } .kf-bul button { position: absolute; top: 6px; right: 8px; border: 0; background: none; font-size: 1.1rem; color: var(--mut); cursor: pointer; }
+  @keyframes kfin { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } } .as-b:hover { filter: brightness(1.1); }
   .as-p { position: fixed; right: 22px; bottom: 82px; z-index: 31; width: min(720px, calc(100vw - 24px)); height: calc(100vh - 110px); display: flex; flex-direction: column; background: #fff; color: #0f1b33; border: 1px solid #e3e8f0; border-radius: 16px; box-shadow: 0 20px 50px rgba(15, 27, 51, .25); overflow: hidden; }
   .as-p[hidden] { display: none; }
   .as-p header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #0b1f44; color: #fff; }
@@ -106,7 +113,7 @@
   .as-p form { display: flex; gap: 8px; padding: 10px; border-top: 1px solid #e3e8f0; } .as-p textarea { flex: 1; resize: none; margin: 0; padding: 10px; border-radius: 10px; border: 1px solid #cfd7e4; font: inherit; background: #fff; color: #0f1b33; }
   .as-p form .btn { padding: 0 16px; }
   .as-p footer { padding: 6px 12px 10px; font-size: .72rem; color: #64748b; }
-  @media (max-width: 560px) { .as-b span { display: none; } .as-b { padding: 14px; } .as-p { right: 12px; bottom: 76px; } }
+  @media (max-width: 560px) { .as-b span { display: none; } .as-b { padding: 5px; } .kf-bul { right: 12px; bottom: 70px; } .as-p { right: 12px; bottom: 76px; } }
   .tf-n { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 10px; padding: 8px 14px; border-radius: 10px; background: #eef3ff; border: 1px solid #c7d7fe; font-size: .92rem; }
   .tf-n b { font-size: 1.25rem; color: #1d4ed8; }
   .at-not { margin: 0 0 14px; padding: 9px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5d48a; color: #7a5200; font-size: .85rem; }
@@ -430,6 +437,10 @@ Object.assign(FR_PIL, {
   "kapasite jistifye ✓": "capacité justifiée ✓", "wouj sou": "rouge sur", "pa peye anyen": "aucun paiement", "Chif pa disponib pou:": "Chiffres indisponibles pour :",
   "Vèt ≥": "Vert ≥", "Jòn ≥": "Jaune ≥",
   "Kofi · tout kesyon yo": "Kofi · toutes les questions", "Repons Kofi": "Réponse de Kofi", "Louvri Kofi": "Ouvrir Kofi", "Kofi · pòtfèy": "Kofi · portefeuille",
+  "Hello! 👋 Mwen se Kofi.": "Hello ! 👋 Je suis Kofi.", "Asistan pèfòmans · pòtfèy": "Assistant de performance · portefeuille",
+  "Mwen la pou ede w vin pi pèfòman sou misyon ou yo. Klike sou mwen pou w poze m yon kesyon.": "Je suis là pour vous aider à être plus performant dans vos missions. Cliquez sur moi pour me poser une question.",
+  "Mwen la pou ede w ak asiste w pou w vin pi pèfòman sou diferan misyon ou yo: mobilizasyon, nouvo kliyan, rekouvreman, renouvèlman ak TAF. Mwen ka eksplike chif ou yo, montre w ki kliyan pou rele, epi ba w konsèy pou w rive sou objektif ou.": "Je suis là pour vous aider et vous accompagner à être plus performant dans vos différentes missions : mobilisation, nouveaux clients, recouvrement, renouvellement et TAF. Je peux vous expliquer vos chiffres, vous montrer quels clients appeler et vous conseiller pour atteindre vos objectifs.",
+  "Poze m yon kesyon, oswa chwazi youn:": "Posez-moi une question, ou choisissez-en une :",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
   "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
@@ -1229,6 +1240,9 @@ function eksplike(pan, t) {
 }
 
 // ---------- Asistan AI ----------
+// Avatar Kofi (desen orijinal Bwat Sekrèm, SVG nan paj la)
+const KOFI_SVG = `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="kf-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d399"/><stop offset="1" stop-color="#059669"/></linearGradient></defs><circle cx="32" cy="32" r="32" fill="url(#kf-g)"/><path d="M12 60c2.5-10 10.5-15 20-15s17.5 5 20 15a32 32 0 0 1-40 0z" fill="#0b1f44"/><path d="M27 45h10l-5 7z" fill="#fff"/><rect x="27.5" y="38" width="9" height="8" rx="3" fill="#8d5524"/><ellipse cx="32" cy="28" rx="13" ry="14.5" fill="#a0652e"/><path d="M19 25c0-9 6-13.5 13-13.5S45 16 45 25c-2.5-4-6-5.5-13-5.5S21.5 21 19 25z" fill="#1f130a"/><circle cx="26.5" cy="28.5" r="1.9" fill="#1f130a"/><circle cx="37.5" cy="28.5" r="1.9" fill="#1f130a"/><circle cx="27.1" cy="27.9" r=".6" fill="#fff"/><circle cx="38.1" cy="27.9" r=".6" fill="#fff"/><path d="M26.5 34.5c3.2 3.4 7.8 3.4 11 0" stroke="#1f130a" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="23.5" cy="33" r="2" fill="#e07a5f" opacity=".45"/><circle cx="40.5" cy="33" r="2" fill="#e07a5f" opacity=".45"/><path d="M17.5 28a14.5 14.5 0 0 1 29 0" stroke="#e2e8f0" stroke-width="2.4" fill="none"/><rect x="15" y="25.5" width="4.5" height="8" rx="2.2" fill="#e2e8f0"/><rect x="44.5" y="25.5" width="4.5" height="8" rx="2.2" fill="#e2e8f0"/><path d="M17.5 33c0 5 4 7 9 7" stroke="#e2e8f0" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="27" cy="40" r="1.6" fill="#e2e8f0"/></svg>`;
+const KOFI_AVA = (k = "") => `<span class="kf-ava ${k}">${KOFI_SVG}</span>`;
 const ASISTAN_PWOD = true; // asistan an: tès sèlman jiskaske li pase an prod
 let AS = { k: null, msg: [], rete: null, ap: false };
 const SIJ = ["Ki kliyan m dwe rele jodi a?", "Poukisa rekouvreman m ba konsa?", "Ki kredi ki gen plis vèsman rate?", "Ki kliyan ki pre pou renouvle?", "Kijan m ka rive sou objektif mobilizasyon an?"];
@@ -1241,9 +1255,19 @@ function asistanMonte() {
   if (AS.k !== k) { let msg = []; try { msg = JSON.parse(localStorage.getItem(KLE + "-as-" + k) || "[]"); } catch { msg = []; } AS = { k, msg, rete: null, ap: false, vi: "chat" }; }
   if (!document.getElementById("as-b")) {
     const b = document.createElement("button"); b.id = "as-b"; b.className = "as-b noprint"; b.type = "button"; b.setAttribute("aria-label", "Louvri Kofi");
-    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M19 14l.9 2.1L22 17l-2.1.9L19 20l-.9-2.1L16 17l2.1-.9z"/></svg><span>Kofi</span>`;
-    b.onclick = () => { const p = document.getElementById("as-p"); p.hidden = !p.hidden; if (!p.hidden) document.getElementById("as-q").focus(); };
+    b.innerHTML = `${KOFI_AVA("kf-b")}<span>Kofi</span>`;
+    b.onclick = () => { document.getElementById("kf-bul")?.remove(); const p = document.getElementById("as-p"); p.hidden = !p.hidden; if (!p.hidden) document.getElementById("as-q").focus(); };
     document.body.appendChild(b);
+    // Kofi di «Hello» yon fwa pa jou
+    const jo = new Date().toISOString().slice(0, 10);
+    if (localStorage.getItem("kofi-hi") !== jo) setTimeout(() => {
+      if (document.getElementById("kf-bul") || !document.getElementById("as-p")?.hidden) return;
+      localStorage.setItem("kofi-hi", jo);
+      const u = document.createElement("div"); u.id = "kf-bul"; u.className = "kf-bul noprint"; u.setAttribute("role", "status");
+      u.innerHTML = `<b>Hello! 👋 Mwen se Kofi.</b>Mwen la pou ede w vin pi pèfòman sou misyon ou yo. Klike sou mwen pou w poze m yon kesyon.<button type="button" aria-label="Fèmen">×</button>`;
+      u.onclick = (e) => { u.remove(); if (!e.target.closest("button")) b.click(); };
+      document.body.appendChild(u); setTimeout(() => u.remove(), 15000);
+    }, 1500);
     const p = document.createElement("section"); p.id = "as-p"; p.className = "as-p noprint"; p.hidden = true; p.setAttribute("aria-label", "Kofi");
     document.body.appendChild(p);
   }
@@ -1310,8 +1334,8 @@ function asistanRann(rapid) {
     el.innerHTML = mdLeje(d.text); l.scrollTop = l.scrollHeight; return;
   }
   const nonA = document.querySelector(".tb h1")?.textContent || "";
-  p.innerHTML = `<header><div><b>Kofi</b><small>Pòtfèy ${h(nonA)} · AI</small></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
-    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="as-m a"><p>Bonjou! Mwen se Kofi. Mwen ka ede w konprann chif ou yo epi jwenn kliyan pou rele. Poze m yon kesyon, oswa chwazi youn:</p></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
+  p.innerHTML = `<header><div class="kf-h">${KOFI_AVA("kf-hd")}<div><b>Kofi</b><small>Asistan pèfòmans · pòtfèy ${h(nonA)}</small></div></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
+    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="kf-hi">${KOFI_AVA("kf-gr")}<div class="as-m a"><p><b>Hello! 👋 Mwen se Kofi.</b></p><p>Mwen la pou ede w ak asiste w pou w vin pi pèfòman sou diferan misyon ou yo: mobilizasyon, nouvo kliyan, rekouvreman, renouvèlman ak TAF. Mwen ka eksplike chif ou yo, montre w ki kliyan pou rele, epi ba w konsèy pou w rive sou objektif ou.</p><p>Poze m yon kesyon, oswa chwazi youn:</p></div></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
       ${AS.ap ? `<div class="as-m a as-ap"><i></i><i></i><i></i></div>` : ""}</div>
     <form id="as-f"><textarea id="as-q" rows="2" maxlength="1000" placeholder="Ekri kesyon ou…" ${AS.ap ? "disabled" : ""}></textarea><button class="btn pri" ${AS.ap ? "disabled" : ""} aria-label="Voye">➤</button></form>
     <footer>${AS.rete != null ? `${AS.rete} kesyon rete jodi a · ` : ""}Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>`;
