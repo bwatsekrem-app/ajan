@@ -450,7 +450,7 @@ const ikon = (k) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" 
 async function chajeDet() {
   const k = JSON.stringify(sib || null);
   if (DET.k === k && DET.d) return DET.d;
-  if (DET.k !== k || !DET.p) { DET = { k, d: null, p: apel("detay", sib ? { sib } : {}) }; }
+  if (DET.k !== k || !DET.p) { DET = { ...DET, k, d: null, p: apel("detay", sib ? { sib } : {}) }; }
   try { DET.d = await DET.p; return DET.d; } catch (e) { DET.p = null; throw e; }
 }
 // Endèks: moun ak kont yo
@@ -859,7 +859,11 @@ async function rannTab() {
   if (!pan) return;
   if (t === "metrik") { pan.innerHTML = METRIK_H; if (AJAN_SOUS === "app" && document.querySelector('#side a[data-t="renouvel"]')) chajeDet().then(badjRenouvel, () => {}); return; }
   if (AJAN_SOUS !== "app") { pan.innerHTML = `<div class="kat"><p>Onglè sa a disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
-  pan.innerHTML = `<div class="skel"></div><p class="mut sm not" role="status">Ap chaje lis yo…</p>`;
+  // Menm paj la (yon filt, yon tri, yon kont chwazi): kenbe pozisyon an sou paj la, pa montre squelette
+  const menm = DET.vi === location.hash && DET.k === JSON.stringify(sib || null) && !!DET.d, y = window.scrollY;
+  DET.vi = location.hash;
+  const kenbe = () => { if (menm && !DET.desann) window.scrollTo(0, y); };
+  if (!menm) pan.innerHTML = `<div class="skel"></div><p class="mut sm not" role="status">Ap chaje lis yo…</p>`;
   let D;
   try { D = await chajeDet(); } catch (e) { pan.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p><button class="btn" id="b-re">Eseye ankò</button></div>`; document.getElementById("b-re").onclick = rannTab; return; }
   if (tabAktif() !== t) return;
@@ -877,7 +881,7 @@ async function rannTab() {
       const bt = document.getElementById("b-tounen"); if (bt) bt.onclick = () => (history.length > 1 ? history.back() : (location.hash = "#fich"));
       pan.querySelectorAll("[data-fm]").forEach((x) => (x.onclick = () => { DET.fm = x.dataset.fm; rannTab(); }));
       pan.querySelectorAll("[data-fk2]").forEach((x) => (x.onclick = () => { DET.fk2 = x.dataset.fk2; rannTab(); }));
-      window.scrollTo(0, 0);
+      if (DET.fichVi !== pers) { DET.fichVi = pers; window.scrollTo(0, 0); } else kenbe(); // monte anlè sèlman lè se yon lòt kliyan
     }
     const qf = document.getElementById("qf");
     if (qf) qf.oninput = () => { DET.qf = qf.value; const p = qf.selectionStart; rannTab().then(() => { const n = document.getElementById("qf"); if (n) { n.focus(); n.setSelectionRange(p, p); } }); };
@@ -907,6 +911,7 @@ async function rannTab() {
     const go = x.onclick; x.onclick = () => { DET.desann = true; go(); };
     x.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); x.onclick(); } };
   });
+  kenbe();
   if (DET.desann) { DET.desann = false; const c = pan.querySelector(".tab-n, .ba, .kat.wrapt"); if (c) c.scrollIntoView({ behavior: "smooth", block: "start" }); }
   aplikeTri(pan, t);
   pan.querySelectorAll(".kpis .kat > span:first-child").forEach((x) => { if (!x.title) x.title = x.textContent; }); // tit konplè si li koupe
