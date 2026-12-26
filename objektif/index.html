@@ -488,7 +488,7 @@ const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kli
 const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
 const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
-const ATF_PWOD = false; // fich kliyan pou ajan Airtable: tès sèlman
+const ATF_PWOD = true; // fich kliyan pou ajan Airtable: tès sèlman
 const AT_OK = (t) => ((TES || AT_PWOD) && AT_ONGLE.includes(t)) || ((TES || AT2_PWOD) && AT_ONGLE2.includes(t)) || (t === "fich" && (TES || ATF_PWOD));
 const persAt = (p) => /^[tkc]:/.test(p || "");
 let DONE_AT = false; // done onglè a soti nan Airtable (pa gen ekate, pa gen fich)
