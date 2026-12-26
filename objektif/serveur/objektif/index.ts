@@ -493,7 +493,7 @@ Deno.serve(async (req) => {
     if (b.aksyon === "asistan_admin") {
       if (!mwen.admin) return rep(403, { ere: "Paj sa a pou administratè sèlman." });
       const jou = Math.min(Math.max(Number(b.jou) || 7, 1), 90);
-      const { data, error } = await db.from("objektif_asistan_log").select("id, created_at, kiyes, kiyes_non, sib_uid, kesyon, repons, model, tok_antre, tok_sòti, tok_kach, ere")
+      const { data, error } = await db.from("objektif_asistan_log").select("id, created_at, kiyes, kiyes_non, sib_uid, kesyon, repons, model, tok_antre, tok_sòti, tok_kach, ere, nòt, komante")
         .gte("created_at", new Date(Date.now() - jou * 864e5).toISOString()).order("created_at", { ascending: false }).limit(1000);
       if (error) throw new Error(error.message);
       const uids = [...new Set((data || []).map((x: any) => x.sib_uid).filter(Boolean))];
@@ -540,7 +540,10 @@ Deno.serve(async (req) => {
         .filter((m: any) => (m?.role === "user" || m?.role === "assistant") && typeof m.text === "string")
         .map((m: any) => ({ role: m.role, content: String(m.text).slice(0, 4000) }));
       while (ist.length && ist[0].role !== "user") ist.shift();
-      const [d, PF] = await Promise.all([detaySb(sib), db.rpc("objektif_potfey_sb", { p_uid: sib.uid, p_sevis: sib.sevis })]);
+      const [d, PF, KN] = await Promise.all([detaySb(sib), db.rpc("objektif_potfey_sb", { p_uid: sib.uid, p_sevis: sib.sevis }),
+        db.from("objektif_kofi_konesans").select("tit, teks").eq("aktif", true).order("lod").order("id")]);
+      const konesans = (KN.data || []).length ? "\n\nKONESANS BWAT SEKRÈM (règ, pwosedi ak konsèy administrasyon an ekri pou ou: swiv yo toujou; si yon règ isit la kontredi yon konsèy jeneral, se règ sa a ki bon):\n" +
+        (KN.data || []).map((k: any) => `## ${k.tit}\n${String(k.teks).slice(0, 6000)}`).join("\n\n").slice(0, 40000) : "";
       const ktx = kontekstAsistan(sib.non, d, kalk(d.D), PF.error ? null : PF.data);
       // Repons lan an «streaming» (SSE): navigatè a wè tèks la parèt pandan l ap ekri
       const client = new Anthropic({ apiKey: kle });
@@ -554,7 +557,7 @@ Deno.serve(async (req) => {
               model: ASISTAN_MODEL, max_tokens: 4000,
               betas: ["server-side-fallback-2026-07-01"], fallbacks: "default",
               output_config: { effort: "low" },
-              system: [{ type: "text", text: ASISTAN_SISTEM + (b.lang === "fr" ? "\n\nIMPORTANT : l'utilisateur a choisi le français. Réponds toujours en français (garde les noms, numéros de compte et montants tels quels ; écris « écart » pour « eka »)." : ""), cache_control: { type: "ephemeral" } },
+              system: [{ type: "text", text: ASISTAN_SISTEM + konesans + (b.lang === "fr" ? "\n\nIMPORTANT : l'utilisateur a choisi le français. Réponds toujours en français (garde les noms, numéros de compte et montants tels quels ; écris « écart » pour « eka »)." : ""), cache_control: { type: "ephemeral" } },
                 { type: "text", text: "DONE PÒTFÈY LA:\n" + ktx, cache_control: { type: "ephemeral" } }],
               messages: [...ist, { role: "user", content: kesyon }],
             } as any);
@@ -564,18 +567,29 @@ Deno.serve(async (req) => {
             const fin = await st.finalMessage(); u = fin.usage;
             if (fin.stop_reason === "refusal") voye({ d: "\n\nMwen pa ka reponn kesyon sa a. Eseye poze l yon lòt jan, sou pòtfèy ou." });
             else if (!nTx) voye({ d: "Mwen pa jwenn repons. Eseye ankò." });
-            voye({ fini: true, rete, limit });
           } catch (e) {
             ere = e instanceof Anthropic.APIError ? `${e.status ?? ""} ${e.message}`.slice(0, 300) : String((e as Error)?.message || e).slice(0, 300);
             voye({ ere: "Asistan an pa disponib kounye a. Eseye ankò pita." });
           }
-          await db.from("objektif_asistan_log").insert({ kiyes, kiyes_non: mwen.non, sib_uid: sib.uid, jou: jodi, kesyon, model: ASISTAN_MODEL,
+          const { data: lg } = await db.from("objektif_asistan_log").insert({ kiyes, kiyes_non: mwen.non, sib_uid: sib.uid, jou: jodi, kesyon, model: ASISTAN_MODEL,
             tok_antre: u ? (u.input_tokens ?? 0) + (u.cache_creation_input_tokens ?? 0) + (u.cache_read_input_tokens ?? 0) : null,
-            tok_sòti: u?.output_tokens ?? null, tok_kach: u?.cache_read_input_tokens ?? null, ere, repons: tout.slice(0, 20000) || null });
+            tok_sòti: u?.output_tokens ?? null, tok_kach: u?.cache_read_input_tokens ?? null, ere, repons: tout.slice(0, 20000) || null }).select("id").single();
+          if (!ere) voye({ fini: true, rete, limit, id: lg?.id ?? null });
           ctl.close();
         },
       });
       return new Response(kò, { headers: { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-cache" } });
+    }
+    // 👍 / 👎 sou yon repons Kofi (moun ki te poze kesyon an sèlman)
+    if (b.aksyon === "asistan_not") {
+      const id = Number(b.id) || 0, n = b.not === 1 || b.not === -1 ? b.not : null;
+      if (!id) return rep(400, { ere: "Repons lan pa valab." });
+      const kiyes = mwen.t === "sb" ? mwen.uid : `at:${mwen.non}`;
+      const { data, error } = await db.from("objektif_asistan_log").update({ "nòt": n, komante: String(b.komante || "").trim().slice(0, 500) || null, "nòt_le": n ? new Date().toISOString() : null })
+        .eq("id", id).eq("kiyes", kiyes).select("id");
+      if (error) throw new Error(error.message);
+      if (!data?.length) return rep(404, { ere: "Repons lan pa jwenn." });
+      return rep(200, { ok: true });
     }
     // Renouvèlman: ekate yon fo alèt «balans 0» (li remonte apre 3 jou san depo, oswa si kont lan retounen a 0), oswa retabli l
     if (b.aksyon === "renouvel_ekate" || b.aksyon === "renouvel_retabli") {
@@ -707,6 +721,25 @@ Deno.serve(async (req) => {
       return rep(200, { jodi: jouLokal(), ekip: ek.map((e) => ({ id: e.id, non: e.non, ajan: e.manm.map((k) => pa.get(k)).filter(Boolean) })) });
     }
     if (!mwen.admin) return rep(403, { ere: "Admin sèlman." });
+    // Konesans Kofi: tèks administrasyon an ekri, ki antre nan chak kesyon
+    if (b.aksyon === "kofi_konesans") {
+      const { data, error } = await db.from("objektif_kofi_konesans").select("id, tit, teks, aktif, lod, updated_at, updated_by").order("lod").order("id");
+      if (error) throw new Error(error.message);
+      return rep(200, { lis: data || [] });
+    }
+    if (b.aksyon === "kofi_konesans_sove") {
+      const tit = String(b.tit || "").trim().slice(0, 120), teks = String(b.teks || "").trim().slice(0, 6000);
+      if (!tit || !teks) return rep(400, { ere: "Mete yon tit ak yon tèks." });
+      const ro = { tit, teks, aktif: b.aktif !== false, lod: Number(b.lod) || 0, updated_at: new Date().toISOString(), updated_by: mwen.non };
+      const { error } = b.id ? await db.from("objektif_kofi_konesans").update(ro).eq("id", Number(b.id)) : await db.from("objektif_kofi_konesans").insert(ro);
+      if (error) throw new Error(error.message);
+      return rep(200, { ok: true });
+    }
+    if (b.aksyon === "kofi_konesans_efase") {
+      const { error } = await db.from("objektif_kofi_konesans").delete().eq("id", Number(b.id) || 0);
+      if (error) throw new Error(error.message);
+      return rep(200, { ok: true });
+    }
     // Admin: kreye / chanje yon ekip (non, responsab ak fokis yo, manm yo)
     if (b.aksyon === "ekip_sove") {
       const non = String(b.non || "").trim(), kleOk = (k: unknown) => typeof k === "string" && /^(sb:[0-9a-f-]{36}|at:[^\n]{1,60})$/i.test(k);

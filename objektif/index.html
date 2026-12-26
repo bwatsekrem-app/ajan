@@ -99,6 +99,7 @@
   .as-h summary small { color: #64748b; font-weight: 500; white-space: nowrap; } .as-h[open] summary { border-bottom: 1px solid #eef1f6; }
   .as-hr { padding: 10px 12px; font-size: .9rem; line-height: 1.5; } .as-hr p { margin: 0 0 6px; } .as-hr ul { margin: 4px 0; padding-left: 18px; }
   .as-hb { display: flex; gap: 8px; padding: 0 12px 12px; }
+  .kf-not { display: inline-flex; gap: 4px; margin-left: 6px; } .kf-not .as-pm.on { background: #dcfce7; border-color: #86efac; }
   .as-pm { display: inline-block; margin-top: 8px; border: 1px solid #cfd7e4; background: #f8fafc; color: #334155; border-radius: 8px; padding: 3px 9px; font-size: .75rem; font-weight: 600; cursor: pointer; } .as-pm:hover { border-color: #1d4ed8; color: #1d4ed8; }
   .as-p header small { display: block; color: #9fb0cc; font-size: .75rem; } .as-x { background: none; border: 0; color: #fff; font-size: 1.5rem; cursor: pointer; line-height: 1; }
   .as-l { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #f6f8fb; }
@@ -441,6 +442,10 @@ Object.assign(FR_PIL, {
   "Mwen la pou ede w vin pi pèfòman sou misyon ou yo. Klike sou mwen pou w poze m yon kesyon.": "Je suis là pour vous aider à être plus performant dans vos missions. Cliquez sur moi pour me poser une question.",
   "Mwen la pou ede w ak asiste w pou w vin pi pèfòman sou diferan misyon ou yo: mobilizasyon, nouvo kliyan, rekouvreman, renouvèlman ak TAF. Mwen ka eksplike chif ou yo, montre w ki kliyan pou rele, epi ba w konsèy pou w rive sou objektif ou.": "Je suis là pour vous aider et vous accompagner à être plus performant dans vos différentes missions : mobilisation, nouveaux clients, recouvrement, renouvellement et TAF. Je peux vous expliquer vos chiffres, vous montrer quels clients appeler et vous conseiller pour atteindre vos objectifs.",
   "Poze m yon kesyon, oswa chwazi youn:": "Posez-moi une question, ou choisissez-en une :",
+  "Konesans Kofi": "Connaissances de Kofi", "Kofi · Konesans": "Kofi · Connaissances", "Kesyon yo": "Les questions", "Bon repons 👍": "Bonnes réponses 👍", "Repons pa bon 👎": "Mauvaises réponses 👎",
+  "pou korije nan Konesans Kofi": "à corriger dans Connaissances de Kofi", "Bon repons": "Bonne réponse", "Repons lan pa bon": "Mauvaise réponse", "+ Nouvo fich konesans": "+ Nouvelle fiche de connaissance",
+  "Tit": "Titre", "Lòd": "Ordre", "Tèks": "Texte", "Aktif (Kofi sèvi avè l)": "Actif (Kofi l'utilise)", "dezaktive": "désactivé", "karaktè": "caractères", "fich aktif": "fiches actives",
+  "Poko gen konesans. Klike sou «+ Nouvo fich konesans» pou w kòmanse.": "Aucune connaissance pour l'instant. Cliquez sur « + Nouvelle fiche de connaissance » pour commencer.",
   "/ jou": "/ jour", "jiska jodi a": "jusqu'à aujourd'hui", "jodi a": "aujourd'hui", "jiska yè": "jusqu'à hier", "kliyan ankò": "clients de plus", "bezwen": "il faut", "kliyan": "clients", "Kliyan": "Client",
   "jou": "jours", "jou peman": "jours de paiement", "depi": "depuis", "sou": "sur", "pou": "pour", "ak": "et", "rete": "reste", "ajou": "à jour", "kredi": "crédits", "balans": "solde", "Objektif": "Objectif",
   "balans pòtfèy": "solde du portefeuille", "anvlòp kredi": "enveloppe de crédit", "kont Plan Libre san montan atann: yo pa konte.": "comptes Plan Libre sans montant attendu : non comptés.",
@@ -675,7 +680,9 @@ const AT_PWOD = true; // tès sèlman jiskaske li pase an prod
 const AT_ONGLE2 = ["renouvel", "taf"], AT2_PWOD = true; // etap 2 (kredi): tès sèlman
 const EKIP_PWOD = true; // ekip + responsab (assistant manager): tès sèlman
 const EKIP = () => TES || EKIP_PWOD;
-const TEKIP_PWOD = true; // onglè «Tablo ekip» pou responsab yo: tès sèlman
+const TEKIP_PWOD = true;
+const KOFI_PWOD = false; // Konesans Kofi + 👍/👎 sou repons yo: tès sèlman
+const KOFI = () => TES || KOFI_PWOD; // onglè «Tablo ekip» pou responsab yo: tès sèlman
 const TEKIP = () => EKIP() && (TES || TEKIP_PWOD) && !!(mwen?.admin || mwen?.manadje);
 const JN_PWOD = true; // onglè Pòtfèy (lis kliyan + jounal balans): tès sèlman
 const JN = () => TES || JN_PWOD;
@@ -1335,7 +1342,7 @@ function asistanRann(rapid) {
   }
   const nonA = document.querySelector(".tb h1")?.textContent || "";
   p.innerHTML = `<header><div class="kf-h">${KOFI_AVA("kf-hd")}<div><b>Kofi</b><small>Asistan pèfòmans · pòtfèy ${h(nonA)}</small></div></div><div class="as-ha"><button type="button" class="as-t" id="as-i" title="Kesyon ou te poze deja">Istorik</button>${asPè().length ? `<button type="button" class="as-t" id="as-pdf" title="Tout konvèsasyon an an PDF">PDF</button>` : ""}${AS.msg.length ? `<button type="button" class="as-t" id="as-n" title="Kòmanse yon nouvo konvèsasyon">Nouvo</button>` : ""}<button type="button" class="as-x" id="as-x" aria-label="Fèmen">×</button></div></header>
-    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>` : ""}</div>`).join("") : `<div class="kf-hi">${KOFI_AVA("kf-gr")}<div class="as-m a"><p><b>Hello! 👋 Mwen se Kofi.</b></p><p>Mwen la pou ede w ak asiste w pou w vin pi pèfòman sou diferan misyon ou yo: mobilizasyon, nouvo kliyan, rekouvreman, renouvèlman ak TAF. Mwen ka eksplike chif ou yo, montre w ki kliyan pou rele, epi ba w konsèy pou w rive sou objektif ou.</p><p>Poze m yon kesyon, oswa chwazi youn:</p></div></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
+    <div class="as-l" id="as-l" aria-live="polite">${AS.msg.length ? AS.msg.map((m, i) => `<div class="as-m ${m.role === "user" ? "u" : "a"}${m.ere ? " e" : ""}"><div class="no-tr">${m.role === "user" ? h(m.text) : mdLeje(m.text)}</div>${m.role === "assistant" && !m.ere && i > 0 && AS.msg[i - 1].role === "user" ? `<button type="button" class="as-pm" data-pdf="${i}" title="Kesyon sa a ak repons lan an PDF">⤓ PDF</button>${KOFI() && m.id ? `<span class="kf-not"><button type="button" class="as-pm${m.not === 1 ? " on" : ""}" data-nt="${i}|1" title="Bon repons">👍</button><button type="button" class="as-pm${m.not === -1 ? " on" : ""}" data-nt="${i}|-1" title="Repons lan pa bon">👎</button></span>` : ""}` : ""}</div>`).join("") : `<div class="kf-hi">${KOFI_AVA("kf-gr")}<div class="as-m a"><p><b>Hello! 👋 Mwen se Kofi.</b></p><p>Mwen la pou ede w ak asiste w pou w vin pi pèfòman sou diferan misyon ou yo: mobilizasyon, nouvo kliyan, rekouvreman, renouvèlman ak TAF. Mwen ka eksplike chif ou yo, montre w ki kliyan pou rele, epi ba w konsèy pou w rive sou objektif ou.</p><p>Poze m yon kesyon, oswa chwazi youn:</p></div></div><div class="as-s">${SIJ.map((q) => `<button type="button" data-q="${h(q)}">${h(q)}</button>`).join("")}</div>`}
       ${AS.ap ? `<div class="as-m a as-ap"><i></i><i></i><i></i></div>` : ""}</div>
     <form id="as-f"><textarea id="as-q" rows="2" maxlength="1000" placeholder="Ekri kesyon ou…" ${AS.ap ? "disabled" : ""}></textarea><button class="btn pri" ${AS.ap ? "disabled" : ""} aria-label="Voye">➤</button></form>
     <footer>${AS.rete != null ? `${AS.rete} kesyon rete jodi a · ` : ""}Repons AI yo ka gen erè: verifye chif enpòtan yo sou paj la.</footer>`;
@@ -1343,6 +1350,13 @@ function asistanRann(rapid) {
   document.getElementById("as-x").onclick = () => { p.hidden = true; };
   document.getElementById("as-i").onclick = asistanIstorik;
   const bp = document.getElementById("as-pdf"); if (bp) bp.onclick = () => asistanPdf(asPè(), "Konvèsasyon ak asistan an");
+  p.querySelectorAll("[data-nt]").forEach((b) => (b.onclick = async () => {
+    const [i, v] = b.dataset.nt.split("|").map(Number), m = AS.msg[i]; if (!m?.id) return;
+    const n = m.not === v ? null : v;
+    let komante = "";
+    if (n === -1) { const r = prompt("Poukisa repons lan pa bon? Ekri sa ki te mal oswa sa Kofi te dwe di (opsyonèl). Sa ap ede administrasyon an amelyore Kofi."); if (r === null) return; komante = r; }
+    try { await apel("asistan_not", { id: m.id, not: n, komante }); m.not = n; asSove(); asistanRann(); } catch (e) { alert(e.message); }
+  }));
   p.querySelectorAll("[data-pdf]").forEach((b) => (b.onclick = () => { const i = +b.dataset.pdf; asistanPdf([{ q: AS.msg[i - 1].text, r: AS.msg[i].text }], "Repons Kofi"); }));
   const bn = document.getElementById("as-n"); if (bn) bn.onclick = () => { if (AS.ap) return; AS.msg = []; asistanRann(); };
   p.querySelectorAll("[data-q]").forEach((x) => (x.onclick = () => voyeAsistan(x.dataset.q)));
@@ -1374,7 +1388,7 @@ async function voyeAsistan(t) {
         const o = JSON.parse(l.slice(6));
         if (o.d) { m.text += o.d; AS.ap = false; asistanRann(true); }
         if (o.ere) { m.text = m.text ? m.text + "\n\n" + o.ere : o.ere; m.ere = true; }
-        if (o.fini) AS.rete = o.rete;
+        if (o.fini) { AS.rete = o.rete; if (o.id) m.id = o.id; }
       }
     }
     if (!m.text) { m.text = "Mwen pa jwenn repons. Eseye ankò."; m.ere = true; }
@@ -1382,36 +1396,75 @@ async function voyeAsistan(t) {
   AS.ap = false; asistanRann(); document.getElementById("as-q")?.focus();
 }
 
+// ---------- Admin: Konesans Kofi (tèks ki antre nan chak kesyon) ----------
+const segKofi = () => KOFI() ? `<div class="seg" role="tablist"><button role="tab" aria-selected="${ASA.vi !== "konesans"}" data-kv="kesyon">Kesyon yo</button><button role="tab" aria-selected="${ASA.vi === "konesans"}" data-kv="konesans">Konesans Kofi</button></div>` : "";
+const segKofiMonte = (pan) => pan.querySelectorAll("[data-kv]").forEach((b) => (b.onclick = () => { ASA.vi = b.dataset.kv; rannAsAdmin(pan); }));
+let KN = null;
+async function rannKonesans(pan, ed) {
+  if (!KN) { pan.innerHTML = `<div class="skel"></div>`; try { KN = (await apel("kofi_konesans")).lis; } catch (e) { pan.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p></div>`; return; } }
+  const e = ed === "nouvo" ? { id: 0, tit: "", teks: "", aktif: true, lod: (KN.length + 1) * 10 } : KN.find((k) => k.id === ed);
+  const nAk = KN.filter((k) => k.aktif).length, nK = KN.filter((k) => k.aktif).reduce((a, k) => a + k.teks.length, 0);
+  pan.innerHTML = `${tetPan("Kofi · Konesans", `${nAk} fich aktif · ${nb(nK)} karaktè`)}${segKofi()}
+    <div class="kat" style="margin-bottom:16px"><p style="margin:0">Sa w ekri isit la antre nan <b>chak kesyon</b> yo poze Kofi, depi w anrejistre l. Ekri an kreyòl, kout e klè: règ, pwosedi, priyorite mwa a, fraz pou kliyan yo, objeksyon kliyan yo ak repons yo, erè Kofi pa dwe fè ankò.
+      Lè yon ajan make yon repons 👎, li parèt nan «Kesyon yo»: ajoute yon règ isit la pou korije l.</p></div>
+    ${e ? `<form id="kn-f" class="kat" style="margin-bottom:16px"><div class="f2"><label>Tit<input name="tit" required maxlength="120" value="${h(e.tit)}" placeholder="Egz.: Kijan pou rele yon kliyan an reta"></label><label>Lòd<input name="lod" type="number" value="${h(String(e.lod ?? 0))}"></label></div>
+      <label style="display:block;margin-top:10px">Tèks<textarea name="teks" rows="10" style="display:block;width:100%;box-sizing:border-box;margin-top:6px;padding:10px 12px;font:inherit;border:1px solid #d6dde8;border-radius:10px;resize:vertical" maxlength="6000" required placeholder="Egz.:&#10;- Rele kliyan an anvan 10è maten.&#10;- Kòmanse pa salye l epi mande nouvèl biznis li.&#10;- Raple l montan l dwe a ak dat dènye depo li.&#10;- Pa janm menase kliyan an.">${h(e.teks)}</textarea></label>
+      <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="aktif"${e.aktif ? " checked" : ""} style="width:auto;margin:0"> Aktif (Kofi sèvi avè l)</label>
+      <p class="ere" role="alert"></p>
+      <div style="display:flex;gap:8px;justify-content:space-between"><span>${e.id ? '<button type="button" class="btn" id="kn-x" style="color:var(--wouj)">Efase</button>' : ""}</span><span style="display:flex;gap:8px"><button type="button" class="btn" id="kn-a">Anile</button><button class="btn pri">Anrejistre</button></span></div></form>`
+      : `<div class="ba" style="justify-content:flex-end"><button class="btn pri" id="kn-n">+ Nouvo fich konesans</button></div>`}
+    ${KN.map((k) => `<details class="kat asa-i"><summary><div><b>${h(k.tit)}</b>${k.aktif ? "" : ' <span class="chip c-mut">dezaktive</span>'}<small>${k.teks.length} karaktè · ${h(k.updated_by || "")} · ${datFr(String(k.updated_at).slice(0, 10))}</small></div><button type="button" class="btn sm" data-ke="${k.id}">Chanje</button></summary>
+      <div class="asa-r" style="white-space:pre-wrap">${h(k.teks)}</div></details>`).join("") || `<div class="kat"><p class="mut">Poko gen konesans. Klike sou «+ Nouvo fich konesans» pou w kòmanse.</p></div>`}`;
+  segKofiMonte(pan);
+  pan.querySelectorAll("[data-ke]").forEach((b) => (b.onclick = (ev) => { ev.preventDefault(); rannKonesans(pan, Number(b.dataset.ke)); window.scrollTo(0, 0); }));
+  const bn = document.getElementById("kn-n"); if (bn) bn.onclick = () => rannKonesans(pan, "nouvo");
+  const f = document.getElementById("kn-f");
+  if (f) {
+    document.getElementById("kn-a").onclick = () => rannKonesans(pan);
+    const bx = document.getElementById("kn-x");
+    if (bx) bx.onclick = async () => { if (!confirm("Efase fich «" + e.tit + "»?")) return; try { await apel("kofi_konesans_efase", { id: e.id }); KN = null; rannKonesans(pan); } catch (x) { f.querySelector(".ere").textContent = x.message; } };
+    f.onsubmit = async (ev) => { ev.preventDefault();
+      try { await apel("kofi_konesans_sove", { id: e.id || undefined, tit: f.tit.value, teks: f.teks.value, lod: f.lod.value, aktif: f.aktif.checked }); KN = null; rannKonesans(pan); }
+      catch (x) { f.querySelector(".ere").textContent = x.message; } };
+  }
+}
+
 // ---------- Admin: tout kesyon asistan an ----------
-let ASA = { jou: 7, d: null, q: "", moun: "" };
+let ASA = { jou: 7, d: null, q: "", moun: "", vi: "kesyon", nt: "" };
 const PRI_IN = 4, PRI_OUT = 20, PRI_KACH = 0.2; // USD pa milyon token (Claude Opus 5.6) — kalkil apeprè
 const koutUsd = (x) => ((Math.max(0, (x.tok_antre || 0) - (x.tok_kach || 0))) * PRI_IN + (x.tok_kach || 0) * PRI_KACH + (x.tok_sòti || 0) * PRI_OUT) / 1e6;
 async function rannAsAdmin(pan, rechaje) {
+  if (KOFI() && ASA.vi === "konesans") return rannKonesans(pan);
   if (!ASA.d || ASA.d.jou !== ASA.jou || rechaje) {
     pan.innerHTML = `<div class="skel"></div><p class="mut sm not" role="status">Ap chaje kesyon yo…</p>`;
     try { ASA.d = await apel("asistan_admin", { jou: ASA.jou }); } catch (e) { pan.innerHTML = `<div class="kat"><p class="ere">${h(e.message)}</p></div>`; return; }
     if (tabAktif() !== "asadmin") return;
   }
   const L = ASA.d.lis, q = ASA.q.toLowerCase();
-  const vi = L.filter((x) => (!ASA.moun || x.kiyes_non === ASA.moun) && (!q || (x.kesyon + " " + (x.repons || "") + " " + (x.sib_non || "")).toLowerCase().includes(q)));
+  const vi = L.filter((x) => (!ASA.moun || x.kiyes_non === ASA.moun) && (!ASA.nt || x["nòt"] === Number(ASA.nt)) && (!q || (x.kesyon + " " + (x.repons || "") + " " + (x.sib_non || "")).toLowerCase().includes(q)));
   const pa = new Map(); for (const x of L) { const o = pa.get(x.kiyes_non) || { n: 0, e: 0, usd: 0, d: x.created_at, sib: new Set() }; o.n++; if (x.ere) o.e++; o.usd += koutUsd(x); if (x.sib_non) o.sib.add(x.sib_non); pa.set(x.kiyes_non, o); }
   const usd = L.reduce((a, x) => a + koutUsd(x), 0), er = L.filter((x) => x.ere).length;
   const dt = (iso) => new Date(iso).toLocaleString("fr-FR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "America/Port-au-Prince" });
-  pan.innerHTML = `${tetPan("Kofi · tout kesyon yo", `${ASA.jou === 1 ? "jodi a / 24 dènye è" : ASA.jou + " dènye jou"}`)}
+  const nBon = L.filter((x) => x["nòt"] === 1).length, nMal = L.filter((x) => x["nòt"] === -1).length;
+  pan.innerHTML = `${tetPan("Kofi · tout kesyon yo", `${ASA.jou === 1 ? "jodi a / 24 dènye è" : ASA.jou + " dènye jou"}`)}${segKofi()}
     <div class="tab-n">${[1, 7, 30, 90].map((j) => `<button aria-pressed="${ASA.jou === j}" data-aj="${j}">${j === 1 ? "24 è" : j + " jou"}</button>`).join("")}<span style="margin-left:auto"><button class="btn sm" id="asa-r">↻ Rafrechi</button> ${btnPr}</span></div>
     <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Kesyon</span><b>${L.length}</b><span>${L.length >= 1000 ? "1 000 dènye yo" : "nan peryòd la"}</span></div>
       <div class="kat" style="--k:var(--vet)"><span>Moun ki poze kesyon</span><b>${pa.size}</b></div>
       <div class="kat" style="--k:var(${er ? "--wouj" : "--liy"})"><span>Erè</span><b>${er}</b><span>kesyon ki pa t jwenn repons</span></div>
+      ${KOFI() ? `<div class="kat" style="--k:var(--vet)" data-fnt="1" role="button" tabindex="0" title="Klike pou wè yo"${ASA.nt === "1" ? " data-akt" : ""}><span>Bon repons 👍</span><b>${nBon}</b></div>
+      <div class="kat" style="--k:var(--wouj)" data-fnt="-1" role="button" tabindex="0" title="Klike pou wè yo"${ASA.nt === "-1" ? " data-akt" : ""}><span>Repons pa bon 👎</span><b>${nMal}</b><span>pou korije nan Konesans Kofi</span></div>` : ""}
       <div class="kat" style="--k:var(--jon)"><span>Depans apeprè</span><b>$${usd.toFixed(2)}</b><span>${L.length ? `~$${(usd / L.length).toFixed(3)} pa kesyon` : "—"}</span></div></div>
     <h3 class="h3">Pa moun</h3>
     <div class="kat wrapt"><table class="lt"><thead><tr><th>Moun</th><th>Pòtfèy yo gade</th><th class="n">Kesyon</th><th class="n">Erè</th><th class="n">Depans apeprè</th><th>Dènye kesyon</th></tr></thead><tbody>
     ${[...pa].sort((a, b) => b[1].n - a[1].n).map(([n, o]) => `<tr><td><a class="lk" href="#asadmin" data-am="${h(n)}">${h(n || "?")}</a></td><td>${h([...o.sib].join(", ") || "—")}</td><td class="n">${o.n}</td><td class="n">${o.e || "—"}</td><td class="n">$${o.usd.toFixed(2)}</td><td data-v="${h(o.d)}">${h(dt(o.d))}</td></tr>`).join("") || `<tr><td colspan="6" class="mut">Pa gen kesyon nan peryòd sa a.</td></tr>`}</tbody></table></div>
     <div class="sek-h" style="margin-top:28px"><h2>Kesyon yo${ASA.moun ? ` · ${h(ASA.moun)} <a href="#asadmin" class="sm" data-am="">(tout moun)</a>` : ""}</h2><span class="mut sm">${vi.length} kesyon</span></div>
     <div class="ba"><input id="asa-q" type="search" placeholder="Chèche nan kesyon yo, repons yo oswa non pòtfèy la" value="${h(ASA.q)}"></div>
-    <div class="asa-l">${vi.slice(0, 300).map((x) => `<details class="kat asa-i${x.ere ? " e" : ""}"><summary><div><b class="no-tr">${h(x.kesyon || "")}</b><small>${h(x.kiyes_non || "?")}${x.sib_non && x.sib_non !== x.kiyes_non ? ` · pòtfèy ${h(x.sib_non)}` : ""} · ${h(dt(x.created_at))}${x.ere ? ' · <span class="err-t">erè</span>' : ""}</small></div><span class="mut sm">${x.tok_sòti ? `${x.tok_sòti} tok · $${koutUsd(x).toFixed(3)}` : ""}</span></summary>
-      <div class="asa-r no-tr">${x.ere ? `<p class="err-t">${h(x.ere)}</p>` : x.repons ? mdLeje(x.repons) : '<p class="mut">Repons lan pa t anrejistre (kesyon anvan jounal repons yo).</p>'}</div></details>`).join("") || `<div class="kat"><p class="mut">Okenn kesyon pa koresponn.</p></div>`}</div>
+    <div class="asa-l">${vi.slice(0, 300).map((x) => `<details class="kat asa-i${x.ere ? " e" : ""}"><summary><div><b class="no-tr">${x["nòt"] === 1 ? "👍 " : x["nòt"] === -1 ? "👎 " : ""}${h(x.kesyon || "")}</b><small>${h(x.kiyes_non || "?")}${x.sib_non && x.sib_non !== x.kiyes_non ? ` · pòtfèy ${h(x.sib_non)}` : ""} · ${h(dt(x.created_at))}${x.ere ? ' · <span class="err-t">erè</span>' : ""}</small></div><span class="mut sm">${x.tok_sòti ? `${x.tok_sòti} tok · $${koutUsd(x).toFixed(3)}` : ""}</span></summary>
+      <div class="asa-r no-tr">${x["nòt"] ? `<p class="${x["nòt"] === 1 ? "ok-t" : "err-t"}"><b>${x["nòt"] === 1 ? "👍 Bon repons" : "👎 Repons pa bon"}</b>${x.komante ? ` · «${h(x.komante)}»` : ""}</p>` : ""}${x.ere ? `<p class="err-t">${h(x.ere)}</p>` : x.repons ? mdLeje(x.repons) : '<p class="mut">Repons lan pa t anrejistre (kesyon anvan jounal repons yo).</p>'}</div></details>`).join("") || `<div class="kat"><p class="mut">Okenn kesyon pa koresponn.</p></div>`}</div>
     <p class="mut sm not">Depans lan se yon estimasyon (Claude Opus 5.6: $4 / milyon token antre, $20 / milyon token sòti, $0.20 / milyon token nan kach). Gade fakti egzak la sou platform.claude.com.</p>`;
   pan.querySelectorAll("[data-aj]").forEach((b) => (b.onclick = () => { ASA.jou = +b.dataset.aj; rannAsAdmin(pan); }));
+  pan.querySelectorAll("[data-fnt]").forEach((b) => (b.onclick = () => { ASA.nt = ASA.nt === b.dataset.fnt ? "" : b.dataset.fnt; rannAsAdmin(pan); }));
+  segKofiMonte(pan);
   pan.querySelectorAll("[data-am]").forEach((a) => (a.onclick = (e) => { e.preventDefault(); ASA.moun = a.dataset.am; rannAsAdmin(pan); }));
   document.getElementById("asa-r").onclick = () => rannAsAdmin(pan, true);
   const qi = document.getElementById("asa-q");
