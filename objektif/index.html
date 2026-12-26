@@ -106,6 +106,8 @@
   .as-p form .btn { padding: 0 16px; }
   .as-p footer { padding: 6px 12px 10px; font-size: .72rem; color: #64748b; }
   @media (max-width: 560px) { .as-b span { display: none; } .as-b { padding: 14px; } .as-p { right: 12px; bottom: 76px; } }
+  .tf-n { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 10px; padding: 8px 14px; border-radius: 10px; background: #eef3ff; border: 1px solid #c7d7fe; font-size: .92rem; }
+  .tf-n b { font-size: 1.25rem; color: #1d4ed8; }
   .tfs { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 0 0 10px; }
   .tf { display: flex; flex-direction: column; gap: 3px; margin: 0; } .tf span { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); }
   .tf select, .tf input { width: auto; margin: 0; padding: 7px 10px; border-radius: 9px; font-size: .88rem; } .tfq input { min-width: 200px; }
@@ -660,12 +662,18 @@ function tafSan(D, san, moun) {
     return { ...c, nk: ks.length, reg, pct: jd ? Math.round((jp / jd) * 100) : null, sol, dd, deb, ans, tel: moun.get(c.p)?.tel || "" };
   });
   const q = F.q.toLowerCase();
-  const vi = l.filter((c) => (!F.reg || c.reg === F.reg) && (!F.nk || (F.nk === "1" ? c.nk === 1 : c.nk >= 2))
-    && (!F.sol || (F.sol === "0" ? c.sol <= 0 : F.sol === "p" ? c.sol > 0 : c.sol >= Number(F.sol)))
-    && (!F.ans || (c.ans != null && (F.ans === "3" ? c.ans < 90 : F.ans === "6" ? c.ans >= 90 && c.ans < 180 : F.ans === "12" ? c.ans >= 180 && c.ans < 365 : c.ans >= 365)))
-    && (!q || (c.non + " " + c.tel).toLowerCase().includes(q)));
+  const T = { // tès chak filt (v = valè filt la)
+    reg: (c, v) => !v || c.reg === v,
+    nk: (c, v) => !v || (v === "1" ? c.nk === 1 : c.nk >= 2),
+    sol: (c, v) => !v || (v === "0" ? c.sol <= 0 : v === "p" ? c.sol > 0 : c.sol >= Number(v)),
+    ans: (c, v) => !v || (c.ans != null && (v === "3" ? c.ans < 90 : v === "6" ? c.ans >= 90 && c.ans < 180 : v === "12" ? c.ans >= 180 && c.ans < 365 : c.ans >= 365)),
+    q: (c) => !q || (c.non + " " + c.tel).toLowerCase().includes(q) };
+  const pase = (c, sof) => Object.keys(T).every((k) => k === sof || T[k](c, F[k]));
+  const vi = l.filter((c) => pase(c));
+  // Kantite pou chak opsyon, ak lòt filt yo aplike (pou w konnen konbyen moun chak chwa ap bay)
+  const kont = (k, v) => l.filter((c) => pase(c, k) && T[k](c, v)).length;
   const RG = { regilye: ["Regilye", "vet"], iregilye: ["Iregilye", "jon"], zewo: ["Zewo depo", "wouj"] };
-  const sel = (k, lab, opt) => `<label class="tf"><span>${lab}</span><select data-tf="${k}">${opt.map(([v, t]) => `<option value="${v}"${F[k] === v ? " selected" : ""}>${t}</option>`).join("")}</select></label>`;
+  const sel = (k, lab, opt) => `<label class="tf"><span>${lab}</span><select data-tf="${k}">${opt.map(([v, t]) => `<option value="${v}"${F[k] === v ? " selected" : ""}>${t} (${kont(k, v)})</option>`).join("")}</select></label>`;
   const nF = ["reg", "sol", "ans", "nk", "q"].filter((k) => F[k]).length;
   return `<div class="tfs">${sel("reg", "Regilarite", [["", "Tout"], ["regilye", "Regilye"], ["iregilye", "Iregilye"], ["zewo", "Zewo depo"]])}
       ${sel("sol", "Balans sou kanè", [["", "Tout"], ["0", "0 G"], ["p", "Plis pase 0"], ["10000", "≥ 10 000 G"], ["25000", "≥ 25 000 G"], ["50000", "≥ 50 000 G"]])}
@@ -673,7 +681,7 @@ function tafSan(D, san, moun) {
       ${sel("nk", "Kont ouvè", [["", "Tout"], ["1", "1 kont"], ["2", "2 kont oswa plis"]])}
       <label class="tf tfq"><span>Chèche</span><input type="search" id="tf-q" placeholder="Non oswa telefòn" value="${h(F.q)}"></label>
       ${nF ? `<button type="button" class="btn sm" id="tf-x">Efase filt yo (${nF})</button>` : ""}</div>
-    <p class="mut sm" style="margin:0 0 8px">${vi.length} kliyan sou ${l.length}</p>
+    <div class="tf-n"><b>${vi.length}</b> kliyan seleksyone${nF ? ` sou ${l.length}` : ""} <span class="mut">· ${vi.reduce((a, c) => a + c.nk, 0)} kont ouvè · ${gd(vi.reduce((a, c) => a + c.sol, 0))} sou kanè</span></div>
     <div class="kat wrapt"><table class="lt reg"><thead><tr><th>Kliyan</th><th>Telefòn</th><th class="n" title="Kont epay OUVÈ kliyan an genyen">Kont ouvè</th><th class="n">Regilarite</th><th class="n">Sou kanè</th><th title="Dènye depo sou kont ouvè li yo">Dènye depo</th><th class="n" title="Kantite jou depi premye kanè ouvè a te kòmanse">Jou depi kanè a</th><th title="Dènye tranzaksyon">Dènye tranz.</th></tr></thead><tbody>
     ${vi.map((c) => `<tr><td>${lk(c.p, c.non)}</td><td>${h(c.tel || "—")}</td><td class="n"><span class="chip ${c.nk > 1 ? "c-ble" : "c-mut"} nb">${c.nk}</span></td>
       <td class="n" data-v="${c.pct ?? ""}">${c.reg ? `<span class="chip c-${RG[c.reg][1]}" title="${c.pct}% jou peman yo">${RG[c.reg][0]}</span>` : "—"}</td>
