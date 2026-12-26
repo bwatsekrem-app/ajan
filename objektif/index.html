@@ -94,6 +94,18 @@
   .fich-2 { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr) !important; } @media (max-width: 1100px) { .fich-2 { grid-template-columns: minmax(0, 1fr) !important; } }
   a.lk { color: inherit; text-decoration: none; font-weight: 600; } a.lk:hover { color: var(--ble); text-decoration: underline; }
   .fich-t { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 18px; align-items: center; margin-bottom: 16px; }
+  .kr-k { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(460px, 100%), 1fr)); gap: 14px; margin-bottom: 6px; }
+  .kr-c { position: relative; overflow: hidden; } .kr-c::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--k); }
+  .kr-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; color: var(--mut); font-size: .85rem; }
+  .kr-h b { color: var(--tx); }
+  .kr-m { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 18px; align-items: end; margin: 10px 0 14px; }
+  .kr-m b { display: block; font-size: 1.9rem; font-weight: 750; letter-spacing: -.02em; }
+  .kr-m small, .kr-d small { display: block; color: var(--mut); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+  .kr-p .bar { margin: 6px 0 4px; }
+  .kr-d { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--liy); }
+  .kr-d b { font-weight: 650; font-size: .95rem; white-space: nowrap; }
+  .kr-0 { padding: 14px 18px; } .kr-0::before { display: none; }
+  @media (max-width: 560px) { .kr-d { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .ava.foto { padding: 0; border: 0; overflow: hidden; cursor: zoom-in; background: #e2e8f0; }
   .ava.foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .fich-t .ava.gwo { width: 64px; height: 64px; font-size: 1.6rem; grid-row: span 1; }
@@ -643,17 +655,20 @@ function panFich(D, pers, F) {
   const enf = [["Kòd kliyan", M.kod], ["Telefòn", M.tel ? `<a href="tel:${h(M.tel)}">${h(M.tel)}</a>` : null, true], ["Okipasyon", M.okipasyon], ["Kote li travay", M.travay],
     ["Adrès", M.adres], ["Sektè", M.sekte], ["Sèks", M.sex === "F" ? "Fanm" : M.sex === "M" ? "Gason" : M.sex], ["Dat nesans", M.fet ? datFr(M.fet) : null], ["Kliyan depi", M.depi ? datFr(M.depi) : null]]
     .filter(([, v]) => v).map(([t, v, raw]) => `<div><span>${t}</span><b>${raw ? v : h(v)}</b></div>`).join("");
-  const mw = F.mwa || [], mx = Math.max(1, ...mw.map((m) => Number(m.depo) || 0));
+  const fm = ks.some((k) => k.id === DET.fm) ? DET.fm : "";
+  const mw = !fm ? F.mwa || [] : (F.mwak || []).filter((m) => m.id === fm), mx = Math.max(1, ...mw.map((m) => Number(m.depo) || 0));
   const fil = DET.fk2 || "", txs = (F.tx || []).filter((t) => !fil || t.id === fil);
   const etaKr = (x) => Number(x.rete) <= 0 ? '<span class="chip c-mut">Fini</span>' : x.fin && x.fin < D.jodi ? '<span class="chip c-wouj">Kreyans dout</span>' : '<span class="chip c-vet">An kou</span>';
   return `<div class="ba noprint"><button class="btn sm" id="b-tounen">← Retounen</button><a class="btn sm" href="#fich">Lòt kliyan</a><span style="margin-left:auto">${btnPr}</span></div>
     <div class="kat fich-t">${M.foto ? `<button type="button" class="ava gwo foto" id="b-foto" title="Gade foto a an gran" aria-label="Gade foto ${h(M.non || "")}"><img src="${h(M.foto)}" alt="" loading="lazy" decoding="async" onerror="this.parentNode.outerHTML='<span class=&quot;ava gwo&quot; aria-hidden=&quot;true&quot;>${ini}</span>'"></button>` : `<span class="ava gwo" aria-hidden="true">${ini}</span>`}<div class="fich-n"><h2>${h(M.non || "—")}</h2>
       <span class="mut">${ks.length} kont nan pòtfèy la · ${ouv} ouvè${krKou.length ? ` · ${krKou.length} kredi an kou` : ""}</span></div>
       <div class="fich-e">${enf}</div></div>
-    <div class="kpis"><div class="kat" style="--k:var(--ble)"><span>Total sou kanè yo</span><b>${gd(sol)}</b><span>${ks.length} kont</span></div>
-      <div class="kat" style="--k:var(--vet)"><span>Depo mwa a</span><b>${gd(kolek)}</b><span>${datFr(D.mwa1, { day: "numeric", month: "short" })} – ${datFr(D.jodi, { day: "numeric", month: "short" })}</span></div>
-      <div class="kat" style="--k:var(${jd ? (jp * 100 >= SEY_REG * jd ? "--vet" : "--jon") : "--liy"})"><span>Regilarite mwa a</span><b>${jd ? pct(jp, jd) + "%" : "—"}</b><span>${jd ? `${jp} / ${jd} jou peman` : "Pa gen jou peman"}</span></div>
-      <div class="kat" style="--k:var(${krKou.length ? "--jon" : "--liy"})"><span>Kredi rete pou ranbouse</span><b>${krKou.length ? gd(krRete) : "Pa gen kredi"}</b><span>${krKou.length ? `${krKou.length} kredi an kou` : `${(F.kredi || []).length} kredi nan istorik`}</span></div></div>
+    ${krKou.length ? `<div class="kr-k">${krKou.map((x) => { const tot = Number(x.fin_m) || 0, pp = tot > 0 ? Math.min(100, (Number(x.peye) || 0) / tot * 100) : 0, nr = Number(x.jou) > 0 ? Math.ceil(Number(x.rete) / Number(x.jou)) : null, dout = x.fin && x.fin < D.jodi;
+      return `<div class="kat kr-c" style="--k:var(--${dout ? "wouj" : "jon"})"><div class="kr-h"><span>Kredi an kou · <b>${h(x.no || "")}</b></span>${dout ? '<span class="chip c-wouj">Kreyans dout</span>' : '<span class="chip c-vet">An kou</span>'}</div>
+        <div class="kr-m"><div><small>Rete pou ranbouse</small><b>${gd(x.rete)}</b></div><div class="kr-p"><small>${Math.floor(pp)}% ranbouse</small><span class="bar"><i style="width:${pp.toFixed(0)}%;background:var(--vet)"></i></span></div></div>
+        <div class="kr-d"><div><small>Prete</small><b>${gd(x.pr)}</b></div><div><small>Montan total</small><b>${gd(tot)}</b></div><div><small>Deja peye</small><b>${gd(x.peye)}</b></div>
+          <div><small>Peman pa jou</small><b>${x.jou ? gd(x.jou) : "—"}</b></div><div><small>Peman ki rete</small><b>${nr ?? "—"}</b></div><div><small>Peryòd</small><b>${x.deb ? datFr(x.deb, { day: "numeric", month: "short" }) : "?"} → ${x.fin ? datFr(x.fin) : "?"}</b></div></div></div>`; }).join("")}</div>`
+      : `<div class="kat kr-c kr-0"><span class="mut">Kliyan sa a pa gen kredi an kou${(F.kredi || []).length ? ` · ${(F.kredi || []).length} kredi nan istorik (gade tablo Kredi anba a)` : "."}</span></div>`}
     <h3 class="h3">Kont yo</h3>
     <div class="kat wrapt"><table class="lt flt"><thead><tr><th>Kont</th><th>Sik</th><th class="n">Sou kanè a</th><th class="n">Peye / dwe mwa a</th><th class="n">Regilarite</th><th>Frais sèvis</th><th>Dènye tranz.</th><th class="n">Eta</th></tr></thead><tbody>
     ${ks.map((k) => { const r = regK(k), fp = F.fre?.[k.id]; return `<tr><td><b>${h(k.no || "—")}</b><small>${k.lib ? "Plan Libre " : ""}${gd(k.plan)} / jou</small></td><td data-v="${h(k.deb || "")}">${k.deb ? datFr(k.deb) : "—"}<small>${k.dfin ? "→ " + datFr(k.dfin) : ""}</small></td>
@@ -664,7 +679,8 @@ function panFich(D, pers, F) {
       <div><h3 class="h3">Kredi</h3>
         <div class="kat wrapt"><table class="lt flt"><thead><tr><th>Kredi</th><th class="n">Prete</th><th class="n">Peye</th><th class="n">Rete</th><th class="n">Eta</th></tr></thead><tbody>
         ${(F.kredi || []).map((x) => `<tr><td>${h(x.no || "—")}<small>${x.deb ? datFr(x.deb) : "?"} → ${x.fin ? datFr(x.fin) : "?"}${x.jou ? ` · ${gd(x.jou)} / jou` : ""}</small></td><td class="n">${gd(x.pr)}</td><td class="n">${gd(x.peye)}</td><td class="n"><b>${gd(x.rete)}</b></td><td class="n">${etaKr(x)}</td></tr>`).join("") || `<tr><td colspan="5" class="mut">Kliyan sa a poko janm pran kredi.</td></tr>`}</tbody></table></div></div>
-      <div><h3 class="h3">Depo pa mwa</h3>
+      <div><h3 class="h3">Depo pa mwa${fm ? ` · <span class="mut">${h(ks.find((k) => k.id === fm)?.no || "")}</span>` : ""}</h3>
+        ${ks.length > 1 && F.mwak ? `<div class="tab-n">${[["", "Tout kont yo"], ...ks.map((k) => [k.id, k.no || "—"])].map(([v, t]) => `<button aria-pressed="${fm === v}" data-fm="${h(v)}">${h(t)}</button>`).join("")}</div>` : ""}
         <div class="kat wrapt"><table class="lt flt"><thead><tr><th>Mwa</th><th class="n">Depo</th><th class="n">Retrè</th><th class="n">Frè</th></tr></thead><tbody>
         ${mw.map((m) => `<tr><td>${datFr(m.mwa + "-15", { month: "short", year: "numeric" })}</td><td class="n" data-v="${Number(m.depo) || 0}"><b>${gd(m.depo)}</b><small>${m.n || 0} depo</small><span class="mbar"><i style="width:${Math.round(((Number(m.depo) || 0) / mx) * 100)}%"></i></span></td><td class="n">${Number(m.retre) ? gd(m.retre) : "—"}</td><td class="n">${Number(m.fre) ? gd(m.fre) : "—"}</td></tr>`).join("") || `<tr><td colspan="4" class="mut">Pa gen tranzaksyon nan 12 dènye mwa yo.</td></tr>`}</tbody></table></div></div></div>
     <div class="sek-h" style="margin-top:30px"><h2>Istorik tranzaksyon</h2><span class="mut sm">${(F.tx || []).length >= 150 ? "150 dènye yo" : `${(F.tx || []).length} tranzaksyon`}</span></div>
@@ -859,6 +875,7 @@ async function rannTab() {
       const bf = document.getElementById("b-foto");
       if (bf) bf.onclick = () => { const M = F.moun || {}; $dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px"><b>${h(M.non || "")}</b><button class="btn sm" id="f-x">Fèmen</button></div><img src="${h(M.foto)}" alt="Foto ${h(M.non || "")}" style="display:block;max-width:100%;max-height:75vh;margin:0 auto;border-radius:10px">`; if (!$dlg.open) $dlg.showModal(); document.getElementById("f-x").onclick = () => $dlg.close(); };
       const bt = document.getElementById("b-tounen"); if (bt) bt.onclick = () => (history.length > 1 ? history.back() : (location.hash = "#fich"));
+      pan.querySelectorAll("[data-fm]").forEach((x) => (x.onclick = () => { DET.fm = x.dataset.fm; rannTab(); }));
       pan.querySelectorAll("[data-fk2]").forEach((x) => (x.onclick = () => { DET.fk2 = x.dataset.fk2; rannTab(); }));
       window.scrollTo(0, 0);
     }
