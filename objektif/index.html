@@ -108,6 +108,7 @@
   @media (max-width: 560px) { .as-b span { display: none; } .as-b { padding: 14px; } .as-p { right: 12px; bottom: 76px; } }
   .tf-n { display: inline-flex; align-items: baseline; gap: 6px; margin: 0 0 10px; padding: 8px 14px; border-radius: 10px; background: #eef3ff; border: 1px solid #c7d7fe; font-size: .92rem; }
   .tf-n b { font-size: 1.25rem; color: #1d4ed8; }
+  .at-not { margin: 0 0 14px; padding: 9px 14px; border-radius: 10px; background: #fff7e6; border: 1px solid #f5d48a; color: #7a5200; font-size: .85rem; }
   .tfs { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin: 0 0 10px; }
   .tf { display: flex; flex-direction: column; gap: 3px; margin: 0; } .tf span { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); }
   .tf select, .tf input { width: auto; margin: 0; padding: 7px 10px; border-radius: 9px; font-size: .88rem; } .tfq input { min-width: 200px; }
@@ -484,12 +485,15 @@ const IK = {
   renouvel: '<path d="M20 11a8 8 0 0 0-14.5-4.6L4 8M4 4v4h4M4 13a8 8 0 0 0 14.5 4.6L20 16M20 20v-4h-4"/>',
   fich: '<rect x="3.5" y="3" width="17" height="18" rx="2"/><circle cx="12" cy="9.5" r="2.8"/><path d="M7 17.5c.7-2.4 2.6-3.6 5-3.6s4.3 1.2 5 3.6"/>' };
 const TABS = [["metrik", "Metrik"], ["kliyan", "Lis kliyan"], ["fich", "Fich kliyan"], ["regilarite", "Regilarite"], ["rekouvreman", "Rekouvreman"], ["renouvel", "Renouvèlman"], ["taf", "TAF"], ["asadmin", "Asistan · admin"]];
+const AT_ONGLE = ["kliyan", "regilarite", "rekouvreman"]; // onglè ajan Airtable yo ka wè (sèvè a li Airtable an dirèk)
+const AT_PWOD = false; // tès sèlman jiskaske li pase an prod
+const AT_OK = (t) => (TES || AT_PWOD) && AT_ONGLE.includes(t);
 const FICH_PWOD = true; // paj Fich kliyan: tès sèlman jiskaske li pase an prod
 const FICH = () => TES || FICH_PWOD;
 let FK = { k: null, d: null, p: null }; // kach fich kliyan an
 const fichPers = () => { const m = location.hash.match(/^#fich\/([0-9a-f-]{36})$/i); return m ? m[1] : null; };
 // Non kliyan an → lyen pou louvri fich li
-const lk = (pers, non) => (FICH() && pers ? `<a class="lk" href="#fich/${h(pers)}">${h(non)}</a>` : h(non));
+const lk = (pers, non) => (FICH() && pers && /^[0-9a-f-]{36}$/i.test(pers) ? `<a class="lk" href="#fich/${h(pers)}">${h(non)}</a>` : h(non));
 const ONGLE_PWOD = true; // nouvo onglè yo: tès sèlman jiskaske yo pase an prod
 const SEY_REG = 76; // % jou peman yo: kliyan regilye
 let DET = { k: null, d: null, p: null }; // detay kont yo pou ajan ki chwazi a (kach)
@@ -1149,7 +1153,7 @@ async function rannTab() {
   if (!pan) return;
   if (t === "metrik") { pan.innerHTML = METRIK_H; if (AJAN_SOUS === "app" && document.querySelector('#side a[data-t="renouvel"]')) chajeDet().then(badjRenouvel, () => {}); return; }
   if (t === "asadmin") return rannAsAdmin(pan);
-  if (AJAN_SOUS !== "app") { pan.innerHTML = `<div class="kat"><p>Onglè sa a disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
+  if (AJAN_SOUS !== "app" && !AT_OK(t)) { pan.innerHTML = `<div class="kat"><p>Onglè sa a disponib sèlman pou ajan ki sou app la.</p></div>`; return; }
   // Menm paj la (yon filt, yon tri, yon kont chwazi): kenbe pozisyon an sou paj la, pa montre squelette
   const menm = DET.vi === location.hash && DET.k === JSON.stringify(sib || null) && !!DET.d, y = window.scrollY;
   DET.vi = location.hash;
@@ -1181,6 +1185,7 @@ async function rannTab() {
   }
   badjRenouvel(D);
   pan.innerHTML = t === "kliyan" ? panKliyan(D) : t === "regilarite" ? panReg(D) : t === "rekouvreman" ? panRek(D) : t === "renouvel" ? panRenouvel(D) : panTaf(D);
+  if (D.airtable) pan.insertAdjacentHTML("afterbegin", `<div class="at-not">Done Airtable (baz mwa a) · mizajou chak 30 minit · tranzaksyon yo antre nan demen, kidonk chif yo rive jiska ${h(datFr(D.jodi))}.</div>`);
   const q = document.getElementById("q");
   if (q) q.oninput = () => { DET.q = q.value; const p = q.selectionStart; rannTab().then(() => { const n = document.getElementById("q"); if (n) { n.focus(); n.setSelectionRange(p, p); } }); };
   pan.querySelectorAll("[data-fr]").forEach((x) => (x.onclick = () => { DET.fr = x.dataset.fr; rannTab(); }));
@@ -1305,7 +1310,7 @@ async function paj() {
     ${d.potfey ? `<h3 class="h3">Pòtfèy la</h3>${katPotfey(d.potfey, x)}` : ""}
     <p class="mut sm not"><i class="pt m-vet"></i>Vèt ≥ ${x.vet}% · <i class="pt m-jon"></i>Jòn ≥ ${x.jon}% · <i class="pt m-wouj"></i>Wouj &lt; ${x.jon}% objektif la jiska jodi a.
       Jou travay: lendi–samdi, san jou ferye.${at ? ` Done Airtable yo antre nan demen: chif yo rive jiska ${datFr(x.jodi)}. Rekouvreman = plan chak kont aktif × jou travay depi 1ye mwa a.` : ""}</p>`;
-  const tabs = TABS.filter(([k]) => k === "metrik" || (k === "asadmin" ? !!mwen?.admin : !at && (TES || ONGLE_PWOD) && (k !== "fich" || FICH())));
+  const tabs = TABS.filter(([k]) => k === "metrik" || (k === "asadmin" ? !!mwen?.admin : at ? AT_OK(k) : (TES || ONGLE_PWOD) && (k !== "fich" || FICH())));
   const nav = `<nav class="side" id="side" aria-label="Onglè">${tabs.map(([k, t]) => `<a href="#${k}" data-t="${k}">${ikon(k)}${t}</a>`).join("")}</nav>`;
   dwatLakay();
   if (V2) {

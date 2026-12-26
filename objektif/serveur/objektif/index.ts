@@ -161,6 +161,42 @@ function kontekstAsistan(non: string, d: Awaited<ReturnType<typeof detaySb>>, k:
   return ln.join("\n");
 }
 
+// ---------- Detay pou yon ajan Airtable (li Airtable an dirèk; kach nan memwa sèlman, 30 min — anyen pa sere nan Supabase) ----------
+const KACH_AT = new Map<string, { le: number; v: any }>();
+const FK = { no: "fldhULDkcI2pKViMA", non: "fldn1LGttRFPM94Fv", tel: "fldqSfXCvuyPtYdkX", sol: "fldwrilkjwNpmGexn", plan: "fldrQUJxAa7pG2So8", ts: "fldLBzQK9t9XoDsqj",
+  dt: "fldXuqaNAmsPYiOTE", ddepo: "fldnIecY33pENFi4N", trav: "fldJwNMkzQZ8Jza2z", okip: "fldB66iZ2etFY3m1I", stat: "fld0Ia7DmMKZfTqSu" };
+const jouAt = (v: any) => { const x = Array.isArray(v) ? v[0] : v; return x ? String(x).slice(0, 10) : null; };
+async function detayAt(sib: { non: string; dat_debi: string | null }) {
+  const token = Deno.env.get("TABLO_AIRTABLE_TOKEN") || "";
+  if (!token) throw new Error("Sekrè TABLO_AIRTABLE_TOKEN pa konfigire.");
+  const jodiReyel = jouLokal();
+  const { data: bz } = await db.from("sync_airtable_baz").select("base_id").eq("cle", jodiReyel.slice(0, 7)).maybeSingle();
+  if (!bz?.base_id) throw new Error(`Pa gen baz Airtable pou mwa ${jodiReyel.slice(0, 7)}.`);
+  const kle = `${bz.base_id}:${sib.non}`, k0 = KACH_AT.get(kle);
+  let info: any[];
+  if (k0 && Date.now() - k0.le < 30 * 60000) info = k0.v;
+  else {
+    const N = sib.non.replace(/'/g, "\\'");
+    info = await atLis(bz.base_id, T_KONT, `AND({Collecteur par défaut}='${N}',{Statut Activite}='Actif')`, Object.values(FK), token);
+    KACH_AT.set(kle, { le: Date.now(), v: info });
+  }
+  const D = await doneAt(sib.non, sib.dat_debi);
+  const { jodi, feries } = D, mwa1 = jodi.slice(0, 8) + "01", mwaFen = ajouteJou(ajouteJou(mwa1, 32).slice(0, 8) + "01", -1);
+  const parNo = new Map<string, any>(info.map((r) => [String(r[FK.no] || "").trim(), r]));
+  const moun = new Map<string, any>();
+  const kont = D.kont.map((k) => {
+    const r = parNo.get(String(k.id).trim()) || {}, t8 = telefon8(r[FK.tel]);
+    const pers = t8 ? `t:${t8}` : `k:${k.id}`; // pa gen ID kliyan nan Airtable: telefòn lan gwoupe kont menm kliyan
+    if (!moun.has(pers)) moun.set(pers, { pers, non: String(r[FK.non] || "").trim() || k.id, tel: t8, travay: r[FK.trav] || null, okip: r[FK.okip] || null });
+    const dMwa = k.deb > mwa1 ? k.deb : mwa1, dwe = k.swiv && k.pj > 0 && dMwa <= jodi;
+    const jouDwe = dwe ? joursPeman(dMwa, jodi, k.jp, feries) : 0, prevu = jouDwe * k.pj;
+    const total = k.swiv && k.pj > 0 && dMwa <= mwaFen ? joursPeman(dMwa, mwaFen, k.jp, feries) * k.pj : 0;
+    return { id: k.id, pers, no: k.id, sol: Number(r[FK.sol] || 0), ek: null, plan: k.pj, lib: false, libSan: k.libSan, deb: k.deb, dfin: null,
+      fenmen: false, denye: jouAt(r[FK.dt]), ddepo: jouAt(r[FK.ddepo]), jou_dwe: jouDwe, jou_peye: k.jd ?? 0, kolek: k.kolek, prevu, total, peye_plan: Math.min(k.kolek, prevu) };
+  });
+  return { jodi, mwa1, mwaFen, kont, moun: [...moun.values()], kredi: [] as any[], D, airtable: true };
+}
+
 // Detay kont pa kont + kredi pou yon ajan app la (onglè yo ak asistan an)
 async function detaySb(sib: { uid: string; sevis: string }) {
   const [D, X] = await Promise.all([doneSb(sib.uid, sib.sevis), db.rpc("objektif_detay_sb", { p_uid: sib.uid, p_sevis: sib.sevis })]);
@@ -259,12 +295,12 @@ async function doneAt(non: string, datDebi: string | null): Promise<Done> {
   const dat = brit.tx.map((t) => String(t[0] || "")).filter((j) => j >= mwa1 && j <= jodiReyel).sort();
   let jodi = dat.length ? dat[dat.length - 1] : jodiReyel;
   if (!dat.length) { jodi = ajouteJou(jodiReyel, -1); while (jodi > mwa1 && (isoJou(jodi) === 7 || feries.has(jodi))) jodi = ajouteJou(jodi, -1); if (jodi < mwa1) jodi = mwa1; }
-  const paKont = new Map<string, number>();
-  for (const [j, , m, no] of brit.tx) if (no && j >= mwa1 && j <= jodi) paKont.set(no, (paKont.get(no) || 0) + Number(m || 0));
+  const paKont = new Map<string, number>(), paJou = new Map<string, Set<string>>();
+  for (const [j, , m, no] of brit.tx) if (no && j >= mwa1 && j <= jodi) { paKont.set(no, (paKont.get(no) || 0) + Number(m || 0)); (paJou.get(no) || paJou.set(no, new Set()).get(no)!).add(j); }
   const kreye = (ts: string) => (ts ? jouLokal(new Date(ts)) : mwa1);
   const kont: Kont[] = brit.kont.filter((k) => k[2] === "Actif").map((k) => {
     const plan = Number(k[3] || 0);
-    return { id: k[0], pj: plan >= 50 ? plan : 0, jp: JOU_TRAVAY, deb: kreye(k[1]), swiv: true, libSan: plan < 50, kolek: paKont.get(k[0]) || 0 };
+    return { id: k[0], pj: plan >= 50 ? plan : 0, jp: JOU_TRAVAY, deb: kreye(k[1]), swiv: true, libSan: plan < 50, kolek: paKont.get(k[0]) || 0, jd: paJou.get(k[0])?.size || 0 };
   });
   const nouvo = brit.kont.filter((k) => KAT_NOUVO.includes(k[4])).map((k) => kreye(k[1])).filter((j) => j >= ajouteJou(mwa1, -8));
   const depoMwen = brit.tx.filter((t) => t[1] === non).map((t) => [t[0], Number(t[2] || 0)] as [string, number]);
@@ -351,6 +387,8 @@ Deno.serve(async (req) => {
         if (!mwen.admin) return rep(403, { ere: "Ou pa gen dwa wè lòt ajan." });
         sib = b.sib.t === "sb" ? await ajanSb(String(b.sib.uid)) : null;
       }
+      if (!sib && b.sib?.t === "at" && mwen.admin) sib = (await ajanAt(String(b.sib.non))) || { t: "at", non: String(b.sib.non), dat_debi: null, admin: false };
+      if (sib?.t === "at") { const { D: _Da, ...ra } = await detayAt(sib); return rep(200, ra); }
       if (!sib || sib.t !== "sb") return rep(200, { san: true });
       const { D: _D, ...r } = await detaySb(sib);
       return rep(200, r);
