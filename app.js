@@ -30,7 +30,7 @@ const $bar = document.getElementById("bar");
 const C = window.GRANDON_CONFIG;
 
 // ---------- Ti zouti ----------
-const APP_VERSION = "5.47";
+const APP_VERSION = "5.48";
 const WOL = { agent: "Ajan", manager: "Manadjè", admin: "Admin", kesye: "Responsab kès" };
 // Preferans aparans: pou aparèy sa a sèlman.
 const PREFS_DEFO = { tem: "auto", teks: "n", look: looks.LOOK_DEFO, son: true };
@@ -89,7 +89,9 @@ async function compress(file) {
   c.width = Math.round(img.width * s);
   c.height = Math.round(img.height * s);
   c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-  return new Promise((r) => c.toBlob(r, "image/jpeg", 0.75));
+  const b = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.75));
+  if (!b) throw new Error("telefòn nan pa ka konvèti foto a (toBlob)");
+  return b;
 }
 
 // ---------- Ba estati ----------
@@ -2369,7 +2371,7 @@ async function viewClientNew() {
       const img = document.getElementById("prev");
       img.src = URL.createObjectURL(photo);
       img.hidden = false;
-    } catch { toast("Foto a pa ka li.", "err"); }
+    } catch (x) { photo = null; toast(`${t("Foto a pa ka li.")} ${x?.message ? `(${x.message})` : ""} ${t("Eseye ak « Chwazi foto ».")}`, "err", 9000); }
   };
   f.photo.onchange = () => { const file = f.photo.files[0]; if (file) metFoto(file); };
   document.getElementById("kam").onclick = async () => {
@@ -2380,12 +2382,15 @@ async function viewClientNew() {
   f.onsubmit = async (e) => {
     e.preventDefault();
     const err = document.getElementById("err");
+    // Montre erè a klè: tèks anba fòm nan + toast, epi desann jis kote l ye (sou ti ekran li ka kache).
+    const fe = (m) => { err.textContent = m; try { err.scrollIntoView({ block: "center", behavior: "smooth" }); } catch { /* ansyen navigatè */ } toast(m, "err", 8000); };
+    try {
     const v = Object.fromEntries(new FormData(f));
     const tel = api.telefon8(v.telephone);
-    if (!v.prenom.trim() || !v.nom.trim()) return (err.textContent = t("Mete prenon ak non kliyan an."));
-    if (!tel) return (err.textContent = t("Nimewo telefòn nan dwe gen 8 chif."));
-    if (!okObligatwa(f, err, { photo })) return;
-    if (!(await okIdentite(f, err))) return;
+    if (!String(v.prenom || "").trim() || !String(v.nom || "").trim()) return fe(t("Mete prenon ak non kliyan an."));
+    if (!tel) return fe(t("Nimewo telefòn nan dwe gen 8 chif."));
+    if (!okObligatwa(f, err, { photo })) return fe(err.textContent);
+    if (!(await okIdentite(f, err))) return err.textContent ? fe(err.textContent) : undefined;
     const dbl = [...M.clients.values()].find((c) => String(c.telephone || "").replace(/\D/g, "").endsWith(tel));
     if (dbl && !(await ui.ask({ titre: "Kliyan sa a deja egziste?", tekst: `${non(dbl)} · ${t("gen menm telefòn lan.")}`, foto: dbl.photo_url,
       ok: "Kreye yon lòt kanmenm", anile: "Wè fich li", ikon: "!" }))) return go(`#/kliyan/${dbl.id_personne}`);
@@ -2399,6 +2404,10 @@ async function viewClientNew() {
     });
     toast(`${t(navigator.onLine ? "Kliyan anrejistre." : "Kliyan anrejistre sou telefòn nan. L ap voye lè gen entènèt.")} · ${code_client}`, "ok", 5000);
     go(f.cycle.checked ? `#/cycle/nouvo/${id}` : `#/kliyan/${id}`);
+    } catch (x) {
+      console.error(x);
+      fe(`${t("Kliyan an pa anrejistre. Erè")}: ${x?.message || x} · ${t("Fè yon foto ekran epi voye l bay manadjè a.")}`);
+    }
   };
 }
 
@@ -4806,6 +4815,16 @@ S.onChange(() => {
     if (!FORM.test(location.hash) && location.hash !== "#/login" && !tape) render().then(() => setTimeout(avètiAlet, 600));
   }, 150);
 });
+
+// Erè JavaScript ki pa trape: montre yo bay ajan an olye bouton an pa fè anyen (sitou sou ansyen navigatè).
+let dènyeErè = 0;
+function montreErèGlobal(m) {
+  if (!m || Date.now() - dènyeErè < 4000) return;
+  dènyeErè = Date.now();
+  try { toast(`${t("Erè nan app la")}: ${String(m).slice(0, 180)} · ${t("Fè yon foto ekran epi voye l bay manadjè a.")}`, "err", 10000); } catch { /* toast pa disponib */ }
+}
+addEventListener("error", (e) => { if (e.target === window || e instanceof ErrorEvent) montreErèGlobal(e.message || e.error?.message); });
+addEventListener("unhandledrejection", (e) => montreErèGlobal(e.reason?.message || e.reason));
 
 async function boot() {
   applyPrefs();
